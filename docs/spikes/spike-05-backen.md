@@ -45,7 +45,7 @@ java -Xmx6g -cp planner-core/build/classes/java/main io.github.sirgodless.planne
 
 - Die Spec schätzt "Backen braucht zusätzlich etwa 1 bis 2 GB RAM". Für die Stellvertreter-Last bei 8192² passt das (0,84 GB Arbeitsdaten plus 0,4 GB fertiger Plan).
   Bei 16.384² sind es dagegen rund 3,4 GB Arbeitsdaten plus 1,6 GB Plan.
-- Im Singleplayer teilt sich das mit dem Spiel. Minecrafts Standard-Heap im Launcher liegt unterhalb von 4 GB, das ist **nicht gemessen**. 16.384² ist damit dort nur mit mehr zugewiesenem Heap machbar.
+- Im Singleplayer teilt sich das mit dem Spiel. Wie viel Heap das Spiel im Launcher bekommt und wie viel es selbst braucht, ist **nicht geprüft**. Bei 16.384² (3,4 GB Arbeitsdaten) wird wohl mehr zugewiesener Heap nötig, bei 8.192² (1 GB) kommt es auf die Einstellung an.
 - 65.536 × 65.536 Zellen sind 4,3 Mrd. und passen in kein Java-Array (Grenze rund 2,1 Mrd. Elemente). Der Benchmark verweigert das ausdrücklich. Kacheln sind wie in der Spec vorgesehen nötig.
 
 ## Grenzen
