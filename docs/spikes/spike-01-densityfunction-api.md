@@ -1,6 +1,27 @@
 # Spike 1: Eigene DensityFunction-Typen in 26.x
 
-**Status:** API-Analyse fertig (aus dem Server-Jar 26.3). Der Laufzeittest am Server steht noch aus.
+**Status:** beantwortet mit Einschränkung. Ein eigener Typ lässt sich registrieren und treibt in einem eigenen Preset das Gelände
+nach einer statischen Höhenkarte (Dedicated Server, 26.3). Offen bleibt, wie der Sampler den richtigen Plan pro Welt findet.
+
+## Ergebnis des Laufzeittests
+
+Aufbau: Typ `plannedworld:plan_height` (2D, liest `HeightRaster`), eigene Noise Settings `plannedworld:overworld`
+(nur `final_density` und `chunk_surface_level` ersetzt, alles andere per ID aus Vanilla), Preset `plannedworld:planned`
+über den Tag `minecraft:normal`. Der Server startet mit `level-type=plannedworld\:planned`.
+Selbsttest: 8 × 8 Chunks um den Ursprung, 2.304 Spalten, Vergleich des obersten festen Blocks (ohne Laub und Stämme) mit `ceil(Planhöhe) - 1`.
+
+| Stufe | innerhalb 1 Block | innerhalb 2 Blöcke | schlimmste Abweichung | Mittel |
+| --- | --- | --- | --- | --- |
+| TERRAIN (Dichte, Oberfläche, Carver) | 2.268 (98,4 %) | 2.279 | 8 | 0,092 Blöcke |
+| FULL (mit Features) | 2.268 | 2.279 | 8 | 0,093 Blöcke |
+
+- Die Dichtefunktion trifft die Planhöhe. Der Typ ist in `BuiltInRegistries.DENSITY_FUNCTION_TYPE` registrierbar, der Server nimmt das Preset an.
+- Die 36 Spalten mit mehr als 1 Block Abweichung liegen alle **unter** der Planhöhe und sind auf TERRAIN und FULL gleich.
+  Bäume sind es also nicht. Ich vermute Vanillas Höhlen- und Schluchten-Carver, das ist **nicht bewiesen**.
+  Zu klären, bevor die Planhöhe als exakt gilt (zum Beispiel mit einem Test-Biom ohne Carver).
+- In 26.3 heißen die Chunk-Stufen `EMPTY`, `STRUCTURE_STARTS`, `STRUCTURE_REFERENCES`, `BIOMES`, `TERRAIN`, `FEATURES`,
+  `INITIALIZE_LIGHT`, `LIGHT`, `SPAWN`, `FULL`. Die frühere Stufe `NOISE` gibt es nicht mehr. Dichte, Oberfläche und Carver laufen in `TERRAIN`.
+- Die Mod läuft ohne Client-Code und ohne eigene Blöcke oder Items. Das ist Voraussetzung für Spike 8, getestet ist dort aber noch nichts.
 
 ## Frage
 
@@ -42,8 +63,12 @@ Registriert wird der Codec in `BuiltInRegistries.DENSITY_FUNCTION_TYPE`
    damit der Compiler nicht für jede Y-Ebene neu rechnet.
 3. **Registry-Sync:** Verlangt ein Client den Typ, wenn er in einer nicht synchronisierten Registry steht? Das gehört zu Spike 8.
 
-## Plan für den Test
+## Reproduzieren
 
-Ein Knoten `plannedworld:plan_height`, der eine feste Höhenkarte (zunächst eine einfache Testfunktion) liest,
-in einem Preset als `final_density`-Teil, am Dedicated Server mit der Mod. Prüfung per Chunk-Probe und Screenshot-losem
-Höhenvergleich.
+```sh
+rm -rf mod/run/spike-world
+./gradlew :mod:runServer -Pspike
+```
+
+Voraussetzung: `mod/run/eula.txt` mit `eula=true` (EULA-Zustimmung des Entwicklers) und `mod/run/server.properties` mit
+`level-type=plannedworld\:planned`. Beides ist nicht eingecheckt. Der Selbsttest (`SpikeSelfTest`) beendet den Server selbst.

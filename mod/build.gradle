@@ -7,6 +7,15 @@ base {
 }
 
 loom {
+	runs {
+		server {
+			// Spike-Selbsttest: ./gradlew :mod:runServer -Pspike
+			if (project.hasProperty('spike')) {
+				property 'plannedworld.spike.selftest', 'true'
+			}
+		}
+	}
+
 	// Getrennte Quellsets: src/main (Server, auch im Singleplayer) und src/client.
 	// Plan und Generator duerfen keinen Client-Code enthalten (Spec: Multiplayer-Kompatibilitaet).
 	splitEnvironmentSourceSets()
