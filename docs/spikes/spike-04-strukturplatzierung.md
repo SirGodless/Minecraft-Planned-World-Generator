@@ -1,6 +1,6 @@
 # Spike 4: Eigener StructurePlacement-Typ, Vanilla-Dörfer an Planknoten
 
-**Status:** beantwortet mit Einschränkungen. Es geht, aber nur mit zwei kleinen Mixins. Drei von 14 Knoten blieben ohne Dorf, die Ursache ist nicht gefunden.
+**Status:** beantwortet. Es geht mit zwei kleinen Mixins. Mit Klima-Bionen blieben 3 von 14 Knoten ohne Dorf (Ursache nicht belegt), mit planbestimmten Bionen traf jeder Knoten.
 
 ## Frage
 
@@ -39,9 +39,15 @@ Funktioniert ein eigener `StructurePlacement`-Typ, der den Plan auswertet, und l
 
 Vanilla wählt die passende Dorfvariante zum Biom von selbst. Die zufälligen Vanilla-Dörfer entstehen in der Planwelt nicht mehr.
 
+## Wiederholung mit planbestimmten Bionen (Spike 2)
+
+Mit der `PlanBiomeSource` statt Vanillas Klima-Bionen (derselbe Test, dieselbe Knotensuche): **14 von 14 Knoten mit Dorf, 14 von 14 mit Drehung wie im Plan, 0 Dörfer anderswo.**
+Die drei früheren Ausfälle (alle `plains` am Knoten) traten also nur mit dem Klima-Biom auf. Plausibel ist, dass Vanilla das Biom am Startpunkt des Dorfs prüft, nicht am Knoten,
+und es dort wegen des kleinteiligen Klimas ein anderes war. Das ist **nicht einzeln belegt**.
+
 ## Offen und Grenzen
 
-1. **Drei Knoten ohne Dorf, Ursache unbekannt.** Das Biom ist am Knoten und auf der Planhöhe `plains`, und in den Chunks wurde nicht einmal ein ungültiger
+1. **Drei Knoten ohne Dorf (nur mit Klima-Biom), Ursache nicht belegt.** Das Biom ist am Knoten und auf der Planhöhe `plains`, und in den Chunks wurde nicht einmal ein ungültiger
    Strukturstart angelegt. Die Hypothese "anderes Biom auf der Planhöhe" ist widerlegt. Nicht untersucht, ob das Gelände (Hang, Wasser) oder die Position
    im Chunk eine Rolle spielt. Vor Phase 5 klären.
 2. **Erster Lauf: 0 von 14 Dörfern.** Dort lagen die Knoten in Ozean- und `lush_caves`-Biomen von Vanillas Klima, obwohl unser Gelände dort Land ist.

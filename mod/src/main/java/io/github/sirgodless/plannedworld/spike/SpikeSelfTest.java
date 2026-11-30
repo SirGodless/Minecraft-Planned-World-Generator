@@ -5,7 +5,10 @@ import io.github.sirgodless.plannedworld.planner.HeightRaster;
 import io.github.sirgodless.plannedworld.worldgen.PlanHolder;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -68,6 +71,7 @@ public final class SpikeSelfTest {
 					full.columns, full.within1, full.within2, full.worst, full.mean);
 
 			waterReport(level);
+			biomeReport(level);
 			structureReport(level);
 
 			double share = terrain.within1 / (double) terrain.columns;
@@ -214,6 +218,74 @@ public final class SpikeSelfTest {
 						level.getBiome(new BlockPos(n.x(), planY, n.z())).unwrapKey().map(k -> k.identifier().toString()).orElse("?"));
 			}
 		}
+	}
+
+	/**
+	 * Spike 2: Liefert die Welt pro Position das Biom aus dem Plan, und reagieren Vanillas Oberflaechenregeln darauf?
+	 * Verglichen wird pro Spalte das Biom der fertigen Welt mit der Plankategorie des zugehoerigen Biom-Viertels.
+	 */
+	private static void biomeReport(ServerLevel level) {
+		Map<SpikeBiomePlan.Category, String> expectedId = new EnumMap<>(SpikeBiomePlan.Category.class);
+		expectedId.put(SpikeBiomePlan.Category.OCEAN, "minecraft:ocean");
+		expectedId.put(SpikeBiomePlan.Category.RIVER, "minecraft:river");
+		expectedId.put(SpikeBiomePlan.Category.SWAMP, "minecraft:swamp");
+		expectedId.put(SpikeBiomePlan.Category.DESERT, "minecraft:desert");
+		expectedId.put(SpikeBiomePlan.Category.PLAINS, "minecraft:plains");
+		Map<SpikeBiomePlan.Category, int[]> counts = new EnumMap<>(SpikeBiomePlan.Category.class);
+		Map<SpikeBiomePlan.Category, Map<String, Integer>> topBlocks = new EnumMap<>(SpikeBiomePlan.Category.class);
+		for (SpikeBiomePlan.Category c : SpikeBiomePlan.Category.values()) {
+			counts.put(c, new int[2]);
+			topBlocks.put(c, new TreeMap<>());
+		}
+		int minY = level.getMinY();
+		int maxY = level.getMaxY();
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		int other = 0;
+		int nearBoundary = 0;
+		for (int cx = -CHUNK_RADIUS; cx < CHUNK_RADIUS; cx++) {
+			for (int cz = -CHUNK_RADIUS; cz < CHUNK_RADIUS; cz++) {
+				ChunkAccess chunk = level.getChunk(cx, cz);
+				for (int dx = 0; dx < 16; dx += 3) {
+					for (int dz = 0; dz < 16; dz += 3) {
+						int x = cx * 16 + dx;
+						int z = cz * 16 + dz;
+						SpikeBiomePlan.Category category = SpikeBiomePlan.categoryForQuart(x >> 2, z >> 2);
+						String actual = level.getBiome(pos.set(x, 80, z)).unwrapKey().map(k -> k.identifier().toString()).orElse("?");
+						int[] c = counts.get(category);
+						c[0]++;
+						if (actual.equals(expectedId.get(category))) {
+							c[1]++;
+						} else {
+							// Vanilla glaettet Biom-Abfragen mit einem Zufalls-Offset von etwa einem Viertel (BiomeManager).
+							// Eine Abweichung zaehlt nur dann als echt, wenn auch kein Nachbarviertel dieses Biom hat.
+							boolean neighbour = false;
+							for (int qx = (x >> 2) - 1; qx <= (x >> 2) + 1 && !neighbour; qx++) {
+								for (int qz = (z >> 2) - 1; qz <= (z >> 2) + 1 && !neighbour; qz++) {
+									neighbour = actual.equals(expectedId.get(SpikeBiomePlan.categoryForQuart(qx, qz)));
+								}
+							}
+							if (neighbour) {
+								nearBoundary++;
+							} else {
+								other++;
+							}
+						}
+						for (int y = maxY; y >= minY; y--) {
+							BlockState state = chunk.getBlockState(pos.set(x, y, z));
+							if (state.isSolid() && !state.is(BlockTags.LEAVES) && !state.is(BlockTags.LOGS)) {
+								topBlocks.get(category).merge(state.getBlock().builtInRegistryHolder().key().identifier().getPath(), 1, Integer::sum);
+								break;
+							}
+						}
+					}
+				}
+			}
+		}
+		for (SpikeBiomePlan.Category category : SpikeBiomePlan.Category.values()) {
+			int[] c = counts.get(category);
+			PlannedWorldMod.LOGGER.info("[spike] BIOME {}: Spalten {}, Biom wie im Plan {}, oberste Bloecke {}", category, c[0], c[1], topBlocks.get(category));
+		}
+		PlannedWorldMod.LOGGER.info("[spike] BIOME Abweichung nur durch Glaettung an Viertelgrenzen: {}, echte Abweichungen (auch kein Nachbarviertel passt): {}", nearBoundary, other);
 	}
 
 	/** Sucht Blockpositionen, an denen Vanillas Klima ein Biom liefert, in dem ein Dorf entstehen darf. */

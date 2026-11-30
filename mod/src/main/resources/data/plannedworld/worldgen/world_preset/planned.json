@@ -5,8 +5,12 @@
 			"generator": {
 				"type": "minecraft:noise",
 				"biome_source": {
-					"type": "minecraft:multi_noise",
-					"preset": "minecraft:overworld"
+					"type": "plannedworld:plan",
+					"ocean": "minecraft:ocean",
+					"river": "minecraft:river",
+					"swamp": "minecraft:swamp",
+					"desert": "minecraft:desert",
+					"plains": "minecraft:plains"
 				},
 				"settings": "plannedworld:overworld"
 			}
