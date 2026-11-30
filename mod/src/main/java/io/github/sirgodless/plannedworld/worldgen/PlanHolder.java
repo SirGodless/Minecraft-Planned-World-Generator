@@ -14,7 +14,7 @@ public final class PlanHolder {
 
 	public static final long TEST_SEED = 12345L;
 
-	private static final HeightRaster TEST_RASTER = SpikeHeightMaps.valueNoise(TEST_SEED, 256, 8, 100f, 40f);
+	private static final HeightRaster TEST_RASTER = SpikeHeightMaps.valueNoise(TEST_SEED, 256, 8, 75f, 50f, 5);
 
 	private PlanHolder() {
 	}

@@ -21,6 +21,18 @@ public final class SpikeHeightMaps {
 	 * @param amplitude     Schwankung nach oben und unten in Bloecken
 	 */
 	public static HeightRaster valueNoise(long seed, int cells, int blocksPerCell, float base, float amplitude) {
+		return valueNoise(seed, cells, blocksPerCell, base, amplitude, 16);
+	}
+
+	/**
+	 * Wie oben, mit einstellbarer Merkmalsgroesse.
+	 *
+	 * @param latticeCells Zellen zwischen zwei Gitterpunkten der groebsten Oktave. Kleiner = kleinteiligeres Gelaende.
+	 */
+	public static HeightRaster valueNoise(long seed, int cells, int blocksPerCell, float base, float amplitude, int latticeCells) {
+		if (latticeCells < 1) {
+			throw new IllegalArgumentException("latticeCells muss mindestens 1 sein");
+		}
 		float[] data = new float[Math.multiplyExact(cells, cells)];
 		int half = cells / 2;
 		for (int z = 0; z < cells; z++) {
@@ -30,7 +42,7 @@ public final class SpikeHeightMaps {
 				float norm = 0f;
 				int freq = 1;
 				for (int octave = 0; octave < 4; octave++) {
-					n += amp * smoothNoise(seed + octave, (x - half) / 16.0 * freq, (z - half) / 16.0 * freq);
+					n += amp * smoothNoise(seed + octave, (x - half) / (double) latticeCells * freq, (z - half) / (double) latticeCells * freq);
 					norm += amp;
 					amp *= 0.5f;
 					freq *= 2;

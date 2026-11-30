@@ -4,6 +4,7 @@ import io.github.sirgodless.plannedworld.planner.PlannerInfo;
 import io.github.sirgodless.plannedworld.spike.SpikeSelfTest;
 import io.github.sirgodless.plannedworld.worldgen.ModDensityFunctions;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -17,6 +18,8 @@ public class PlannedWorldMod implements ModInitializer {
 	public void onInitialize() {
 		ModDensityFunctions.register();
 		SpikeSelfTest.register();
+		ServerLifecycleEvents.SERVER_STARTING.register(server -> LOGGER.info("[spike] Ereignis SERVER_STARTING"));
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> LOGGER.info("[spike] Ereignis SERVER_STARTED"));
 		LOGGER.info("Planned World Generator geladen (Planformat {})", PlannerInfo.PLAN_FORMAT_VERSION);
 	}
 }

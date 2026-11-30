@@ -19,6 +19,8 @@ import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
  */
 public record PlanHeightFunction(float offset) implements DensityFunction {
 
+	private static final java.util.concurrent.atomic.AtomicBoolean FIRST_COMPILE = new java.util.concurrent.atomic.AtomicBoolean();
+
 	public static final MapCodec<PlanHeightFunction> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 			Codec.FLOAT.optionalFieldOf("offset", 0f).forGetter(PlanHeightFunction::offset)
 	).apply(instance, PlanHeightFunction::new));
@@ -26,6 +28,9 @@ public record PlanHeightFunction(float offset) implements DensityFunction {
 	@Override
 	public DensitySampler compileSampler(CompileContext context) {
 		// Der Plan wird beim Kompilieren einmal geholt. Danach liest der Sampler nur noch.
+		if (FIRST_COMPILE.compareAndSet(false, true)) {
+			io.github.sirgodless.plannedworld.PlannedWorldMod.LOGGER.info("[spike] compileSampler erstmals aufgerufen (Thread {})", Thread.currentThread().getName());
+		}
 		return new Sampler(PlanHolder.raster(), offset);
 	}
 

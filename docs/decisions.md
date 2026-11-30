@@ -28,6 +28,11 @@ das in der Entwicklungsumgebung gesperrt war. Die Distribution ist deshalb nicht
   (Hauptgelände 4 × 4 × 8 Blöcke). Siehe `docs/spikes/spike-06-zellgroessen.md`.
 - **DensityFunction-API (Spike 1):** komplett neu (kompilierte Sampler). Siehe `docs/spikes/spike-01-densityfunction-api.md`.
 
+- **Wasser (Spike 3):** Vanillas Fluid-Picker ist fest verdrahtet. Wasser pro Spalte geht nur über einen Mixin, der im Vanilla-`NoiseBasedChunkGenerator`
+  den Picker ersetzt. Ein eigener ChunkGenerator bleibt unnötig (Prinzip 3 gilt), aber "Logik in Java" heißt hier: ein kleiner Mixin auf einen Vanilla-Typ.
+  Siehe `docs/spikes/spike-03-wasser.md`.
+- **Chunk-Stufen (26.3):** `NOISE` gibt es nicht mehr. Dichte, Oberfläche und Carver laufen in `TERRAIN`.
+
 ## Annahmen, die ich beim Umsetzen treffe (bitte prüfen)
 
 1. **Hydrologie und Biome (Zirkel):** In Stufe A kommen Flüsse (Schritt 2) vor Klima und Biomen (Schritt 3), die Spec verlangt aber, dass kein Fluss durch

@@ -53,6 +53,20 @@ Registriert wird der Codec in `BuiltInRegistries.DENSITY_FUNCTION_TYPE`
 `CompileContext` bietet nur `createNoiseSampler(Holder<NormalNoise>)`, `createRandom(Identifier)` und
 `createEndIslandRandom()`.
 
+## Wann steht der Plan bereit? (Zeitpunkt im Test)
+
+Reihenfolge im Log des Dedicated Servers (Spike-3-Lauf, 26.3):
+
+1. Der Konstruktor des `NoiseBasedChunkGenerator` läuft (Mixin-Log) auf `Worker-Main-1`, **vor** `SERVER_STARTING`.
+2. Fabric-Ereignis `SERVER_STARTING`, Server-Thread.
+3. Erster `compileSampler` unserer Funktion auf `Worker-Main-3`, rund 2 Sekunden **nach** `SERVER_STARTING`.
+4. `SERVER_STARTED`.
+
+Daraus folgt für die Plan-Verdrahtung (Vorschlag, bei dieser einen Beobachtung noch nicht abgesichert):
+Ein Plan-Halter, der in `SERVER_STARTING` gesetzt wird (ein Server entspricht einer Welt), und Sampler und Fluid-Picker, die **lazy** beim ersten Zugriff
+darauf zugreifen und laut scheitern, wenn der Plan fehlt. Eine feste Reihenfolge garantiert der Test nicht, deshalb nie im Konstruktor oder beim Laden zugreifen.
+Zu prüfen im integrierten Server (Singleplayer). Sampler laufen auf Worker-Threads, der Plan muss sicher veröffentlicht sein (`volatile` oder `final`).
+
 ## Offene Teilfragen für den Laufzeittest
 
 1. **Wie kommt der Plan zum Sampler?** Der Knoten wird aus JSON gelesen und kennt den Weltplan nicht.

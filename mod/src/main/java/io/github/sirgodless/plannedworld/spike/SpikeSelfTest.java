@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -23,7 +24,7 @@ public final class SpikeSelfTest {
 
 	private static final String PROPERTY = "plannedworld.spike.selftest";
 	/** Chunks pro Seite, um den Ursprung herum. */
-	private static final int CHUNK_RADIUS = 4;
+	private static final int CHUNK_RADIUS = 8;
 
 	private SpikeSelfTest() {
 	}
@@ -51,6 +52,8 @@ public final class SpikeSelfTest {
 			PlannedWorldMod.LOGGER.info("[spike] FULL (mit Features):                Spalten={}, |d|<=1: {}, <=2: {}, schlimmste: {}, Mittel: {}",
 					full.columns, full.within1, full.within2, full.worst, full.mean);
 
+			waterReport(level);
+
 			double share = terrain.within1 / (double) terrain.columns;
 			PlannedWorldMod.LOGGER.info("[spike] ERGEBNIS: {} ({}% der Spalten auf TERRAIN innerhalb von 1 Block der Planhoehe)",
 					share >= 0.97 ? "OK" : "ABWEICHUNG", Math.round(share * 1000) / 10.0);
@@ -59,6 +62,81 @@ public final class SpikeSelfTest {
 		} finally {
 			server.halt(false);
 		}
+	}
+
+	/**
+	 * Spike 3: Folgt das Wasser dem Wasserplan ({@link SpikeWaterPlan})? Gemessen am fertigen Chunk (FULL).
+	 */
+	private static void waterReport(ServerLevel level) {
+		HeightRaster raster = PlanHolder.raster();
+		int sea = level.getSeaLevel();
+		int lakeCols = 0;
+		int lakeWaterTop = 0;
+		int lakeWaterAbove = 0;
+		int dryCols = 0;
+		int dryWithWater = 0;
+		int seaBasins = 0;
+		int seaBasinsWithWater = 0;
+		int highSeaCols = 0;
+		int highSeaWithWaterAboveSea = 0;
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (int cx = -CHUNK_RADIUS; cx < CHUNK_RADIUS; cx++) {
+			for (int cz = -CHUNK_RADIUS; cz < CHUNK_RADIUS; cz++) {
+				level.getChunk(cx, cz);
+				for (int dx = 0; dx < 16; dx += 3) {
+					for (int dz = 0; dz < 16; dz += 3) {
+						int x = cx * 16 + dx;
+						int z = cz * 16 + dz;
+						float h = raster.sample(x, z);
+						switch (SpikeWaterPlan.regionOf(x, z)) {
+							case LAKE -> {
+								int top = SpikeWaterPlan.LAKE_LEVEL - 1;
+								if (h < top - 2) {
+									lakeCols++;
+									if (isWater(level, pos.set(x, top, z))) {
+										lakeWaterTop++;
+									}
+									if (isWater(level, pos.set(x, top + 1, z))) {
+										lakeWaterAbove++;
+									}
+								}
+							}
+							case DRY -> {
+								if (h < sea - 3) {
+									dryCols++;
+									if (isWater(level, pos.set(x, sea - 1, z)) || isWater(level, pos.set(x, (int) Math.ceil(h) + 1, z))) {
+										dryWithWater++;
+									}
+								}
+							}
+							case SEA -> {
+								if (h < sea - 3) {
+									seaBasins++;
+									if (isWater(level, pos.set(x, sea - 1, z))) {
+										seaBasinsWithWater++;
+									}
+								} else if (h > sea + 3) {
+									highSeaCols++;
+									if (isWater(level, pos.set(x, sea, z))) {
+										highSeaWithWaterAboveSea++;
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		PlannedWorldMod.LOGGER.info("[spike] WASSER See (Stand {}): Spalten mit Gelaende < {}: {}, Wasser oben (y={}): {}, Wasser darueber (y={}, soll 0): {}",
+				SpikeWaterPlan.LAKE_LEVEL, SpikeWaterPlan.LAKE_LEVEL - 3, lakeCols, SpikeWaterPlan.LAKE_LEVEL - 1, lakeWaterTop,
+				SpikeWaterPlan.LAKE_LEVEL, lakeWaterAbove);
+		PlannedWorldMod.LOGGER.info("[spike] WASSER Trocken: Senken (Plan < {}): {}, davon mit Wasser (soll 0): {}", sea - 3, dryCols, dryWithWater);
+		PlannedWorldMod.LOGGER.info("[spike] WASSER Meer (Vanilla): Senken: {}, davon mit Wasser: {}; Huegel (Plan > {}): {}, davon Wasser bei y={}: {}",
+				seaBasins, seaBasinsWithWater, sea + 3, highSeaCols, sea, highSeaWithWaterAboveSea);
+	}
+
+	private static boolean isWater(ServerLevel level, BlockPos pos) {
+		return level.getFluidState(pos).is(Fluids.WATER);
 	}
 
 	private static Stats measure(ServerLevel level, ChunkStatus status, String label) {
