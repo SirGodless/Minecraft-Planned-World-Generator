@@ -1,0 +1,40 @@
+# Entscheidungen und Abweichungen von der Spec
+
+Stand: 30.11.2026. Hier steht, wo die Umsetzung von `docs/spec/` abweicht oder die Spec etwas offen lässt.
+
+## Versionen (überholen die Spec)
+
+| Was | Spec | Umsetzung | Quelle |
+| --- | --- | --- | --- |
+| Minecraft | 26.x, aktuell 26.3 | 26.3 | Mojang-Versionsmanifest (latest release) |
+| Loom | 1.15 | `1.19-SNAPSHOT` | offizielle `fabric-example-mod`, Branch 26.3. Maven-Metadaten nennen 1.19.6 als Release |
+| Gradle | 9.4.0 | 9.8.2 | `fabric-example-mod`, Branch 26.3 |
+| Fabric Loader | offen | 0.20.1 | Fabric Meta (stabil) |
+| Fabric API | offen | 0.167.0+26.3 | Fabric Maven |
+| Java | 25 | 25 (Oracle JDK 25.0.5) | |
+
+Hinweis: Gradle 9.8.2 wurde über TLS von `services.gradle.org` geladen. Die Prüfsummen-Datei liegt auf `downloads.gradle.org`,
+das in der Entwicklungsumgebung gesperrt war. Die Distribution ist deshalb nicht gegen die offizielle Prüfsumme geprüft.
+
+## Projektstruktur
+
+- `planner-core`: reines Java, keine Minecraft-Abhängigkeit (Spec, Prinzip 7).
+- `mod`: Fabric-Mod mit getrennten Quellsets `main` (Server) und `client`, damit kein Client-Code in Plan und Generator gerät.
+- Package-Basis `io.github.sirgodless.plannedworld`, Mod-ID `plannedworld`.
+
+## Ergebnisse aus Spikes, die die Spec ändern
+
+- **Zellgrößen (Spike 6):** `size_horizontal` und `size_vertical` gibt es in 26.3 nicht mehr. Die Zellgröße steht an der `interpolated`-Funktion
+  (Hauptgelände 4 × 4 × 8 Blöcke). Siehe `docs/spikes/spike-06-zellgroessen.md`.
+- **DensityFunction-API (Spike 1):** komplett neu (kompilierte Sampler). Siehe `docs/spikes/spike-01-densityfunction-api.md`.
+
+## Annahmen, die ich beim Umsetzen treffe (bitte prüfen)
+
+1. **Hydrologie und Biome (Zirkel):** In Stufe A kommen Flüsse (Schritt 2) vor Klima und Biomen (Schritt 3), die Spec verlangt aber, dass kein Fluss durch
+   eine vollständig trockene Wüste läuft. Auflösung: Die Feuchte im Klimamodell wird aus dem Abstand zu Wasser berechnet. Trockene Biome entstehen so von selbst abseits der Flüsse.
+2. **Geländeformung:** Stufe B backt die Zielhöhe (inklusive Täler, Straßenkorridore, Plateaus) ins Höhenraster.
+   Beim Chunk-Erzeugen kommt nur Feindetail aus Rauschen plus Abstand zu den Vektoren dazu.
+3. **Detailstufe bei kleinen Welten:** Die Tabelle der Spec klammert auf mindestens 1 Block pro Zelle. Damit hat "Detailliert" bei 4.096 Blöcken
+   nur 4.096 × 4.096 Zellen und nicht 8.192 × 8.192. Ich halte die Klammerung auf 1 Block pro Zelle fest.
+4. **Lizenz:** `LICENSE` enthält den unveränderten PolyForm-Noncommercial-1.0.0-Text und darunter drei Zusatzerlaubnisse (Serverbetrieb, API-Nutzung, Forks).
+   Die Zusatzerlaubnisse habe ich ohne juristische Prüfung formuliert. Copyright-Zeile nennt "SirGodless".
