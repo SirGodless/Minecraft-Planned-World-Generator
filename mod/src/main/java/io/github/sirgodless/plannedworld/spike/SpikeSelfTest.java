@@ -51,7 +51,8 @@ public final class SpikeSelfTest {
 		if (!Boolean.getBoolean(PROPERTY)) {
 			return;
 		}
-		ServerLifecycleEvents.SERVER_STARTED.register(SpikeSelfTest::run);
+		// In einem eigenen Thread: Ein Test im Server-Tick wuerde den Watchdog ausloesen (60 Sekunden pro Tick).
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> new Thread(() -> run(server), "spike-selftest").start());
 	}
 
 	private record Stats(int columns, int within1, int within2, int worst, double mean) {
@@ -61,6 +62,11 @@ public final class SpikeSelfTest {
 		try {
 			ServerLevel level = server.overworld();
 			PlannedWorldMod.LOGGER.info("[spike] Start: Welt-Hoehenbereich {}..{}", level.getMinY(), level.getMaxY());
+
+			timingReport(level);
+			if (Boolean.getBoolean("plannedworld.spike.timingonly")) {
+				return;
+			}
 
 			Stats terrain = measure(level, ChunkStatus.TERRAIN, "TERRAIN");
 			PlannedWorldMod.LOGGER.info("[spike] TERRAIN (Dichte+Oberflaeche+Carver): Spalten={}, |d|<=1: {}, <=2: {}, schlimmste: {}, Mittel: {}",
@@ -286,6 +292,38 @@ public final class SpikeSelfTest {
 			PlannedWorldMod.LOGGER.info("[spike] BIOME {}: Spalten {}, Biom wie im Plan {}, oberste Bloecke {}", category, c[0], c[1], topBlocks.get(category));
 		}
 		PlannedWorldMod.LOGGER.info("[spike] BIOME Abweichung nur durch Glaettung an Viertelgrenzen: {}, echte Abweichungen (auch kein Nachbarviertel passt): {}", nearBoundary, other);
+	}
+
+	/**
+	 * Spike 7: Zeit pro Chunk. Erst ein Aufwaermlauf (JIT, Caches), dann 16 x 16 frische Chunks, getrennt nach TERRAIN und FULL.
+	 * Die Chunks werden nacheinander angefordert, gemessen wird die Wartezeit des Aufrufers.
+	 */
+	private static void timingReport(ServerLevel level) {
+		for (int cx = -48; cx < -40; cx++) {
+			for (int cz = -48; cz < -40; cz++) {
+				level.getChunk(cx, cz);
+			}
+		}
+		int n = 0;
+		long t0 = System.nanoTime();
+		for (int cx = 40; cx < 56; cx++) {
+			for (int cz = 40; cz < 56; cz++) {
+				level.getChunk(cx, cz, ChunkStatus.TERRAIN);
+				n++;
+			}
+		}
+		long t1 = System.nanoTime();
+		for (int cx = 40; cx < 56; cx++) {
+			for (int cz = 40; cz < 56; cz++) {
+				level.getChunk(cx, cz);
+			}
+		}
+		long t2 = System.nanoTime();
+		PlannedWorldMod.LOGGER.info("[spike] ZEIT Hoehe {} ({}..{}): {} Chunks, bis TERRAIN {} ms ({} ms/Chunk), danach bis FULL weitere {} ms ({} ms/Chunk), gesamt {} ms/Chunk",
+				level.getHeight(), level.getMinY(), level.getMaxY(), n,
+				(t1 - t0) / 1_000_000, String.format("%.1f", (t1 - t0) / 1e6 / n),
+				(t2 - t1) / 1_000_000, String.format("%.1f", (t2 - t1) / 1e6 / n),
+				String.format("%.1f", (t2 - t0) / 1e6 / n));
 	}
 
 	/** Sucht Blockpositionen, an denen Vanillas Klima ein Biom liefert, in dem ein Dorf entstehen darf. */

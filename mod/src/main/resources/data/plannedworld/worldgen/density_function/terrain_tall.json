@@ -1,0 +1,26 @@
+{
+	"type": "minecraft:interpolated",
+	"cell_size_xz": 4,
+	"cell_size_y": 8,
+	"input": {
+		"type": "minecraft:clamp",
+		"min": -1.0,
+		"max": 1.0,
+		"input": {
+			"type": "minecraft:div",
+			"left": {
+				"type": "minecraft:sub",
+				"left": "plannedworld:height",
+				"right": {
+					"type": "minecraft:gradient",
+					"axis": "y",
+					"from_coordinate": -2032,
+					"from_value": -2032.0,
+					"to_coordinate": 2032,
+					"to_value": 2032.0
+				}
+			},
+			"right": 16.0
+		}
+	}
+}
