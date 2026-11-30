@@ -4,7 +4,22 @@ import io.github.sirgodless.plannedworld.PlannedWorldMod;
 import io.github.sirgodless.plannedworld.planner.HeightRaster;
 import io.github.sirgodless.plannedworld.worldgen.PlanHolder;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.QuartPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -53,6 +68,7 @@ public final class SpikeSelfTest {
 					full.columns, full.within1, full.within2, full.worst, full.mean);
 
 			waterReport(level);
+			structureReport(level);
 
 			double share = terrain.within1 / (double) terrain.columns;
 			PlannedWorldMod.LOGGER.info("[spike] ERGEBNIS: {} ({}% der Spalten auf TERRAIN innerhalb von 1 Block der Planhoehe)",
@@ -133,6 +149,98 @@ public final class SpikeSelfTest {
 		PlannedWorldMod.LOGGER.info("[spike] WASSER Trocken: Senken (Plan < {}): {}, davon mit Wasser (soll 0): {}", sea - 3, dryCols, dryWithWater);
 		PlannedWorldMod.LOGGER.info("[spike] WASSER Meer (Vanilla): Senken: {}, davon mit Wasser: {}; Huegel (Plan > {}): {}, davon Wasser bei y={}: {}",
 				seaBasins, seaBasinsWithWater, sea + 3, highSeaCols, sea, highSeaWithWaterAboveSea);
+	}
+
+	/**
+	 * Spike 4: Stehen Vanilla-Doerfer genau an den Planknoten, mit der Ausrichtung des Plans, und sonst nirgends?
+	 */
+	private static void structureReport(ServerLevel level) {
+		List<int[]> positions = findVillageBiomePositions(level, 14);
+		PlannedWorldMod.LOGGER.info("[spike] DOERFER Dorf-Biome gefunden an {} von 14 gewuenschten Positionen", positions.size());
+		SpikeSettlementPlan.setNodes(positions);
+		var structures = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+		int villagesAtNodes = 0;
+		int villagesElsewhere = 0;
+		int rotationMatches = 0;
+		Set<Long> nodeChunksWithVillage = new HashSet<>();
+		StringBuilder found = new StringBuilder();
+		Set<Long> visited = new HashSet<>();
+		for (SpikeSettlementPlan.Node node : SpikeSettlementPlan.nodes()) {
+			for (int cx = node.chunkX() - 2; cx <= node.chunkX() + 2; cx++) {
+				for (int cz = node.chunkZ() - 2; cz <= node.chunkZ() + 2; cz++) {
+					if (!visited.add(ChunkPos.pack(cx, cz))) {
+						continue;
+					}
+				for (var entry : level.getChunk(cx, cz).getAllStarts().entrySet()) {
+					StructureStart start = entry.getValue();
+					Structure structure = entry.getKey();
+					Identifier id = structures.getKey(structure);
+					if (!start.isValid() || id == null || !id.getPath().startsWith("village_")) {
+						continue;
+					}
+					ChunkPos sp = start.getChunkPos();
+					Optional<Rotation> planned = SpikeSettlementPlan.rotationForChunk(sp.x(), sp.z());
+					if (planned.isPresent()) {
+						villagesAtNodes++;
+						nodeChunksWithVillage.add(ChunkPos.pack(sp.x(), sp.z()));
+						boolean match = start.getPieces().get(0) instanceof PoolElementStructurePiece p && p.getRotation() == planned.get();
+						if (match) {
+							rotationMatches++;
+						}
+						found.append(String.format(" [%s @ Chunk %d,%d Plan=%s %s]", id.getPath(), sp.x(), sp.z(), planned.get(), match ? "ok" : "ABWEICHUNG"));
+					} else {
+						villagesElsewhere++;
+					}
+				}
+				}
+			}
+		}
+		int nodes = SpikeSettlementPlan.nodes().size();
+		PlannedWorldMod.LOGGER.info("[spike] DOERFER Knoten: {}, Doerfer an Knoten: {}, davon Ausrichtung wie im Plan: {}, Doerfer anderswo (soll 0): {}",
+				nodes, villagesAtNodes, rotationMatches, villagesElsewhere);
+		PlannedWorldMod.LOGGER.info("[spike] DOERFER Treffer:{}", found);
+		for (SpikeSettlementPlan.Node n : SpikeSettlementPlan.nodes()) {
+			if (!nodeChunksWithVillage.contains(ChunkPos.pack(n.chunkX(), n.chunkZ()))) {
+				StringBuilder starts = new StringBuilder();
+				for (var e : level.getChunk(n.chunkX(), n.chunkZ()).getAllStarts().entrySet()) {
+					Identifier sid = structures.getKey(e.getKey());
+					starts.append(" ").append(sid == null ? "?" : sid.getPath()).append(e.getValue().isValid() ? "(gueltig)" : "(ungueltig)");
+				}
+				PlannedWorldMod.LOGGER.info("[spike] DOERFER ohne Dorf: Starts im Knotenchunk:{}", starts.length() == 0 ? " keine" : starts);
+				int planY = (int) Math.ceil(PlanHolder.raster().sample(n.x(), n.z()));
+				PlannedWorldMod.LOGGER.info("[spike] DOERFER ohne Dorf: Knoten ({}, {}) Biom bei y=70: {}, Planhoehe {}, Biom auf Planhoehe: {}", n.x(), n.z(),
+						level.getBiome(new BlockPos(n.x(), 70, n.z())).unwrapKey().map(k -> k.identifier().toString()).orElse("?"),
+						planY,
+						level.getBiome(new BlockPos(n.x(), planY, n.z())).unwrapKey().map(k -> k.identifier().toString()).orElse("?"));
+			}
+		}
+	}
+
+	/** Sucht Blockpositionen, an denen Vanillas Klima ein Biom liefert, in dem ein Dorf entstehen darf. */
+	private static List<int[]> findVillageBiomePositions(ServerLevel level, int wanted) {
+		BiomeResolver resolver = level.getChunkSource().getGenerator().getBiomeSource().createUncachedResolver(level.getChunkSource().randomState());
+		List<int[]> result = new ArrayList<>();
+		for (int z = -1800; z <= 1800 && result.size() < wanted; z += 96) {
+			for (int x = -1800; x <= 1800 && result.size() < wanted; x += 96) {
+				var biome = resolver.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(70), QuartPos.fromBlock(z));
+				boolean villageBiome = biome.is(BiomeTags.HAS_VILLAGE_PLAINS) || biome.is(BiomeTags.HAS_VILLAGE_DESERT)
+						|| biome.is(BiomeTags.HAS_VILLAGE_SAVANNA) || biome.is(BiomeTags.HAS_VILLAGE_SNOWY) || biome.is(BiomeTags.HAS_VILLAGE_TAIGA);
+				if (!villageBiome) {
+					continue;
+				}
+				boolean farFromOthers = true;
+				for (int[] other : result) {
+					if (Math.abs(other[0] - x) < 300 && Math.abs(other[1] - z) < 300) {
+						farFromOthers = false;
+						break;
+					}
+				}
+				if (farFromOthers) {
+					result.add(new int[] {x, z});
+				}
+			}
+		}
+		return result;
 	}
 
 	private static boolean isWater(ServerLevel level, BlockPos pos) {

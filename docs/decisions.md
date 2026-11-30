@@ -31,6 +31,8 @@ das in der Entwicklungsumgebung gesperrt war. Die Distribution ist deshalb nicht
 - **Wasser (Spike 3):** Vanillas Fluid-Picker ist fest verdrahtet. Wasser pro Spalte geht nur über einen Mixin, der im Vanilla-`NoiseBasedChunkGenerator`
   den Picker ersetzt. Ein eigener ChunkGenerator bleibt unnötig (Prinzip 3 gilt), aber "Logik in Java" heißt hier: ein kleiner Mixin auf einen Vanilla-Typ.
   Siehe `docs/spikes/spike-03-wasser.md`.
+- **Strukturen (Spike 4):** Eigener Placement-Typ plus zwei kleine Mixins (Vanilla-Dörfer abschalten, Drehung vom Plan). Siehe `docs/spikes/spike-04-strukturplatzierung.md`.
+- **Biom-Quelle (26.3):** `BiomeSource` arbeitet jetzt mit `createResolver(Climate.Sampler)` und `BiomeResolver`, nicht mehr mit `getNoiseBiome(x, y, z, sampler)`.
 - **Chunk-Stufen (26.3):** `NOISE` gibt es nicht mehr. Dichte, Oberfläche und Carver laufen in `TERRAIN`.
 
 ## Annahmen, die ich beim Umsetzen treffe (bitte prüfen)
