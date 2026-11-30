@@ -30,6 +30,18 @@ Der Selbsttest läuft in einem eigenen Thread. Im ersten Aufbau lief er im Serve
   liegt der Faktor bei etwa (264 - 20) / 20 ≈ 12. Das ist eine Schätzung unter der Annahme, dass die Übergabe-Zeit gleich bleibt, und nicht gemessen.
 - Die Höhe wächst um den Faktor 10,6. **Die Rechenzeit pro Chunk wächst also ungefähr proportional zur Höhe.**
 
+## Nachtrag: mit dem eigenen Chunk-Generator
+
+Der eigene Generator (`PlannedChunkGenerator`) füllt das Gelände direkt aus dem Plan und ersetzt ganz mit Stein gefüllte Abschnitte auf einmal. Gleicher Messaufbau (Thread, 256 Chunks, 2 Läufe je Höhe):
+
+| Höhe | bis TERRAIN | danach bis FULL | gesamt | vorher (Vanilla-Noise-Generator) |
+| --- | --- | --- | --- | --- |
+| 384 | 7,0 bis 10,2 | 16,3 bis 16,5 | 23,5 bis 26,5 | 38,1 bis 41,3 |
+| 4.064 | 34,5 bis 41,0 | 48,7 bis 49,9 | 83,2 bis 90,9 | 260,1 bis 267,9 |
+
+Der Höhenfaktor sinkt von etwa 6,5 auf etwa 3,5. Den größten Teil der verbleibenden Zeit bei 4.064 Blöcken verursacht die Phase nach dem Gelände (Licht und Features, rund 49 ms),
+nicht das Gelände selbst. Das ist nicht weiter aufgeschlüsselt. Die Messung nutzt weiterhin Testdaten und sehr einfache Oberflächenregeln.
+
 ## Grenzen
 
 1. **Einfache Dichtefunktion.** Echtes Gelände mit Rauschen und Höhlen kostet pro Zelle mehr. Der Höhenfaktor dürfte dort eher größer als kleiner werden. Nicht gemessen.

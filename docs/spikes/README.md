@@ -13,21 +13,21 @@ Stand: 30.11.2026, Minecraft 26.3. Jeder Bericht nennt Methode, Ergebnis und Gre
 | 7 | Chunk-Zeit bei 4064 statt 384 Höhe | **Etwa proportional zur Höhe**, grob 6- bis 12-fach | [spike-07](spike-07-hoehe.md) |
 | 8 | Vanilla-Clients können beitreten | **Protokollebene ja**, mit Positivkontrolle. Echter Client nicht getestet | [spike-08](spike-08-vanilla-clients.md) |
 
-## Mixins, die die Spikes verlangen
+## Mixins
+
+Seit dem eigenen Chunk-Generator ist nur noch ein Mixin übrig. Die ersten beiden Zeilen sind erledigt (Git-Tag `spikes-phase0` hat den alten Stand).
 
 | Mixin | Ziel | Wofür |
 | --- | --- | --- |
-| `NoiseBasedChunkGeneratorMixin` | Konstruktor und `generateCarvers` von `NoiseBasedChunkGenerator` | Wasser pro Spalte (Spike 3), Carver (Höhlen, Schluchten) in Planwelten aus |
-| `ChunkGeneratorStructureStateMixin` | `ChunkGeneratorStructureState.createForNormal` | Vanilla-Dörfer in der Planwelt abschalten (Spike 4) |
+| `NoiseBasedChunkGeneratorMixin` | (entfernt) | war: Wasser pro Spalte, Carver aus. Jetzt im eigenen Generator |
+| `ChunkGeneratorStructureStateMixin` | (entfernt) | war: Vanilla-Dörfer abschalten. Jetzt in `PlannedChunkGenerator.createState` |
 | `JigsawPlacementMixin` | `JigsawPlacement.addPieces` (ein Aufruf) | Dorf-Drehung vom Plan (Spike 4) |
 
-Alle drei sitzen auf Vanilla-Typen und können bei einem Minecraft-Update brechen. Dichtefunktion (Spike 1), Biom-Quelle (Spike 2) und Strukturplatzierung (Spike 4)
-brauchen dagegen keinen Mixin.
+Der verbleibende Mixin sitzt auf einem Vanilla-Typ. Biom-Quelle (Spike 2), Strukturplatzierung (Spike 4) und der Chunk-Generator brauchen keinen Mixin.
 
 ## Was noch offen ist
 
 - Ob ein **echter Vanilla-Client** die Welt rendern kann (Spike 8).
-- Auf **FULL** weicht ein Feature bis 15 Blöcke von der Planhöhe ab (Spike 1). Die Dichte selbst stimmt, Ursache nicht untersucht.
 - Der Weg, wie der **Plan zum Sampler** findet (Vorschlag in Spike 1, im integrierten Server noch ungetestet).
 - **"Ist eine Planwelt"**-Bedingung für die Mixins (Spike 2 schlägt die eigene BiomeSource vor).
 - Messungen auf dem **Zielsystem** (Spikes 5 und 7).

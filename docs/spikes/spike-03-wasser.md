@@ -1,5 +1,8 @@
 # Spike 3: Wasserfüllung abschalten oder überschreiben
 
+> **Nachtrag:** Der Mixin ist weg. Der eigene Chunk-Generator setzt das Wasser pro Spalte selbst (`PlannedChunkGenerator`), Vanillas Fluid-Picker kommt nicht mehr vor.
+> Gleiches Testergebnis: See 898/898, trockene Senken 0/16 mit Wasser, Meer 425/425. Der Mixin-Code liegt im Git-Tag `spikes-phase0`.
+
 **Status:** beantwortet. Es geht, aber nur mit einem Mixin. Per Daten allein geht es nicht.
 
 ## Frage

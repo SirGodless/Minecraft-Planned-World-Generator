@@ -1,5 +1,8 @@
 # Spike 4: Eigener StructurePlacement-Typ, Vanilla-Dörfer an Planknoten
 
+> **Nachtrag:** Der Mixin für die Struktursets ist weg. `PlannedChunkGenerator.createState` filtert das Vanilla-Dorf-Set selbst.
+> Der Mixin für die Dorf-Drehung (`JigsawPlacementMixin`) bleibt vorerst. Gleiches Testergebnis: 14 von 14 Dörfer mit Plan-Ausrichtung.
+
 **Status:** beantwortet. Es geht mit zwei kleinen Mixins. Mit Klima-Bionen blieben 3 von 14 Knoten ohne Dorf (Ursache nicht belegt), mit planbestimmten Bionen traf jeder Knoten.
 
 ## Frage

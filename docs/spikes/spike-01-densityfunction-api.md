@@ -1,5 +1,8 @@
 # Spike 1: Eigene DensityFunction-Typen in 26.x
 
+> **Nachtrag:** Die Mod nutzt diesen Weg nicht mehr. Seit dem Wechsel auf einen eigenen Chunk-Generator (`docs/decisions.md`) gibt es keine Dichtefunktionen
+> und keine Noise Settings mehr. Der Code dieses Spikes liegt im Git-Tag `spikes-phase0`. Die Erkenntnisse zur API bleiben gültig.
+
 **Status:** beantwortet mit Einschränkung. Ein eigener Typ lässt sich registrieren und treibt in einem eigenen Preset das Gelände
 nach einer statischen Höhenkarte (Dedicated Server, 26.3). Offen bleibt, wie der Sampler den richtigen Plan pro Welt findet.
 
@@ -19,7 +22,8 @@ Selbsttest: 8 × 8 Chunks um den Ursprung, 2.304 Spalten, Vergleich des obersten
 - Die Spalten mit mehr als 1 Block Abweichung lagen alle **unter** der Planhöhe und waren auf TERRAIN und FULL gleich. Bäume sind es also nicht.
   **Ursache: Vanillas Carver** (Höhlen und Schluchten aus den Biom-Daten). Beleg: Mit abgeschalteten Carvern (Mixin, nur für unsere Noise Settings)
   liegen auf TERRAIN 9.207 von 9.216 Spalten (99,9 %) innerhalb von 1 Block, die schlimmste Abweichung ist 2 Blöcke (vorher 14).
-  Auf FULL bleibt eine größte Abweichung von 15 Blöcken bei 7 Spalten mit mehr als 2 Blöcken. Die Ursache dort ist nicht untersucht (ein Feature, nicht die Dichte).
+  Die übrigen Ausreißer (bis 15 Blöcke) sind **Strukturblöcke** (Magma, Obsidian, Netherrack, bemooste Steinziegel: Vanillas Ruined Portals), kein Geländefehler.
+  Der Test erkennt Strukturen nicht, er überspringt nur Laub und Stämme.
 - In 26.3 heißen die Chunk-Stufen `EMPTY`, `STRUCTURE_STARTS`, `STRUCTURE_REFERENCES`, `BIOMES`, `TERRAIN`, `FEATURES`,
   `INITIALIZE_LIGHT`, `LIGHT`, `SPAWN`, `FULL`. Die frühere Stufe `NOISE` gibt es nicht mehr. Dichte, Oberfläche und Carver laufen in `TERRAIN`.
 - Die Mod läuft ohne Client-Code und ohne eigene Blöcke oder Items. Das ist Voraussetzung für Spike 8, getestet ist dort aber noch nichts.

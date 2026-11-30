@@ -3,9 +3,7 @@
 	"package": "io.github.sirgodless.plannedworld.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
-		"ChunkGeneratorStructureStateMixin",
-		"JigsawPlacementMixin",
-		"NoiseBasedChunkGeneratorMixin"
+		"JigsawPlacementMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

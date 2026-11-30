@@ -2,6 +2,19 @@
 
 Stand: 30.11.2026. Hier steht, wo die Umsetzung von `docs/spec/` abweicht oder die Spec etwas offen lässt.
 
+## Entscheidung: eigener Chunk-Generator (ersetzt Spec-Prinzip 3)
+
+Die Spec verlangte "kein eigener ChunkGenerator, stattdessen Vanilla-Noise-Generator mit eigenen DensityFunction-Typen". Das gilt nicht mehr, auf Wunsch des Repo-Besitzers:
+Die Weltgenerierung wird so weit wie möglich von Vanilla getrennt, und was Vanilla Probleme macht, wird selbst geschrieben.
+
+- **Grund:** Der Vanilla-Noise-Generator verlangte für Wasser, Carver und Struktursets Mixins (Spikes 3 und 4). Der eigene Generator (`PlannedChunkGenerator`, in 26.3 nur wenige abstrakte Methoden)
+  erledigt das ohne Mixin und liest die Planhöhe direkt, ohne Dichtefunktion. Gleiche Messergebnisse, bei 4.064 Blöcken Höhe etwa 3-mal schneller (Spike 7).
+- **Was bleibt Vanilla:** Biome (nur Vanilla-Biome, Version 1), Features (Bäume, Erze), Strukturen (Dörfer per ID), Licht, Chunk-Speicherung, Mob-Spawns.
+- **Mod bleibt auf 26.3.** Ein Wechsel auf neuere Versionen wäre später eine Umschreibung.
+- **Mixins:** nur noch einer (`JigsawPlacementMixin`, Dorf-Drehung). Er lässt sich später durch einen eigenen Strukturtyp ersetzen.
+- **Verlust:** Kombinierbarkeit mit anderen Gelände-Mods war ohnehin ausgeschlossen (Spec).
+- **Stand der alten Spikes:** Git-Tag `spikes-phase0`.
+
 ## Versionen (überholen die Spec)
 
 | Was | Spec | Umsetzung | Quelle |
