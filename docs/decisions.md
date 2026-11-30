@@ -33,6 +33,7 @@ das in der Entwicklungsumgebung gesperrt war. Die Distribution ist deshalb nicht
   Siehe `docs/spikes/spike-03-wasser.md`.
 - **Strukturen (Spike 4):** Eigener Placement-Typ plus zwei kleine Mixins (Vanilla-Dörfer abschalten, Drehung vom Plan). Siehe `docs/spikes/spike-04-strukturplatzierung.md`.
 - **Biome (Spike 2):** Eigene `BiomeSource` im Vanilla-Noise-Generator, kein Mixin nötig. Sie ist der saubere Ort, um "Planwelt" zu erkennen. Siehe `docs/spikes/spike-02-biome.md`.
+- **Multiplayer (Spike 8):** Auf Protokollebene können Clients ohne Fabric beitreten, solange nichts in einer von Fabric synchronisierten Registry (block, item, entity_type, fluid, mob_effect, potion, sound_event, particle_type) landet. Siehe `docs/spikes/spike-08-vanilla-clients.md`. Neu in 26.3: `white-list=true` als Standard.
 - **Biom-Quelle (26.3):** `BiomeSource` arbeitet jetzt mit `createResolver(Climate.Sampler)` und `BiomeResolver`, nicht mehr mit `getNoiseBiome(x, y, z, sampler)`.
 - **Chunk-Stufen (26.3):** `NOISE` gibt es nicht mehr. Dichte, Oberfläche und Carver laufen in `TERRAIN`.
 

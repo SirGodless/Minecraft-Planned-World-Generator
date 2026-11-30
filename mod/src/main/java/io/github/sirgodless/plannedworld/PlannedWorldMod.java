@@ -1,6 +1,7 @@
 package io.github.sirgodless.plannedworld;
 
 import io.github.sirgodless.plannedworld.planner.PlannerInfo;
+import io.github.sirgodless.plannedworld.spike.Spike8Probe;
 import io.github.sirgodless.plannedworld.spike.SpikeSelfTest;
 import io.github.sirgodless.plannedworld.worldgen.ModBiomeSources;
 import io.github.sirgodless.plannedworld.worldgen.ModDensityFunctions;
@@ -22,6 +23,7 @@ public class PlannedWorldMod implements ModInitializer {
 		ModStructures.register();
 		ModBiomeSources.register();
 		SpikeSelfTest.register();
+		Spike8Probe.register();
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> LOGGER.info("[spike] Ereignis SERVER_STARTING"));
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> LOGGER.info("[spike] Ereignis SERVER_STARTED"));
 		LOGGER.info("Planned World Generator geladen (Planformat {})", PlannerInfo.PLAN_FORMAT_VERSION);

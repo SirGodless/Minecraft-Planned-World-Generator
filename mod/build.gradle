@@ -13,6 +13,10 @@ loom {
 			if (project.hasProperty('spike')) {
 				property 'plannedworld.spike.selftest', 'true'
 			}
+			// Spike 8: ./gradlew :mod:runServer -Pspike8=plain  (oder =control)
+			if (project.hasProperty('spike8')) {
+				property 'plannedworld.spike.probe8', project.property('spike8')
+			}
 		}
 	}
 
