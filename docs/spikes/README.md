@@ -15,7 +15,7 @@ Stand: 30.11.2026, Minecraft 26.3. Jeder Bericht nennt Methode, Ergebnis und Gre
 
 ## Mixins
 
-Seit dem eigenen Chunk-Generator ist nur noch ein Mixin übrig. Die ersten beiden Zeilen sind erledigt (Git-Tag `spikes-phase0` hat den alten Stand).
+Seit dem eigenen Chunk-Generator ist nur noch ein Mixin übrig. Die ersten beiden Zeilen sind erledigt (Branch `spikes-phase0` hat den alten Stand).
 
 | Mixin | Ziel | Wofür |
 | --- | --- | --- |

@@ -13,7 +13,7 @@ Die Weltgenerierung wird so weit wie möglich von Vanilla getrennt, und was Vani
 - **Mod bleibt auf 26.3.** Ein Wechsel auf neuere Versionen wäre später eine Umschreibung.
 - **Mixins:** nur noch einer (`JigsawPlacementMixin`, Dorf-Drehung). Er lässt sich später durch einen eigenen Strukturtyp ersetzen.
 - **Verlust:** Kombinierbarkeit mit anderen Gelände-Mods war ohnehin ausgeschlossen (Spec).
-- **Stand der alten Spikes:** Git-Tag `spikes-phase0`.
+- **Stand der alten Spikes:** Branch `spikes-phase0`.
 
 ## Versionen (überholen die Spec)
 

@@ -1,7 +1,7 @@
 # Spike 1: Eigene DensityFunction-Typen in 26.x
 
 > **Nachtrag:** Die Mod nutzt diesen Weg nicht mehr. Seit dem Wechsel auf einen eigenen Chunk-Generator (`docs/decisions.md`) gibt es keine Dichtefunktionen
-> und keine Noise Settings mehr. Der Code dieses Spikes liegt im Git-Tag `spikes-phase0`. Die Erkenntnisse zur API bleiben gültig.
+> und keine Noise Settings mehr. Der Code dieses Spikes liegt im Branch `spikes-phase0`. Die Erkenntnisse zur API bleiben gültig.
 
 **Status:** beantwortet mit Einschränkung. Ein eigener Typ lässt sich registrieren und treibt in einem eigenen Preset das Gelände
 nach einer statischen Höhenkarte (Dedicated Server, 26.3). Offen bleibt, wie der Sampler den richtigen Plan pro Welt findet.
