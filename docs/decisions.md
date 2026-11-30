@@ -35,6 +35,7 @@ das in der Entwicklungsumgebung gesperrt war. Die Distribution ist deshalb nicht
 - **Biome (Spike 2):** Eigene `BiomeSource` im Vanilla-Noise-Generator, kein Mixin nötig. Sie ist der saubere Ort, um "Planwelt" zu erkennen. Siehe `docs/spikes/spike-02-biome.md`.
 - **Multiplayer (Spike 8):** Auf Protokollebene können Clients ohne Fabric beitreten, solange nichts in einer von Fabric synchronisierten Registry (block, item, entity_type, fluid, mob_effect, potion, sound_event, particle_type) landet. Siehe `docs/spikes/spike-08-vanilla-clients.md`. Neu in 26.3: `white-list=true` als Standard.
 - **Höhe (Spike 7):** Chunk-Zeit wächst etwa proportional zur Höhe (4.064 statt 384 Blöcke: grob 6- bis 12-fach). Höhe bleibt konfigurierbar, Standard Vanilla. Siehe `docs/spikes/spike-07-hoehe.md`.
+- **Backen (Spike 5):** Stellvertreter-Last bei 8192² braucht rund 1 GB Heap und etwa 5 s, bei 16384² rund 3,4 GB und 23 s (13 Byte Arbeitsspeicher pro Zelle). Siehe `docs/spikes/spike-05-backen.md`.
 - **Biom-Quelle (26.3):** `BiomeSource` arbeitet jetzt mit `createResolver(Climate.Sampler)` und `BiomeResolver`, nicht mehr mit `getNoiseBiome(x, y, z, sampler)`.
 - **Chunk-Stufen (26.3):** `NOISE` gibt es nicht mehr. Dichte, Oberfläche und Carver laufen in `TERRAIN`.
 
