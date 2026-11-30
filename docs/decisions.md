@@ -36,6 +36,7 @@ das in der Entwicklungsumgebung gesperrt war. Die Distribution ist deshalb nicht
 - **Multiplayer (Spike 8):** Auf Protokollebene können Clients ohne Fabric beitreten, solange nichts in einer von Fabric synchronisierten Registry (block, item, entity_type, fluid, mob_effect, potion, sound_event, particle_type) landet. Siehe `docs/spikes/spike-08-vanilla-clients.md`. Neu in 26.3: `white-list=true` als Standard.
 - **Höhe (Spike 7):** Chunk-Zeit wächst etwa proportional zur Höhe (4.064 statt 384 Blöcke: grob 6- bis 12-fach). Höhe bleibt konfigurierbar, Standard Vanilla. Siehe `docs/spikes/spike-07-hoehe.md`.
 - **Backen (Spike 5):** Stellvertreter-Last bei 8192² braucht rund 1 GB Heap und etwa 5 s, bei 16384² rund 3,4 GB und 23 s (13 Byte Arbeitsspeicher pro Zelle). Siehe `docs/spikes/spike-05-backen.md`.
+- **Höhlen vorerst aus:** Vanillas Carver (Höhlen, Schluchten) sind in Planwelten abgeschaltet (Mixin auf `generateCarvers`), die Noise-Höhlen fehlen in unserer Dichtefunktion ohnehin. Eigene Höhlen kommen in Phase 7.
 - **Biom-Quelle (26.3):** `BiomeSource` arbeitet jetzt mit `createResolver(Climate.Sampler)` und `BiomeResolver`, nicht mehr mit `getNoiseBiome(x, y, z, sampler)`.
 - **Chunk-Stufen (26.3):** `NOISE` gibt es nicht mehr. Dichte, Oberfläche und Carver laufen in `TERRAIN`.
 

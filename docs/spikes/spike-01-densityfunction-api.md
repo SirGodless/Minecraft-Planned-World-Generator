@@ -16,9 +16,10 @@ Selbsttest: 8 × 8 Chunks um den Ursprung, 2.304 Spalten, Vergleich des obersten
 | FULL (mit Features) | 2.268 | 2.279 | 8 | 0,093 Blöcke |
 
 - Die Dichtefunktion trifft die Planhöhe. Der Typ ist in `BuiltInRegistries.DENSITY_FUNCTION_TYPE` registrierbar, der Server nimmt das Preset an.
-- Die 36 Spalten mit mehr als 1 Block Abweichung liegen alle **unter** der Planhöhe und sind auf TERRAIN und FULL gleich.
-  Bäume sind es also nicht. Ich vermute Vanillas Höhlen- und Schluchten-Carver, das ist **nicht bewiesen**.
-  Zu klären, bevor die Planhöhe als exakt gilt (zum Beispiel mit einem Test-Biom ohne Carver).
+- Die Spalten mit mehr als 1 Block Abweichung lagen alle **unter** der Planhöhe und waren auf TERRAIN und FULL gleich. Bäume sind es also nicht.
+  **Ursache: Vanillas Carver** (Höhlen und Schluchten aus den Biom-Daten). Beleg: Mit abgeschalteten Carvern (Mixin, nur für unsere Noise Settings)
+  liegen auf TERRAIN 9.207 von 9.216 Spalten (99,9 %) innerhalb von 1 Block, die schlimmste Abweichung ist 2 Blöcke (vorher 14).
+  Auf FULL bleibt eine größte Abweichung von 15 Blöcken bei 7 Spalten mit mehr als 2 Blöcken. Die Ursache dort ist nicht untersucht (ein Feature, nicht die Dichte).
 - In 26.3 heißen die Chunk-Stufen `EMPTY`, `STRUCTURE_STARTS`, `STRUCTURE_REFERENCES`, `BIOMES`, `TERRAIN`, `FEATURES`,
   `INITIALIZE_LIGHT`, `LIGHT`, `SPAWN`, `FULL`. Die frühere Stufe `NOISE` gibt es nicht mehr. Dichte, Oberfläche und Carver laufen in `TERRAIN`.
 - Die Mod läuft ohne Client-Code und ohne eigene Blöcke oder Items. Das ist Voraussetzung für Spike 8, getestet ist dort aber noch nichts.

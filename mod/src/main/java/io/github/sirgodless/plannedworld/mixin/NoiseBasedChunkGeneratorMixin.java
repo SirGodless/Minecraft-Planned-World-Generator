@@ -1,6 +1,7 @@
 package io.github.sirgodless.plannedworld.mixin;
 
 import com.google.common.base.Suppliers;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import io.github.sirgodless.plannedworld.PlannedWorldMod;
 import io.github.sirgodless.plannedworld.worldgen.PlanFluidPicker;
 import java.util.function.Supplier;
@@ -32,10 +33,27 @@ public abstract class NoiseBasedChunkGeneratorMixin {
 	private static final ResourceKey<NoiseGeneratorSettings> PLANNED_SETTINGS = ResourceKey.create(
 			Registries.NOISE_SETTINGS, Identifier.fromNamespaceAndPath(PlannedWorldMod.MOD_ID, "overworld"));
 
+	@Unique
+	private static final ResourceKey<NoiseGeneratorSettings> PLANNED_TALL_SETTINGS = ResourceKey.create(
+			Registries.NOISE_SETTINGS, Identifier.fromNamespaceAndPath(PlannedWorldMod.MOD_ID, "overworld_tall"));
+
 	@Shadow
 	@Final
 	@Mutable
 	private Supplier<Aquifer.FluidPicker> globalFluidPicker;
+
+	@Shadow
+	@Final
+	private Holder<NoiseGeneratorSettings> settings;
+
+	/**
+	 * Hoehlen und Schluchten (Carver) aus den Vanilla-Biomen sind in Planwelten vorerst aus. Die Weltgenerierung wird neu geschrieben,
+	 * eigene Hoehlen kommen in Phase 7. Der Schalter ist Vanillas Debug-Konstante, nur fuer unsere Noise Settings auf "an" gesetzt.
+	 */
+	@ModifyExpressionValue(method = "generateCarvers", at = @At(value = "FIELD", target = "Lnet/minecraft/SharedConstants;DEBUG_DISABLE_CARVERS:Z"))
+	private boolean plannedworld$disableCarvers(boolean original) {
+		return original || this.settings.is(PLANNED_SETTINGS) || this.settings.is(PLANNED_TALL_SETTINGS);
+	}
 
 	@Inject(method = "<init>", at = @At("TAIL"))
 	private void plannedworld$usePlanFluidPicker(BiomeSource biomeSource, Holder<NoiseGeneratorSettings> settings, CallbackInfo ci) {
