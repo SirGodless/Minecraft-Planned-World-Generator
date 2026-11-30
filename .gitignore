@@ -1,0 +1,25 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Loom / Minecraft-Laufzeit
+run/
+mod/run/
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+out/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Lokale Spike-Arbeitsdaten (grosse Dumps, nicht einchecken)
+spikes/**/work/

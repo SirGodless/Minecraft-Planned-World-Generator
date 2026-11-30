@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "plannedworld",
+	"version": "${version}",
+	"name": "Planned World Generator",
+	"description": "Plant zuerst Fluesse, Siedlungen und Strassen und formt das Gelaende danach um diese Features.",
+	"authors": [
+		"SirGodless"
+	],
+	"contact": {
+		"sources": "https://github.com/SirGodless/Minecraft-Planned-World-Generator"
+	},
+	"license": "LicenseRef-PolyForm-Noncommercial-1.0.0-with-additions",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"io.github.sirgodless.plannedworld.PlannedWorldMod"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

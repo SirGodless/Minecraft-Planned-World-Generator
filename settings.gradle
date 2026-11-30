@@ -1,0 +1,17 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+rootProject.name = 'minecraft-planned-world-generator'
+
+// planner-core: reines Java, keine Minecraft-Abhaengigkeit (Spec, Regel 7)
+include 'planner-core'
+// mod: Fabric-Mod, bindet planner-core ein
+include 'mod'
