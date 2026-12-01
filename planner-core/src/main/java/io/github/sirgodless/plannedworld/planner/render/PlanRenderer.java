@@ -44,7 +44,10 @@ public final class PlanRenderer {
 	/** @param pixels Kantenlaenge des Bildes, 0 fuer eine Zelle je Pixel */
 	public static BufferedImage render(Plan plan, int pixels) {
 		int n = plan.gridSize();
-		int size = pixels <= 0 ? n : pixels;
+		int outSize = pixels <= 0 ? n : pixels;
+		// Doppelte Aufloesung und anschliessende Mittelung: weiche Kanten ohne Kantenglaettung des Zeichners (rein ganzzahlig, deterministisch)
+		final int ss = 2;
+		int size = outSize * ss;
 		double scale = (double) size / n;
 		double cell = plan.cellSizeBlocks();
 		List<String> ids = plan.biomeIds();
@@ -79,7 +82,7 @@ public final class PlanRenderer {
 				double[] x = r.x();
 				double[] z = r.z();
 				for (int i = 0; i + 1 < x.length; i++) {
-					float w = (float) Math.max(1.0, r.width()[i] * toPx);
+					float w = (float) Math.max(1.0 * ss, r.width()[i] * toPx);
 					g.setStroke(new BasicStroke(w, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 					g.setColor(new Color(0x2F6FCC));
 					g.drawLine((int) Math.round(x[i] * toPx), (int) Math.round(z[i] * toPx), (int) Math.round(x[i + 1] * toPx), (int) Math.round(z[i + 1] * toPx));
@@ -96,7 +99,7 @@ public final class PlanRenderer {
 						path.lineTo(px, pz);
 					}
 				}
-				g.setStroke(new BasicStroke(r.roadClass() == Plan.RoadClass.MAIN ? 2.2f : 1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+				g.setStroke(new BasicStroke((r.roadClass() == Plan.RoadClass.MAIN ? 2.2f : 1.4f) * ss, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 				g.setColor(r.roadClass() == Plan.RoadClass.MAIN ? new Color(0x6B3E1E) : new Color(0x9A6A3A));
 				g.draw(path);
 			}
@@ -108,23 +111,48 @@ public final class PlanRenderer {
 					case SIMPLE_BRIDGE -> new Color(0xFFFFFF);
 					case ARCH_BRIDGE -> new Color(0xFF8A00);
 				});
-				g.fillRect(px - 2, pz - 2, 5, 5);
+				g.fillRect(px - 2 * ss, pz - 2 * ss, 5 * ss, 5 * ss);
 				g.setColor(Color.BLACK);
-				g.drawRect(px - 2, pz - 2, 4, 4);
+				g.setStroke(new BasicStroke(ss));
+				g.drawRect(px - 2 * ss, pz - 2 * ss, 4 * ss, 4 * ss);
 			}
 			for (Plan.Settlement s : plan.settlements()) {
 				int px = (int) Math.round(s.x() * toPx);
 				int pz = (int) Math.round(s.z() * toPx);
-				int rad = 2 + s.size() * 2;
+				int rad = (2 + s.size() * 2) * ss;
 				g.setColor(Color.WHITE);
-				g.fillOval(px - rad - 1, pz - rad - 1, 2 * rad + 2, 2 * rad + 2);
+				g.fillOval(px - rad - ss, pz - rad - ss, 2 * rad + 2 * ss, 2 * rad + 2 * ss);
 				g.setColor(new Color(0xD02020));
 				g.fillOval(px - rad, pz - rad, 2 * rad, 2 * rad);
 			}
 		} finally {
 			g.dispose();
 		}
-		return img;
+		return downsample(img, ss);
+	}
+
+	/** Mittelt jeweils ss x ss Pixel (ganzzahlig, gerundet). */
+	private static BufferedImage downsample(BufferedImage big, int ss) {
+		int outSize = big.getWidth() / ss;
+		BufferedImage out = new BufferedImage(outSize, outSize, BufferedImage.TYPE_INT_RGB);
+		int area = ss * ss;
+		for (int y = 0; y < outSize; y++) {
+			for (int x = 0; x < outSize; x++) {
+				int r = 0;
+				int gr = 0;
+				int b = 0;
+				for (int dy = 0; dy < ss; dy++) {
+					for (int dx = 0; dx < ss; dx++) {
+						int rgb = big.getRGB(x * ss + dx, y * ss + dy);
+						r += (rgb >> 16) & 0xFF;
+						gr += (rgb >> 8) & 0xFF;
+						b += rgb & 0xFF;
+					}
+				}
+				out.setRGB(x, y, (((r + area / 2) / area) << 16) | (((gr + area / 2) / area) << 8) | ((b + area / 2) / area));
+			}
+		}
+		return out;
 	}
 
 	private static double hillshade(Plan plan, int cx, int cz, double cell) {

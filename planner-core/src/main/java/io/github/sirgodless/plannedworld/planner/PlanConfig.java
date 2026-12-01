@@ -31,6 +31,8 @@ package io.github.sirgodless.plannedworld.planner;
  * @param bridgeCostFactor        Zusatzkosten der Pfadsuche je Block Spannweite einer Querung
  * @param fordMaxSpan             bis zu dieser Spannweite eine Furt
  * @param simpleBridgeMaxSpan     bis zu dieser Spannweite eine einfache Bruecke, darueber eine Bogenbruecke
+ * @param meanderAmplitudeWidths  seitliche Auslenkung der Fluesse in Flussbreiten (0 = keine Maeander)
+ * @param meanderWavelengthWidths Wellenlaenge der Maeander in Flussbreiten
  */
 public record PlanConfig(
 		long seed,
@@ -57,7 +59,9 @@ public record PlanConfig(
 		double maxRoadGrade,
 		double bridgeCostFactor,
 		double fordMaxSpan,
-		double simpleBridgeMaxSpan
+		double simpleBridgeMaxSpan,
+		double meanderAmplitudeWidths,
+		double meanderWavelengthWidths
 ) {
 
 	public PlanConfig {
@@ -85,7 +89,8 @@ public record PlanConfig(
 				50_000.0, 6.0, 48.0, 6.0,
 				3.5, 8000.0,
 				400.0, 0.22,
-				5.0, 0.55, 8.0, 10.0, 48.0);
+				5.0, 0.55, 8.0, 10.0, 48.0,
+				3.5, 11.0);
 	}
 
 	/** Blocks pro Zelle von Stufe A. */
@@ -97,41 +102,41 @@ public record PlanConfig(
 		return new PlanConfig(newSeed, worldSizeBlocks, gridSize, terrainScale, seaLevel, maxHeightY, maxMountainHeight, continentSizeBlocks,
 				mountainRangeSizeBlocks, hillSizeBlocks, climateZoneBlocks, coastMarginBlocks, riverSourceAreaBlocks2, minRiverWidth, maxRiverWidth,
 				riverWidthPerSqrtKm2, lakeMinDepth, lakeMinAreaBlocks2, settlementSpacingBlocks, maxSettlementSlope, roadWidth, maxRoadGrade,
-				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan);
+				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths);
 	}
 
 	public PlanConfig withGridSize(int newGridSize) {
 		return new PlanConfig(seed, worldSizeBlocks, newGridSize, terrainScale, seaLevel, maxHeightY, maxMountainHeight, continentSizeBlocks,
 				mountainRangeSizeBlocks, hillSizeBlocks, climateZoneBlocks, coastMarginBlocks, riverSourceAreaBlocks2, minRiverWidth, maxRiverWidth,
 				riverWidthPerSqrtKm2, lakeMinDepth, lakeMinAreaBlocks2, settlementSpacingBlocks, maxSettlementSlope, roadWidth, maxRoadGrade,
-				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan);
+				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths);
 	}
 
 	public PlanConfig withTerrainScale(double newScale) {
 		return new PlanConfig(seed, worldSizeBlocks, gridSize, newScale, seaLevel, maxHeightY, maxMountainHeight, continentSizeBlocks,
 				mountainRangeSizeBlocks, hillSizeBlocks, climateZoneBlocks, coastMarginBlocks, riverSourceAreaBlocks2, minRiverWidth, maxRiverWidth,
 				riverWidthPerSqrtKm2, lakeMinDepth, lakeMinAreaBlocks2, settlementSpacingBlocks, maxSettlementSlope, roadWidth, maxRoadGrade,
-				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan);
+				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths);
 	}
 
 	public PlanConfig withSettlementSpacing(double blocks) {
 		return new PlanConfig(seed, worldSizeBlocks, gridSize, terrainScale, seaLevel, maxHeightY, maxMountainHeight, continentSizeBlocks,
 				mountainRangeSizeBlocks, hillSizeBlocks, climateZoneBlocks, coastMarginBlocks, riverSourceAreaBlocks2, minRiverWidth, maxRiverWidth,
 				riverWidthPerSqrtKm2, lakeMinDepth, lakeMinAreaBlocks2, blocks, maxSettlementSlope, roadWidth, maxRoadGrade,
-				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan);
+				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths);
 	}
 
 	public PlanConfig withRiverSourceArea(double blocks2) {
 		return new PlanConfig(seed, worldSizeBlocks, gridSize, terrainScale, seaLevel, maxHeightY, maxMountainHeight, continentSizeBlocks,
 				mountainRangeSizeBlocks, hillSizeBlocks, climateZoneBlocks, coastMarginBlocks, blocks2, minRiverWidth, maxRiverWidth,
 				riverWidthPerSqrtKm2, lakeMinDepth, lakeMinAreaBlocks2, settlementSpacingBlocks, maxSettlementSlope, roadWidth, maxRoadGrade,
-				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan);
+				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths);
 	}
 
 	public PlanConfig withLakes(double minDepth, double minAreaBlocks2) {
 		return new PlanConfig(seed, worldSizeBlocks, gridSize, terrainScale, seaLevel, maxHeightY, maxMountainHeight, continentSizeBlocks,
 				mountainRangeSizeBlocks, hillSizeBlocks, climateZoneBlocks, coastMarginBlocks, riverSourceAreaBlocks2, minRiverWidth, maxRiverWidth,
 				riverWidthPerSqrtKm2, minDepth, minAreaBlocks2, settlementSpacingBlocks, maxSettlementSlope, roadWidth, maxRoadGrade,
-				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan);
+				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths);
 	}
 }

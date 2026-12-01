@@ -40,6 +40,19 @@ Die Ausgabe nennt je Schritt die Zeit, die Plan-Prüfsumme und Kennzahlen (Meer,
 **Küstenform.** Der Rand der Welt ist ein abgerundetes Quadrat (Superellipse, Exponent 2,4) mit verwirbelter Küstenlinie. Das Rauschen bestimmt, wo Land liegt, die Küste folgt nicht den Kanten der Welt.
 Der erste Entwurf nutzte den Abstand zum quadratischen Rand und erzeugte rechteckige Kontinente mit geraden Küsten. Das ist behoben. Mit den Startwerten liegt der Meeresanteil bei etwa 50 bis 60 %.
 
+**Flussform (`RiverShaper`).** Der Rasterpfad eines Flusses (D8) hat Treppenstufen und 45-Grad-Knicke. Er wird deshalb geformt: gleitend geglättet, gleichmäßig neu abgetastet,
+die Breite weich gemacht und seitlich ausgelenkt (Mäander). Die Wellenlänge beträgt etwa das 11-Fache der Flussbreite, die Auslenkung bis zu 3,5 Breiten, begrenzt auf 6 Zellen.
+Die Auslenkung ist bei geringem Gefälle stärker (flach mäandriert ein Fluss mehr als im Steilhang) und schwindet zu Anfang und Ende. Sie kommt aus einem ortsabhängigen Rauschfeld,
+damit sich Flüsse an Zusammenflüssen nicht voneinander entfernen. Punkte bleiben auf Land und laufen nicht bergauf, sonst wird die Auslenkung verkleinert.
+Zuflüsse rasten an der Linie ihres Zielflusses ein (Breite und Wasserhöhe werden dort übernommen).
+
+**Die geformten Linien sind die einzige Quelle.** Flusszellen, Breite, Wassernähe, Siedlungsplätze, Straßenkosten und Querungsknoten werden aus ihnen abgeleitet. Eine frühere Fassung leitete das
+aus dem ungeformten Rasterpfad ab: Die Uferstreifen lagen daneben, und Querungen konnten neben dem gezeichneten Fluss liegen. Das ist behoben und durch Tests abgesichert.
+
+**Biomgrenzen.** Vor der Einteilung bekommen Temperatur und Feuchte etwas Rauschen, damit Grenzen nicht glatten Konturen folgen. Der Uferstreifen (Wassernähe) ist auf etwa 70 Blöcke Abklingstrecke verschmälert.
+
+**Zeichnen.** Das Bild wird in doppelter Auflösung gezeichnet und gemittelt (rein ganzzahlig), damit Linien weiche Kanten haben und das PNG trotzdem deterministisch bleibt.
+
 **Flüsse auf Ebenen.** Beim Füllen von Senken steigt die Höhe pro Schritt minimal an, mit einer kleinen zellabhängigen Neigung. Ohne sie liefen Flüsse auf ebenen Flächen als gerade Treppenlinien.
 
 **Der Zirkel zwischen Wasser und Biomen** (Spec: "kein Fluss durch eine trockene Wüste") ist so gelöst: Flüsse entstehen aus dem Niederschlag. Danach erhöht die Nähe zu Wasser die Feuchte.
@@ -66,6 +79,7 @@ Das ist die offene Entscheidung der Spec ("Zahlen bei Maßstab 1,0"). Alle Werte
 | Übergang zum Meer am Weltrand | 14 % der Weltgröße, höchstens 2.500 Blöcke |
 | Fluss: Quelle ab Einzugsgebiet | 50.000 Blöcke² (gewichtet) |
 | Fluss: Breite | 6 bis 48 Blöcke (Mindestbreite gilt auch bei kleinem Maßstab) |
+| Mäander: Auslenkung, Wellenlänge | 3,5 und 11 Flussbreiten |
 | See: Mindesttiefe, Mindestfläche | 3,5 Blöcke, 8.000 Blöcke² |
 | Siedlungsabstand | 400 Blöcke (unabhängig vom Maßstab) |
 | größte Hangneigung am Siedlungsplatz | 0,22 (Anstieg je Block) |
@@ -80,7 +94,7 @@ Gemessen im Container (4 Kerne), 2048 × 2048 Zellen, Welt 8192 Blöcke:
 
 | | Wert |
 | --- | --- |
-| Zeit gesamt | rund 3,5 s (Höhen 0,6 s, Klima 0,3 s, Hydrologie 0,8 s, Biome 0,4 s, Siedlungen 0,3 s, Straßen 1,0 s) |
+| Zeit gesamt | rund 3,5 bis 4,1 s (Höhen 0,6 s, Klima 0,3 s, Hydrologie 0,8 s, Biome 0,4 s, Siedlungen 0,3 s, Straßen 1,0 s) |
 | Speicher | höchstens rund 320 MB Heap (bei 288 MB bricht es ab). Der fertige Plan hält etwa 60 MB |
 | Beispiel Seeds 1, 4, 7 (Welt 8192) | Meer 56,5 %, 60,3 %, 58,2 %, 13 bis 28 Seen, 35 bis 60 Flüsse (17 bis 35 km) |
 
@@ -88,7 +102,7 @@ Damit trägt Stufe A "schnell, mit Neu-Würfeln im Erstellen-Bildschirm" (Spec):
 
 ## Tests (`planner-core/src/test`)
 
-35 Tests, laufen in wenigen Sekunden auf 256 × 256 Zellen:
+42 Tests, laufen in wenigen Sekunden auf 256 × 256 Zellen:
 
 - **Determinismus:** gleiche Prüfsumme und gleiche PNG-Bytes bei gleichem Seed, andere bei anderem Seed, fester Referenzwert für Seed 12345 (`ReferenceValues`), parallele Abfragen liefern dieselben Antworten.
 - **Gelände:** Weltrand ist Meer, Land liegt über und Meer unter dem Meeresspiegel.
@@ -97,12 +111,13 @@ Damit trägt Stufe A "schnell, mit Neu-Würfeln im Erstellen-Bildschirm" (Spec):
 - **Siedlungen:** nicht im Wasser, Mindestabstand (auch bei anderem Maßstab), mäßige Hangneigung.
 - **Straßen:** nie im Wasser, verbinden die Siedlungen einer Landmasse (mindestens 90 %).
 - **Querungen:** liegen an einem Fluss, Typ passt zur Spannweite, Deck nicht unter dem Gelände.
+- **Flussform:** keine scharfen Knicke (höchstens 50 Grad je Punkt), keine abrupten Breitensprünge, lange Flüsse winden sich (mittlere Krümmung mindestens 1,05), Zuflüsse münden in die Linie ihres Zielflusses, Flussraster und Querungen liegen auf den gezeichneten Linien, Flusspunkte liegen auf Land.
 - **Maßstab, Größe:** anderer Maßstab ergibt eine andere Landschaft, Mindestbreiten bleiben, andere Weltgrößen funktionieren.
 
 ## Grenzen und offene Punkte
 
 1. **Landschaft noch einfach.** Das Gelände nutzt nur Rauschen ohne Erosion, Täler und Hänge sind nicht an die Flüsse angepasst. Das macht Stufe B (Phase 2 und 3).
-2. **Flüsse sind D8-Linien**, nur leicht geglättet. Mäander und Nebenflüsse und Bäche kommen in Stufe B.
+2. **Flüsse mäandrieren, aber ohne Nebenflüsse und Bäche.** Sie sind geformte Linien, das Gelände ist noch nicht an sie angepasst (kein Tal, kein Bett). Das kommt in Stufe B. Zuflüsse laufen auf einem Rasterpfad und werden danach nur geformt, nicht neu geplant.
 3. **Nur Hauptstraßen und einfache Nebenstraßen.** Lokale Wege gehören zu Stufe B. Straßen, die dieselbe Strecke teilen, werden noch nicht zusammengeführt.
 4. **Biome ohne Übergänge.** Es gibt Strand, aber keine Ufer- oder Randbiome. Die Wassernähe erzeugt in warmen Zonen dunkelgrüne Ringe um Gewässer (Dschungel in der Savanne). Tuning-Punkt am Viewer.
 5. **Ein Kontinent pro Welt dieser Größe.** In einer Welt von 8192 Blöcken entsteht meist eine große Landmasse mit Buchten, selten mehrere getrennte Kontinente. Anzahl und Größe hängen an Kontinentgröße und Land-Bias.

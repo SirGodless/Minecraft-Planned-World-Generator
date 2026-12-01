@@ -88,8 +88,8 @@ final class ClimateStage {
 		final double cell = c.cellSizeBlocks();
 		float[] m = new float[n * n];
 		IntStream.range(0, n * n).parallel().forEach(i -> {
-			double nearWater = StrictMath.exp(-distToWaterCells[i] * cell / 150.0);
-			m[i] = (float) Noise.clamp(0.8 * precip[i] + 0.32 * nearWater, 0.0, 1.0);
+			double nearWater = StrictMath.exp(-distToWaterCells[i] * cell / 70.0);
+			m[i] = (float) Noise.clamp(0.8 * precip[i] + 0.34 * nearWater, 0.0, 1.0);
 		});
 		return m;
 	}
@@ -98,9 +98,21 @@ final class ClimateStage {
 	static byte[] classify(PlanConfig c, BiomeTable table, float[] h, float[] temperature, float[] moisture) {
 		final int n = c.gridSize();
 		final double sea = c.seaLevel();
+		final double cell = c.cellSizeBlocks();
+		final long sJ = Noise.derive(c.seed(), 35);
+		final long sK = Noise.derive(c.seed(), 36);
 		byte[] b = new byte[n * n];
-		IntStream.range(0, n * n).parallel().forEach(i ->
-				b[i] = (byte) table.classify(temperature[i], moisture[i], h[i] - sea));
+		// Etwas Rauschen auf Temperatur und Feuchte, damit Biomgrenzen nicht glatten Konturen (zum Beispiel der Entfernung zum Fluss) folgen
+		IntStream.range(0, n).parallel().forEach(z -> {
+			for (int x = 0; x < n; x++) {
+				int i = z * n + x;
+				double wx = (x + 0.5) * cell;
+				double wz = (z + 0.5) * cell;
+				double t = temperature[i] + 0.05 * Noise.fbm(sJ, wx / 200.0, wz / 200.0, 4, 0.6);
+				double m = moisture[i] + 0.14 * Noise.fbm(sK, wx / 160.0, wz / 160.0, 4, 0.6);
+				b[i] = (byte) table.classify(t, m, h[i] - sea);
+			}
+		});
 		return b;
 	}
 }

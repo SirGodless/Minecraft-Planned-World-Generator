@@ -20,6 +20,7 @@ import javax.imageio.ImageIO;
  * --scale X       Terrain-Massstab (Standard 1.0)
  * --spacing N     Siedlungsabstand in Bloecken (Standard 400)
  * --pixels N      Bildgroesse (Standard = Zellen)
+ * --crop X,Y,S    Ausschnitt des Bildes in Pixeln (linke obere Ecke und Kantenlaenge), zum Heranzoomen
  * --out FILE      Ausgabedatei (Standard plan.png)
  * --verify        Plan zweimal berechnen und Pruefsumme und PNG vergleichen
  * </pre>
@@ -40,6 +41,7 @@ public final class PlanCli {
 		double lakeArea = -1;
 		int pixels = 0;
 		String out = "plan.png";
+		int[] crop = null;
 		boolean verify = false;
 		for (int i = 0; i < args.length; i++) {
 			switch (args[i]) {
@@ -53,6 +55,10 @@ public final class PlanCli {
 				case "--lake-area" -> lakeArea = Double.parseDouble(args[++i]);
 				case "--pixels" -> pixels = Integer.parseInt(args[++i]);
 				case "--out" -> out = args[++i];
+				case "--crop" -> {
+					String[] parts = args[++i].split(",");
+					crop = new int[] {Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2])};
+				}
 				case "--verify" -> verify = true;
 				default -> throw new IllegalArgumentException("Unbekanntes Argument: " + args[i]);
 			}
@@ -73,7 +79,11 @@ public final class PlanCli {
 		long ms = (System.nanoTime() - t0) / 1_000_000;
 		System.out.printf("Plan fertig in %d ms. Pruefsumme %s%n", ms, plan.checksum());
 		System.out.println(plan.stats());
-		byte[] png = toPng(PlanRenderer.render(plan, pixels));
+		BufferedImage image = PlanRenderer.render(plan, pixels);
+		if (crop != null) {
+			image = image.getSubimage(crop[0], crop[1], Math.min(crop[2], image.getWidth() - crop[0]), Math.min(crop[2], image.getHeight() - crop[1]));
+		}
+		byte[] png = toPng(image);
 		Files.write(Path.of(out), png);
 		System.out.printf("PNG: %s (%,d Bytes, SHA-256 %s)%n", out, png.length, sha(png));
 		if (verify) {

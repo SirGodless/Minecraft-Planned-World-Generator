@@ -392,4 +392,153 @@ class PlannerTest {
 			assertFalse(p.checksum().isEmpty());
 		}
 	}
+
+	// ---- Flussform ----
+
+	private static double distToSegments(double px, double pz, Plan.River r) {
+		double best = Double.MAX_VALUE;
+		for (int i = 0; i + 1 < r.x().length; i++) {
+			double ax = r.x()[i];
+			double az = r.z()[i];
+			double dx = r.x()[i + 1] - ax;
+			double dz = r.z()[i + 1] - az;
+			double l2 = dx * dx + dz * dz;
+			double f = l2 == 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2));
+			best = Math.min(best, Math.hypot(ax + f * dx - px, az + f * dz - pz));
+		}
+		return best;
+	}
+
+	private static double turnAngleDegrees(Plan.River r, int i) {
+		double ax = r.x()[i] - r.x()[i - 1];
+		double az = r.z()[i] - r.z()[i - 1];
+		double bx = r.x()[i + 1] - r.x()[i];
+		double bz = r.z()[i + 1] - r.z()[i];
+		double la = Math.hypot(ax, az);
+		double lb = Math.hypot(bx, bz);
+		if (la < 1e-9 || lb < 1e-9) {
+			return 0;
+		}
+		double cos = Math.max(-1, Math.min(1, (ax * bx + az * bz) / (la * lb)));
+		return Math.toDegrees(Math.acos(cos));
+	}
+
+	@Test
+	void riversHaveNoSharpKinks() {
+		for (Plan.River r : plan.rivers()) {
+			for (int i = 1; i + 1 < r.x().length; i++) {
+				assertTrue(turnAngleDegrees(r, i) <= 50.0, "Fluss " + r.id() + " knickt an Punkt " + i + " um " + turnAngleDegrees(r, i) + " Grad");
+			}
+		}
+	}
+
+	@Test
+	void riverWidthChangesGraduallyAlongTheRiver() {
+		for (Plan.River r : plan.rivers()) {
+			for (int i = 0; i + 1 < r.width().length; i++) {
+				double a = r.width()[i];
+				double b = r.width()[i + 1];
+				assertTrue(Math.abs(a - b) <= Math.max(1.0, 0.15 * Math.max(a, b)), "Fluss " + r.id() + " wird zwischen Punkt " + i + " und " + (i + 1) + " abrupt breiter: " + a + " -> " + b);
+			}
+		}
+	}
+
+	@Test
+	void longRiversWindInsteadOfRunningStraight() {
+		double cell = plan.cellSizeBlocks();
+		double sum = 0;
+		int count = 0;
+		for (Plan.River r : plan.rivers()) {
+			int last = r.x().length - 1;
+			double chord = Math.hypot(r.x()[last] - r.x()[0], r.z()[last] - r.z()[0]);
+			if (chord < 30 * cell) {
+				continue;
+			}
+			double length = 0;
+			for (int i = 0; i < last; i++) {
+				length += Math.hypot(r.x()[i + 1] - r.x()[i], r.z()[i + 1] - r.z()[i]);
+			}
+			sum += length / chord;
+			count++;
+		}
+		assertTrue(count > 0, "Keine langen Fluesse im Testplan");
+		assertTrue(sum / count >= 1.05, "Fluesse sind zu gerade, mittlere Kruemmung " + (sum / count));
+	}
+
+	@Test
+	void tributariesJoinTheLineOfTheirTargetRiver() {
+		double cell = plan.cellSizeBlocks();
+		int n = plan.gridSize();
+		int joined = 0;
+		for (Plan.River r : plan.rivers()) {
+			int last = r.x().length - 1;
+			int cx = Math.min(n - 1, (int) (r.x()[last] / cell));
+			int cz = Math.min(n - 1, (int) (r.z()[last] / cell));
+			if ((plan.flagsCell(cx, cz) & (Plan.FLAG_OCEAN | Plan.FLAG_LAKE)) != 0) {
+				continue;
+			}
+			double best = Double.MAX_VALUE;
+			for (Plan.River other : plan.rivers()) {
+				if (other.id() != r.id()) {
+					best = Math.min(best, distToSegments(r.x()[last], r.z()[last], other));
+				}
+			}
+			assertTrue(best <= 0.3 * cell, "Fluss " + r.id() + " muendet nicht in einen anderen Fluss, Abstand " + best);
+			joined++;
+		}
+		assertTrue(joined > 0, "Keine Zufluesse im Testplan");
+	}
+
+	@Test
+	void riverRasterMatchesTheDrawnLines() {
+		double cell = plan.cellSizeBlocks();
+		int n = plan.gridSize();
+		int checked = 0;
+		for (int z = 0; z < n; z++) {
+			for (int x = 0; x < n; x++) {
+				if ((plan.flagsCell(x, z) & Plan.FLAG_RIVER) == 0) {
+					continue;
+				}
+				double px = (x + 0.5) * cell;
+				double pz = (z + 0.5) * cell;
+				double best = Double.MAX_VALUE;
+				for (Plan.River r : plan.rivers()) {
+					best = Math.min(best, distToSegments(px, pz, r));
+				}
+				assertTrue(best <= 1.5 * cell, "Flusszelle " + x + "," + z + " liegt " + best + " Bloecke neben jeder Flusslinie");
+				checked++;
+			}
+		}
+		assertTrue(checked > 0);
+	}
+
+	@Test
+	void crossingsLieOnTheDrawnRiverLines() {
+		double cell = plan.cellSizeBlocks();
+		for (Plan.Crossing x : plan.crossings()) {
+			double best = Double.MAX_VALUE;
+			for (Plan.River r : plan.rivers()) {
+				best = Math.min(best, distToSegments(x.x(), x.z(), r));
+			}
+			assertTrue(best <= 1.5 * cell, "Querung " + x.id() + " liegt " + best + " Bloecke neben jedem Fluss");
+		}
+	}
+
+	@Test
+	void riverPointsStayOnLandExceptTheMouth() {
+		double cell = plan.cellSizeBlocks();
+		int n = plan.gridSize();
+		for (Plan.River r : plan.rivers()) {
+			int last = r.x().length - 1;
+			for (int i = 0; i < last; i++) {
+				// Die Muendung liegt auf einer Wasserzelle: Punkte innerhalb einer Zelle vor dem Ende duerfen schon im Wasser liegen.
+				if (Math.hypot(r.x()[i] - r.x()[last], r.z()[i] - r.z()[last]) <= 1.1 * cell) {
+					continue;
+				}
+				int cx = Math.min(n - 1, (int) (r.x()[i] / cell));
+				int cz = Math.min(n - 1, (int) (r.z()[i] / cell));
+				assertEquals(0, plan.flagsCell(cx, cz) & (Plan.FLAG_OCEAN | Plan.FLAG_LAKE), "Fluss " + r.id() + " liegt an Punkt " + i + " im Wasser");
+			}
+		}
+	}
 }

@@ -245,12 +245,21 @@ final class HydrologyStage {
 			}
 		}
 		res.riverWidth = riverWidth;
-		extractRivers(res, isRiver, c, cell, ocean);
 		res.waterLevel = waterLevel;
 		res.flags = flags;
+		extractRivers(res, isRiver, c, cell, ocean);
 		return res;
 	}
 
+	/** Rohkette eines Flusses: Zellpfad vom Quellende zur Muendung. */
+	private record Chain(double[] x, double[] z, float[] w, float[] lv, int[] cells, int target) {
+	}
+
+	/**
+	 * Fluesse als Linien: Zellpfade sammeln, jeden formen (glaetten, abtasten, Maeander), Zufluesse an der Linie ihres Zielflusses einrasten lassen
+	 * und danach die Flussraster (Flag, Breite) aus den geformten Linien ableiten. Die geformten Linien sind die einzige Quelle fuer alles Spaetere
+	 * (Wassernaehe, Siedlungen, Strassen und Querungen).
+	 */
 	private static void extractRivers(Result res, boolean[] isRiver, PlanConfig c, double cell, boolean[] ocean) {
 		int n = c.gridSize();
 		int total = n * n;
@@ -264,7 +273,9 @@ final class HydrologyStage {
 			}
 		}
 		boolean[] seen = new boolean[total];
-		int riverId = 0;
+		int[] owner = new int[total];
+		java.util.Arrays.fill(owner, -1);
+		List<Chain> chains = new ArrayList<>();
 		int[] chain = new int[total];
 		for (int head = 0; head < total; head++) {
 			if (!isRiver[head] || donors[head] != 0 || seen[head]) {
@@ -272,6 +283,7 @@ final class HydrologyStage {
 			}
 			int len = 0;
 			int cur = head;
+			int target = -1;
 			while (true) {
 				chain[len++] = cur;
 				seen[cur] = true;
@@ -285,6 +297,7 @@ final class HydrologyStage {
 				}
 				if (seen[next]) {
 					chain[len++] = next;
+					target = owner[next];
 					break;
 				}
 				cur = next;
@@ -292,62 +305,105 @@ final class HydrologyStage {
 			if (len < 2) {
 				continue;
 			}
+			int id = chains.size();
 			double[] x = new double[len];
 			double[] z = new double[len];
 			float[] w = new float[len];
 			float[] lv = new float[len];
+			int[] cells = java.util.Arrays.copyOf(chain, len);
 			for (int k = 0; k < len; k++) {
 				int ci = chain[k];
+				if (isRiver[ci] && owner[ci] < 0) {
+					owner[ci] = id;
+				}
 				x[k] = (ci % n + 0.5) * cell;
 				z[k] = (ci / n + 0.5) * cell;
 				w[k] = isRiver[ci] ? res.riverWidth[ci] : (k > 0 ? w[k - 1] : 0f);
 				lv[k] = ocean[ci] ? c.seaLevel() : res.filled[ci];
 			}
-			res.rivers.add(smooth(riverId++, x, z, w, lv));
+			chains.add(new Chain(x, z, w, lv, cells, target));
+		}
+
+		// formen
+		for (int id = 0; id < chains.size(); id++) {
+			Chain ch = chains.get(id);
+			res.rivers.add(RiverShaper.shape(id, ch.x(), ch.z(), ch.w(), ch.lv(), c, res.filled, res.flags, n, cell));
+		}
+
+		// Zufluesse an der Linie ihres Zielflusses einrasten lassen
+		for (int id = 0; id < chains.size(); id++) {
+			int target = chains.get(id).target();
+			if (target < 0 || target >= res.rivers.size() || target == id) {
+				continue;
+			}
+			Plan.River r = res.rivers.get(id);
+			Plan.River t = res.rivers.get(target);
+			int last = r.x().length - 1;
+			double bestD = Double.MAX_VALUE;
+			double bx = r.x()[last];
+			double bz = r.z()[last];
+			float bw = r.width()[last];
+			float bl = r.waterLevel()[last];
+			for (int i = 0; i + 1 < t.x().length; i++) {
+				double ax = t.x()[i];
+				double az = t.z()[i];
+				double dx = t.x()[i + 1] - ax;
+				double dz = t.z()[i + 1] - az;
+				double l2 = dx * dx + dz * dz;
+				double f = l2 == 0 ? 0 : Noise.clamp(((r.x()[last] - ax) * dx + (r.z()[last] - az) * dz) / l2, 0.0, 1.0);
+				double px = ax + f * dx;
+				double pz = az + f * dz;
+				double d = (px - r.x()[last]) * (px - r.x()[last]) + (pz - r.z()[last]) * (pz - r.z()[last]);
+				if (d < bestD) {
+					bestD = d;
+					bx = px;
+					bz = pz;
+					bw = (float) (t.width()[i] + f * (t.width()[i + 1] - t.width()[i]));
+					bl = (float) (t.waterLevel()[i] + f * (t.waterLevel()[i + 1] - t.waterLevel()[i]));
+				}
+			}
+			r.x()[last] = bx;
+			r.z()[last] = bz;
+			r.width()[last] = bw;
+			// der Zufluss muss abwaerts muenden: Wasserhoehe nie ueber dem vorherigen Punkt
+			r.waterLevel()[last] = Math.min(r.waterLevel()[last - 1], bl);
+		}
+
+		// Raster aus den geformten Linien
+		for (int i = 0; i < total; i++) {
+			res.flags[i] &= ~Plan.FLAG_RIVER;
+			res.riverWidth[i] = 0f;
+		}
+		for (Plan.River r : res.rivers) {
+			int prevX = -1;
+			int prevZ = -1;
+			for (int i = 0; i + 1 < r.x().length; i++) {
+				double len = Math.hypot(r.x()[i + 1] - r.x()[i], r.z()[i + 1] - r.z()[i]);
+				int steps = Math.max(1, (int) Math.ceil(len / (cell * 0.5)));
+				for (int s = 0; s <= steps; s++) {
+					double t = (double) s / steps;
+					double px = r.x()[i] + (r.x()[i + 1] - r.x()[i]) * t;
+					double pz = r.z()[i] + (r.z()[i + 1] - r.z()[i]) * t;
+					float w = (float) (r.width()[i] + (r.width()[i + 1] - r.width()[i]) * t);
+					int cx = Math.min(n - 1, Math.max(0, (int) (px / cell)));
+					int cz = Math.min(n - 1, Math.max(0, (int) (pz / cell)));
+					if (prevX >= 0 && prevX != cx && prevZ != cz) {
+						markRiver(res, prevX, cz, n, w);
+					}
+					markRiver(res, cx, cz, n, w);
+					prevX = cx;
+					prevZ = cz;
+				}
+			}
 		}
 	}
 
-	/** Eine Runde Ecken abschneiden (Chaikin), Endpunkte bleiben, Breite und Wasserhoehe werden mit interpoliert. */
-	private static Plan.River smooth(int id, double[] x, double[] z, float[] w, float[] lv) {
-		int len = x.length;
-		if (len < 3) {
-			return new Plan.River(id, x, z, w, lv);
+	private static void markRiver(Result res, int cx, int cz, int n, float width) {
+		int i = cz * n + cx;
+		if ((res.flags[i] & (Plan.FLAG_OCEAN | Plan.FLAG_LAKE)) != 0) {
+			return;
 		}
-		int outLen = 2 + (len - 1) * 2 - 2;
-		double[] ox = new double[outLen];
-		double[] oz = new double[outLen];
-		float[] ow = new float[outLen];
-		float[] ol = new float[outLen];
-		int k = 0;
-		ox[k] = x[0];
-		oz[k] = z[0];
-		ow[k] = w[0];
-		ol[k] = lv[0];
-		k++;
-		for (int i = 0; i < len - 1; i++) {
-			if (i > 0) {
-				ox[k] = 0.75 * x[i] + 0.25 * x[i + 1];
-				oz[k] = 0.75 * z[i] + 0.25 * z[i + 1];
-				ow[k] = 0.75f * w[i] + 0.25f * w[i + 1];
-				ol[k] = Math.min(lv[i], 0.75f * lv[i] + 0.25f * lv[i + 1]);
-				k++;
-			}
-			if (i < len - 2) {
-				ox[k] = 0.25 * x[i] + 0.75 * x[i + 1];
-				oz[k] = 0.25 * z[i] + 0.75 * z[i + 1];
-				ow[k] = 0.25f * w[i] + 0.75f * w[i + 1];
-				ol[k] = Math.min(lv[i], 0.25f * lv[i] + 0.75f * lv[i + 1]);
-				k++;
-			}
-		}
-		ox[k] = x[len - 1];
-		oz[k] = z[len - 1];
-		ow[k] = w[len - 1];
-		ol[k] = lv[len - 1];
-		k++;
-		if (k != outLen) {
-			return new Plan.River(id, java.util.Arrays.copyOf(ox, k), java.util.Arrays.copyOf(oz, k), java.util.Arrays.copyOf(ow, k), java.util.Arrays.copyOf(ol, k));
-		}
-		return new Plan.River(id, ox, oz, ow, ol);
+		res.flags[i] |= Plan.FLAG_RIVER;
+		res.riverWidth[i] = Math.max(res.riverWidth[i], width);
 	}
 }
