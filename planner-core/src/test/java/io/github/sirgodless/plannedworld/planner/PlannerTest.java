@@ -717,4 +717,69 @@ class PlannerTest {
 		}
 		assertTrue(dense > sparse * 3, "Der Abstand wirkt kaum auf die Zahl der Siedlungen: dicht " + dense + ", duenn " + sparse);
 	}
+
+	// ---- Wassermenge und Querungen ----
+
+	private static long lakeCells(Plan p) {
+		long cells = 0;
+		for (Plan.Lake l : p.lakes()) {
+			cells += l.cells();
+		}
+		return cells;
+	}
+
+	@Test
+	void lakeAmountZeroGivesNoLakesAndMoreGivesMoreLakeCells() {
+		PlanConfig base = config(SEED);
+		Plan none = Planner.plan(base.withWater(0.0, base.riverDensity()));
+		Plan many = Planner.plan(base.withWater(2.0, base.riverDensity()));
+		assertEquals(0, none.lakes().size());
+		assertTrue(lakeCells(many) > lakeCells(plan), "mehr lakeAmount muss mehr Seeflaeche geben");
+		assertTrue(lakeCells(plan) >= lakeCells(none));
+	}
+
+	@Test
+	void riverDensityZeroGivesNoRiversAndNoCrossings() {
+		PlanConfig base = config(SEED);
+		Plan dry = Planner.plan(base.withWater(base.lakeAmount(), 0.0));
+		assertEquals(0, dry.rivers().size());
+		assertEquals(0, dry.crossings().size());
+		assertTrue(Planner.plan(base.withWater(base.lakeAmount(), 3.0)).rivers().size() >= plan.rivers().size());
+	}
+
+	@Test
+	void defaultsHaveLessLakeWaterThanOldValues() {
+		// Alter Grundwert war lakeAmount 1.0
+		PlanConfig base = config(SEED);
+		assertTrue(lakeCells(plan) <= lakeCells(Planner.plan(base.withWater(1.0, base.riverDensity()))));
+	}
+
+	@Test
+	void bridgeCostsDoNotIncreaseCrossingsAndKeepRoadsConnected() {
+		PlanConfig base = config(SEED);
+		Plan cheap = Planner.plan(base.withBridges(0.0, 0.0));
+		assertTrue(plan.crossings().size() <= cheap.crossings().size(),
+				"Kosten je Querung duerfen die Zahl der Querungen nicht erhoehen: " + plan.crossings().size() + " > " + cheap.crossings().size());
+		assertEquals(cheap.roads().size(), plan.roads().size(), "Strassen muessen trotz Kosten verbunden bleiben");
+	}
+
+	@Test
+	void crossingsOfOneRoadAreRarelyCloserThanMinimumDistance() {
+		Map<Integer, List<Plan.Crossing>> byRoad = new HashMap<>();
+		for (Plan.Crossing x : plan.crossings()) {
+			byRoad.computeIfAbsent(x.roadId(), k -> new ArrayList<>()).add(x);
+		}
+		int pairs = 0;
+		for (List<Plan.Crossing> l : byRoad.values()) {
+			for (int i = 0; i < l.size(); i++) {
+				for (int j = i + 1; j < l.size(); j++) {
+					if (Math.hypot(l.get(i).x() - l.get(j).x(), l.get(i).z() - l.get(j).z()) < plan.config().minCrossingDistance()) {
+						pairs++;
+					}
+				}
+			}
+		}
+		// Unvermeidbare Doppelquerungen gibt es (Flussschleifen, Zufluesse), sie bleiben aber die Ausnahme
+		assertTrue(pairs <= Math.max(2, plan.crossings().size() / 5), "zu viele Querungen direkt hintereinander: " + pairs);
+	}
 }

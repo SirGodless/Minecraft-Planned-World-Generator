@@ -23,6 +23,10 @@ import javax.imageio.ImageIO;
  * --crop X,Y,S    Ausschnitt des Bildes in Pixeln (linke obere Ecke und Kantenlaenge), zum Heranzoomen
  * --sheet A,B,C   Kontaktbogen: mehrere Seeds nebeneinander in einem Bild (zum Vergleichen der Variation)
  * --continents N,D,I  Landmasse: Kontinentgroesse in Bloecken, Kontinentdichte (0 bis 1), Inseldichte (0 bis 1)
+ * --lakes X        Menge der Seen (0 = keine, 1 = Grundwerte, Standard 0.4)
+ * --rivers X       Dichte der Fluesse (0 = keine, 1 = Grundwert, Standard 1.0)
+ * --water X        setzt Seen und Fluesse gemeinsam
+ * --bridge-cost B,D  feste Kosten je Querung und Mindestabstand zwischen Querungen in Bloecken (Standard 200,200)
  * --out FILE      Ausgabedatei (Standard plan.png)
  * --verify        Plan zweimal berechnen und Pruefsumme und PNG vergleichen
  * </pre>
@@ -45,6 +49,9 @@ public final class PlanCli {
 		String out = "plan.png";
 		int[] crop = null;
 		long[] sheet = null;
+		double lakes = -1;
+		double rivers = -1;
+		double[] bridge = null;
 		double[] land = null;
 		boolean verify = false;
 		for (int i = 0; i < args.length; i++) {
@@ -69,6 +76,16 @@ public final class PlanCli {
 					String[] parts = args[++i].split(",");
 					land = new double[] {Double.parseDouble(parts[0]), Double.parseDouble(parts[1]), Double.parseDouble(parts[2])};
 				}
+				case "--lakes" -> lakes = Double.parseDouble(args[++i]);
+				case "--rivers" -> rivers = Double.parseDouble(args[++i]);
+				case "--water" -> {
+					lakes = Double.parseDouble(args[++i]);
+					rivers = lakes;
+				}
+				case "--bridge-cost" -> {
+					String[] parts = args[++i].split(",");
+					bridge = new double[] {Double.parseDouble(parts[0]), Double.parseDouble(parts[1])};
+				}
 				case "--out" -> out = args[++i];
 				case "--crop" -> {
 					String[] parts = args[++i].split(",");
@@ -87,6 +104,12 @@ public final class PlanCli {
 		}
 		if (lakeDepth > 0 || lakeArea > 0) {
 			cfg = cfg.withLakes(lakeDepth > 0 ? lakeDepth : cfg.lakeMinDepth(), lakeArea > 0 ? lakeArea : cfg.lakeMinAreaBlocks2());
+		}
+		if (lakes >= 0 || rivers >= 0) {
+			cfg = cfg.withWater(lakes >= 0 ? lakes : cfg.lakeAmount(), rivers >= 0 ? rivers : cfg.riverDensity());
+		}
+		if (bridge != null) {
+			cfg = cfg.withBridges(bridge[0], bridge[1]);
 		}
 		if (land != null) {
 			cfg = cfg.withLandmass(land[0], land[1], land[2]);

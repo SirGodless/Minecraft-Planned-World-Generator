@@ -33,6 +33,10 @@ package io.github.sirgodless.plannedworld.planner;
  * @param simpleBridgeMaxSpan     bis zu dieser Spannweite eine einfache Bruecke, darueber eine Bogenbruecke
  * @param continentDensity        Wahrscheinlichkeit, dass ein Feld des Kontinentrasters einen Kontinent enthaelt (0 bis 1)
  * @param islandDensity           Menge der Inseln (0 = keine, 1 = viele)
+ * @param lakeAmount              Menge der Seen: skaliert Mindesttiefe und Mindestflaeche (0 = keine Seen, 1 = Grundwerte, mehr = mehr Seen)
+ * @param riverDensity            Dichte der Fluesse: skaliert die Quellflaeche (0 = keine Fluesse, 1 = Grundwert, mehr = mehr Fluesse)
+ * @param bridgeBaseCost          feste Kosten der Pfadsuche je Flussquerung in Blockaequivalenten (zusaetzlich zur Spannweite)
+ * @param minCrossingDistance     Mindestabstand zwischen zwei Querungen derselben Strasse in Bloecken (bei weniger wird neu geplant)
  * @param meanderAmplitudeWidths  seitliche Auslenkung der Fluesse in Flussbreiten (0 = keine Maeander)
  * @param meanderWavelengthWidths Wellenlaenge der Maeander in Flussbreiten
  */
@@ -65,7 +69,11 @@ public record PlanConfig(
 		double meanderAmplitudeWidths,
 		double meanderWavelengthWidths,
 		double continentDensity,
-		double islandDensity
+		double islandDensity,
+		double lakeAmount,
+		double riverDensity,
+		double bridgeBaseCost,
+		double minCrossingDistance
 ) {
 
 	public PlanConfig {
@@ -95,7 +103,8 @@ public record PlanConfig(
 				2500.0, 0.22,
 				5.0, 0.55, 8.0, 10.0, 48.0,
 				3.5, 11.0,
-				1.0, 1.0);
+				1.0, 1.0,
+				0.4, 1.0, 200.0, 200.0);
 	}
 
 	/** Blocks pro Zelle von Stufe A. */
@@ -107,48 +116,66 @@ public record PlanConfig(
 		return new PlanConfig(newSeed, worldSizeBlocks, gridSize, terrainScale, seaLevel, maxHeightY, maxMountainHeight, continentSizeBlocks,
 				mountainRangeSizeBlocks, hillSizeBlocks, climateZoneBlocks, coastMarginBlocks, riverSourceAreaBlocks2, minRiverWidth, maxRiverWidth,
 				riverWidthPerSqrtKm2, lakeMinDepth, lakeMinAreaBlocks2, settlementSpacingBlocks, maxSettlementSlope, roadWidth, maxRoadGrade,
-				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths, continentDensity, islandDensity);
+				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths, continentDensity, islandDensity, lakeAmount, riverDensity, bridgeBaseCost, minCrossingDistance);
 	}
 
 	public PlanConfig withGridSize(int newGridSize) {
 		return new PlanConfig(seed, worldSizeBlocks, newGridSize, terrainScale, seaLevel, maxHeightY, maxMountainHeight, continentSizeBlocks,
 				mountainRangeSizeBlocks, hillSizeBlocks, climateZoneBlocks, coastMarginBlocks, riverSourceAreaBlocks2, minRiverWidth, maxRiverWidth,
 				riverWidthPerSqrtKm2, lakeMinDepth, lakeMinAreaBlocks2, settlementSpacingBlocks, maxSettlementSlope, roadWidth, maxRoadGrade,
-				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths, continentDensity, islandDensity);
+				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths, continentDensity, islandDensity, lakeAmount, riverDensity, bridgeBaseCost, minCrossingDistance);
 	}
 
 	public PlanConfig withTerrainScale(double newScale) {
 		return new PlanConfig(seed, worldSizeBlocks, gridSize, newScale, seaLevel, maxHeightY, maxMountainHeight, continentSizeBlocks,
 				mountainRangeSizeBlocks, hillSizeBlocks, climateZoneBlocks, coastMarginBlocks, riverSourceAreaBlocks2, minRiverWidth, maxRiverWidth,
 				riverWidthPerSqrtKm2, lakeMinDepth, lakeMinAreaBlocks2, settlementSpacingBlocks, maxSettlementSlope, roadWidth, maxRoadGrade,
-				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths, continentDensity, islandDensity);
+				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths, continentDensity, islandDensity, lakeAmount, riverDensity, bridgeBaseCost, minCrossingDistance);
 	}
 
 	public PlanConfig withSettlementSpacing(double blocks) {
 		return new PlanConfig(seed, worldSizeBlocks, gridSize, terrainScale, seaLevel, maxHeightY, maxMountainHeight, continentSizeBlocks,
 				mountainRangeSizeBlocks, hillSizeBlocks, climateZoneBlocks, coastMarginBlocks, riverSourceAreaBlocks2, minRiverWidth, maxRiverWidth,
 				riverWidthPerSqrtKm2, lakeMinDepth, lakeMinAreaBlocks2, blocks, maxSettlementSlope, roadWidth, maxRoadGrade,
-				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths, continentDensity, islandDensity);
+				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths, continentDensity, islandDensity, lakeAmount, riverDensity, bridgeBaseCost, minCrossingDistance);
 	}
 
 	public PlanConfig withRiverSourceArea(double blocks2) {
 		return new PlanConfig(seed, worldSizeBlocks, gridSize, terrainScale, seaLevel, maxHeightY, maxMountainHeight, continentSizeBlocks,
 				mountainRangeSizeBlocks, hillSizeBlocks, climateZoneBlocks, coastMarginBlocks, blocks2, minRiverWidth, maxRiverWidth,
 				riverWidthPerSqrtKm2, lakeMinDepth, lakeMinAreaBlocks2, settlementSpacingBlocks, maxSettlementSlope, roadWidth, maxRoadGrade,
-				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths, continentDensity, islandDensity);
+				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths, continentDensity, islandDensity, lakeAmount, riverDensity, bridgeBaseCost, minCrossingDistance);
 	}
 
 	public PlanConfig withLakes(double minDepth, double minAreaBlocks2) {
 		return new PlanConfig(seed, worldSizeBlocks, gridSize, terrainScale, seaLevel, maxHeightY, maxMountainHeight, continentSizeBlocks,
 				mountainRangeSizeBlocks, hillSizeBlocks, climateZoneBlocks, coastMarginBlocks, riverSourceAreaBlocks2, minRiverWidth, maxRiverWidth,
 				riverWidthPerSqrtKm2, minDepth, minAreaBlocks2, settlementSpacingBlocks, maxSettlementSlope, roadWidth, maxRoadGrade,
-				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths, continentDensity, islandDensity);
+				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths, continentDensity, islandDensity, lakeAmount, riverDensity, bridgeBaseCost, minCrossingDistance);
 	}
 
 	public PlanConfig withLandmass(double continentSizeBlocks, double continentDensity, double islandDensity) {
 		return new PlanConfig(seed, worldSizeBlocks, gridSize, terrainScale, seaLevel, maxHeightY, maxMountainHeight, continentSizeBlocks,
 				mountainRangeSizeBlocks, hillSizeBlocks, climateZoneBlocks, coastMarginBlocks, riverSourceAreaBlocks2, minRiverWidth, maxRiverWidth,
 				riverWidthPerSqrtKm2, lakeMinDepth, lakeMinAreaBlocks2, settlementSpacingBlocks, maxSettlementSlope, roadWidth, maxRoadGrade,
-				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths, continentDensity, islandDensity);
+				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths, continentDensity, islandDensity, lakeAmount, riverDensity, bridgeBaseCost, minCrossingDistance);
+	}
+
+	/** Wassermenge: Seen und Fluesse. 0 schaltet sie ab, 1 sind die Grundwerte, mehr gibt mehr Wasser. */
+	public PlanConfig withWater(double newLakeAmount, double newRiverDensity) {
+		return new PlanConfig(seed, worldSizeBlocks, gridSize, terrainScale, seaLevel, maxHeightY, maxMountainHeight, continentSizeBlocks,
+				mountainRangeSizeBlocks, hillSizeBlocks, climateZoneBlocks, coastMarginBlocks, riverSourceAreaBlocks2, minRiverWidth, maxRiverWidth,
+				riverWidthPerSqrtKm2, lakeMinDepth, lakeMinAreaBlocks2, settlementSpacingBlocks, maxSettlementSlope, roadWidth, maxRoadGrade,
+				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths, continentDensity, islandDensity,
+				newLakeAmount, newRiverDensity, bridgeBaseCost, minCrossingDistance);
+	}
+
+	/** Kosten der Querungen: fester Grundbetrag je Querung und Mindestabstand zwischen zwei Querungen einer Strasse. */
+	public PlanConfig withBridges(double newBaseCost, double newMinDistance) {
+		return new PlanConfig(seed, worldSizeBlocks, gridSize, terrainScale, seaLevel, maxHeightY, maxMountainHeight, continentSizeBlocks,
+				mountainRangeSizeBlocks, hillSizeBlocks, climateZoneBlocks, coastMarginBlocks, riverSourceAreaBlocks2, minRiverWidth, maxRiverWidth,
+				riverWidthPerSqrtKm2, lakeMinDepth, lakeMinAreaBlocks2, settlementSpacingBlocks, maxSettlementSlope, roadWidth, maxRoadGrade,
+				bridgeCostFactor, fordMaxSpan, simpleBridgeMaxSpan, meanderAmplitudeWidths, meanderWavelengthWidths, continentDensity, islandDensity,
+				lakeAmount, riverDensity, newBaseCost, newMinDistance);
 	}
 }

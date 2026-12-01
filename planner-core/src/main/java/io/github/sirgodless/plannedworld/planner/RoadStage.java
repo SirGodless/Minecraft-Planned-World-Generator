@@ -34,6 +34,7 @@ final class RoadStage {
 	private final int[] closedStamp;
 	private final int[] component;
 	private final boolean[] water;
+	private final float[] extraCost;
 	private int stamp;
 
 	private RoadStage(PlanConfig c, float[] h, float[] slope, byte[] flags, byte[] biome, List<String> biomeIds, float[] riverWidth) {
@@ -51,6 +52,7 @@ final class RoadStage {
 		this.terrainMult = new float[total];
 		this.component = new int[total];
 		this.water = new boolean[total];
+		this.extraCost = new float[total];
 		for (int i = 0; i < total; i++) {
 			water[i] = (flags[i] & (Plan.FLAG_OCEAN | Plan.FLAG_LAKE)) != 0;
 		}
@@ -194,7 +196,7 @@ final class RoadStage {
 			if (find(uf, a) == find(uf, b)) {
 				continue;
 			}
-			int[] path = astar(settlements.get(a), settlements.get(b));
+			int[] path = findPath(settlements.get(a), settlements.get(b));
 			if (path == null) {
 				continue;
 			}
@@ -225,7 +227,7 @@ final class RoadStage {
 				if (bestJ < 0 || !done.add(((long) Math.min(i, bestJ) << 32) | Math.max(i, bestJ))) {
 					continue;
 				}
-				int[] path = astar(settlements.get(i), settlements.get(bestJ));
+				int[] path = findPath(settlements.get(i), settlements.get(bestJ));
 				if (path == null) {
 					continue;
 				}
@@ -260,7 +262,7 @@ final class RoadStage {
 				if (StrictMath.sqrt(dx * dx + dz * dz) > 1.8 * c.settlementSpacingBlocks()) {
 					continue;
 				}
-				int[] path = astar(settlements.get(a), settlements.get(b));
+				int[] path = findPath(settlements.get(a), settlements.get(b));
 				if (path == null) {
 					continue;
 				}
@@ -487,6 +489,94 @@ final class RoadStage {
 		return h[cellOf(p[1]) * n + cellOf(p[0])];
 	}
 
+	// ---- Querungen: Mindestabstand ----
+
+	/**
+	 * Plant die Strasse und prueft, ob zwei Querungen naeher als {@code minCrossingDistance} beieinanderliegen (Bruecken hintereinander).
+	 * Wenn ja, werden die betroffenen Flusszellen teurer gemacht und neu geplant (hoechstens zwei weitere Versuche). Der beste Pfad gewinnt.
+	 * Unvermeidbare Doppelquerungen bleiben, die Suche sucht sie nur zu meiden.
+	 */
+	private int[] findPath(Plan.Settlement a, Plan.Settlement b) {
+		int[] best = null;
+		int bestPairs = Integer.MAX_VALUE;
+		java.util.List<Integer> touched = new ArrayList<>();
+		for (int attempt = 0; attempt < 3; attempt++) {
+			int[] path = astar(a, b);
+			if (path == null) {
+				break;
+			}
+			java.util.List<int[]> conflicts = closeCrossingRuns(path);
+			if (conflicts.size() < bestPairs) {
+				bestPairs = conflicts.size();
+				best = path;
+			}
+			if (conflicts.isEmpty()) {
+				break;
+			}
+			float penalty = (float) Math.max(400.0, 3.0 * c.bridgeBaseCost());
+			for (int[] run : conflicts) {
+				for (int k = run[0]; k <= run[1]; k++) {
+					int cellIdx = path[k];
+					if (riverWidth[cellIdx] > 0f) {
+						extraCost[cellIdx] += penalty;
+						touched.add(cellIdx);
+					}
+				}
+			}
+		}
+		for (int cellIdx : touched) {
+			extraCost[cellIdx] = 0f;
+		}
+		return best;
+	}
+
+	/** Laeufe von Flusszellen auf dem Pfad, die weniger als {@code minCrossingDistance} vom vorigen oder naechsten Lauf entfernt liegen. Jeder Eintrag ist {von, bis} als Pfadindizes. */
+	private java.util.List<int[]> closeCrossingRuns(int[] path) {
+		double minDist = c.minCrossingDistance();
+		java.util.List<int[]> runs = new ArrayList<>();
+		int i = 0;
+		while (i < path.length) {
+			if (riverWidth[path[i]] <= 0f) {
+				i++;
+				continue;
+			}
+			int start = i;
+			int last = i;
+			int gap = 0;
+			while (i < path.length && gap <= 1) {
+				if (riverWidth[path[i]] > 0f) {
+					last = i;
+					gap = 0;
+				} else {
+					gap++;
+				}
+				i++;
+			}
+			runs.add(new int[] {start, last});
+			i = last + 1;
+		}
+		java.util.List<int[]> conflicts = new ArrayList<>();
+		for (int k = 0; k + 1 < runs.size(); k++) {
+			int[] r1 = runs.get(k);
+			int[] r2 = runs.get(k + 1);
+			double between = 0;
+			for (int q = r1[1]; q < r2[0]; q++) {
+				int ax = path[q] % n;
+				int az = path[q] / n;
+				int bx = path[q + 1] % n;
+				int bz = path[q + 1] / n;
+				between += (ax != bx && az != bz ? 1.4142 : 1.0) * cell;
+			}
+			if (between < minDist) {
+				if (conflicts.isEmpty() || conflicts.get(conflicts.size() - 1) != r1) {
+					conflicts.add(r1);
+				}
+				conflicts.add(r2);
+			}
+		}
+		return conflicts;
+	}
+
 	// ---- A* ----
 
 	private int[] astar(Plan.Settlement a, Plan.Settlement b) {
@@ -505,6 +595,7 @@ final class RoadStage {
 		seenStamp[start] = stamp;
 		open.push(LongHeap.key((float) (hFactor * dist(start % n, start / n, gx, gz)), start));
 		final double bridge = c.bridgeCostFactor();
+		final double baseCost = c.bridgeBaseCost();
 		while (!open.isEmpty()) {
 			int cur = LongHeap.index(open.pop());
 			if (closedStamp[cur] == stamp) {
@@ -532,7 +623,11 @@ final class RoadStage {
 					continue;
 				}
 				double mult = tm * (hasRoad[ni] ? 0.35 : 1.0);
-				double cost = STEP[d] * cell * mult + (riverWidth[ni] > 0f ? bridge * riverWidth[ni] : 0.0);
+				double cost = STEP[d] * cell * mult;
+				if (riverWidth[ni] > 0f) {
+					// Querung: Spannweite kostet extra, dazu ein fester Betrag beim Betreten des Flusses (nicht beim Weiterlaufen im Flussbett)
+					cost += bridge * riverWidth[ni] + (riverWidth[cur] > 0f ? 0.0 : baseCost) + extraCost[ni];
+				}
 				float ng = g[cur] + (float) cost;
 				if (seenStamp[ni] != stamp || ng < g[ni]) {
 					seenStamp[ni] = stamp;

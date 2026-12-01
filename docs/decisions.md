@@ -18,7 +18,9 @@ Die Weltgenerierung wird so weit wie möglich von Vanilla getrennt, und was Vani
 ## Phase 1: Startwerte und Entscheidungen
 
 - **Startwerte** für die offene Entscheidung der Spec (Breite von Flüssen und Straßen, Brückentypen, Dorfabstand, Gebirgshöhe) stehen in `docs/phase-1-planer.md` und in `PlanConfig.defaults`.
-- **Siedlungen:** Standardabstand 2.500 Blöcke (auf Wunsch des Repo-Besitzers, sehr dünn besiedelt), über `settlementSpacingBlocks` und `--spacing` einstellbar. 640 Blöcke gäbe etwa ein Viertel der Siedlungen von 400. Die Planer-Tests nutzen einen festen Abstand von 640, damit sie unabhängig vom Standardwert viele Siedlungen, Straßen und Querungen prüfen. Planformat 8.
+- **Siedlungen:** Standardabstand 2.500 Blöcke (auf Wunsch des Repo-Besitzers, sehr dünn besiedelt), über `settlementSpacingBlocks` und `--spacing` einstellbar. 640 Blöcke gäbe etwa ein Viertel der Siedlungen von 400. Die Planer-Tests nutzen einen festen Abstand von 640, damit sie unabhängig vom Standardwert viele Siedlungen, Straßen und Querungen prüfen. Planformat 8 (danach 9, siehe unten).
+- **Wassermenge einstellbar (Planformat 9):** `lakeAmount` (Standard 0,4, 0 = keine Seen) und `riverDensity` (Standard 1,0, 0 = keine Flüsse). Der Standard hat weniger als halb so viele Seen, weil Seen den größten Teil des Binnenwassers ausmachten.
+- **Straßen und Wasser (Planformat 9):** feste Kosten je Querung (200) plus Mindestabstand zwischen Querungen (200 Blöcke) mit Neuplanung (höchstens drei Durchläufe). Straßen queren weniger und seltener direkt hintereinander, der Zusammenhang der Siedlungen bleibt (Test).
 - **Querungen:** werden aus der fertigen Straßenlinie abgeleitet, nicht aus dem Rasterpfad. Klima: Breitengrad großräumig verwirbelt, damit Klimagrenzen nicht schnurgerade verlaufen.
 - **Landmassen:** Kontinente und Inseln aus zwei Zufallsrastern (statt einem Rauschfeld), je Seed eigene Kennwerte. Der erste Entwurf erzeugte pro Welt immer dieselbe eine Insel. Planformat 4.
 - **Straßen:** Kostenvariation und sanfter Bogen für fast gerade Straßen, damit keine Straße schnurgerade zwischen zwei Dörfern verläuft.

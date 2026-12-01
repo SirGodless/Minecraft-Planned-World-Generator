@@ -137,9 +137,14 @@ final class HydrologyStage {
 		res.flow = flow;
 
 		// 3. Seen: Senken ab Mindesttiefe, zusammenhaengend, ab Mindestflaeche
+		// Wassermenge: lakeAmount 0 schaltet Seen ab, kleinere Werte verlangen tiefere und groessere Senken
+		final boolean lakesOn = c.lakeAmount() > 0;
+		final double lakeScale = lakesOn ? 1.0 / c.lakeAmount() : 1.0;
+		final double lakeDepth = c.lakeMinDepth() * lakeScale;
+		final double lakeArea = c.lakeMinAreaBlocks2() * lakeScale;
 		boolean[] lakeCand = new boolean[total];
 		for (int i = 0; i < total; i++) {
-			lakeCand[i] = !ocean[i] && filled[i] - h[i] >= c.lakeMinDepth();
+			lakeCand[i] = lakesOn && !ocean[i] && filled[i] - h[i] >= lakeDepth;
 		}
 		float[] waterLevel = new float[total];
 		java.util.Arrays.fill(waterLevel, Float.NaN);
@@ -185,7 +190,7 @@ final class HydrologyStage {
 					}
 				}
 			}
-			if (tail * cellArea >= c.lakeMinAreaBlocks2()) {
+			if (tail * cellArea >= lakeArea) {
 				int id = lakeId++;
 				for (int k = 0; k < tail; k++) {
 					int ci = queue[k];
@@ -210,7 +215,8 @@ final class HydrologyStage {
 
 		// 4. Fluesse: Landzellen ohne See mit genug Einzugsgebiet
 		final double scale = c.terrainScale();
-		final double sourceArea = c.riverSourceAreaBlocks2() * scale * scale;
+		// riverDensity 0 schaltet Fluesse ab, groessere Werte geben mehr Fluesse (kleinere Quellflaeche)
+		final double sourceArea = c.riverDensity() > 0 ? c.riverSourceAreaBlocks2() * scale * scale / c.riverDensity() : Double.POSITIVE_INFINITY;
 		float[] riverWidth = new float[total];
 		boolean[] isRiver = new boolean[total];
 		for (int i = 0; i < total; i++) {

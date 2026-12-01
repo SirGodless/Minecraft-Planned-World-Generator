@@ -18,7 +18,11 @@ export JAVA_HOME=/pfad/zu/jdk25
 | `--scale X` | Terrain-Maßstab | 1.0 |
 | `--spacing N` | Siedlungsabstand in Blöcken. Die Anzahl der Siedlungen wächst ungefähr mit 1 / Abstand² (halber Abstand: viermal so viele) | 2500 |
 | `--river-source N` | Einzugsgebiet, ab dem ein Fluss beginnt (Blöcke²) | 50000 |
-| `--lake-depth N`, `--lake-area N` | Mindesttiefe und Mindestfläche eines Sees | 3.5, 8000 |
+| `--lake-depth N`, `--lake-area N` | Mindesttiefe und Mindestfläche eines Sees (Grundwerte, werden durch `--lakes` skaliert) | 3.5, 8000 |
+| `--lakes X` | Menge der Seen: 0 = keine, 1 = Grundwerte, mehr = mehr Seen (Mindesttiefe und -fläche werden durch X geteilt) | 0.4 |
+| `--rivers X` | Dichte der Flüsse: 0 = keine, 1 = Grundwert, mehr = mehr Flüsse (Quellfläche durch X) | 1.0 |
+| `--water X` | setzt `--lakes` und `--rivers` gemeinsam | aus |
+| `--bridge-cost B,D` | feste Kosten je Querung (Blockäquivalente) und Mindestabstand zwischen zwei Querungen einer Straße (Blöcke) | 200, 200 |
 | `--continents G,D,I` | Landmasse: Kontinentgröße in Blöcken, Kontinentdichte (0 bis 1), Inseldichte (0 bis 1) | 5200, 1.0, 1.0 |
 | `--sheet A,B,C` | Kontaktbogen: mehrere Seeds nebeneinander in einem Bild | aus |
 | `--crop X,Y,S` | Bildausschnitt in Pixeln (zum Heranzoomen) | aus |
@@ -74,6 +78,7 @@ So passen Knoten, Linie und Fluss zusammen, und auch Straßen mit Querung sind n
 Ein Test prüft, dass an keinem Fluss eine Wüste liegt.
 
 **Brücken.** Die Pfadsuche gibt jeder Flusszelle Zusatzkosten von `bridgeCostFactor × Flussbreite` (8 Blöcke je Block Breite). Straßen suchen dadurch schmale Stellen und bündeln sich an wenigen Querungen.
+Dazu kommt ein fester Betrag (`bridgeBaseCost`, 200) beim Betreten eines Flusses. Straßen queren dadurch seltener und suchen Stellen, an denen eine Querung reicht. Liegen zwei Querungen einer Straße näher als `minCrossingDistance` (200 Blöcke) beieinander, werden die betroffenen Flusszellen zusätzlich verteuert und die Straße neu gesucht (höchstens drei Durchläufe, der beste Pfad gewinnt). Unvermeidbare Doppelquerungen bleiben.
 Bereits gebaute Straßen kosten nur 35 %. Aus jeder zusammenhängenden Flussstrecke auf einem Pfad entsteht ein Querungsknoten mit Position, Richtung, Spannweite, Deckhöhe und Typ.
 Das Bauen der Brücken gehört in Phase 4.
 
@@ -96,7 +101,9 @@ Das ist die offene Entscheidung der Spec ("Zahlen bei Maßstab 1,0"). Alle Werte
 | Fluss: Quelle ab Einzugsgebiet | 50.000 Blöcke² (gewichtet) |
 | Fluss: Breite | 6 bis 48 Blöcke (Mindestbreite gilt auch bei kleinem Maßstab) |
 | Mäander: Auslenkung, Wellenlänge | 3,5 und 11 Flussbreiten |
-| See: Mindesttiefe, Mindestfläche | 3,5 Blöcke, 8.000 Blöcke² |
+| See: Mindesttiefe, Mindestfläche | 3,5 Blöcke, 8.000 Blöcke², geteilt durch `lakeAmount` (Standard 0,4: weniger und kleinere Seen) |
+| Flussdichte | `riverDensity` 1,0 (Quellfläche geteilt durch den Wert) |
+| Querung: Grundkosten, Mindestabstand | 200 Blockäquivalente, 200 Blöcke |
 | Siedlungsabstand | 2.500 Blöcke (unabhängig vom Maßstab), sehr dünn besiedelt: in einer 16384er-Welt 7 bis 14 Siedlungen, auf kleinen Inseln höchstens eine. Zum Vergleich: 640 Blöcke gibt etwa 110 bis 150 Siedlungen, 400 Blöcke etwa doppelt so viele (Welt 8192, Summe über 8 Seeds: 400 gibt 397, 640 gibt 193) |
 | größte Hangneigung am Siedlungsplatz | 0,22 (Anstieg je Block) |
 | Straßenbreite, größte Steigung | 5 Blöcke, 0,55 |
@@ -120,9 +127,9 @@ Damit trägt Stufe A "schnell, mit Neu-Würfeln im Erstellen-Bildschirm" (Spec):
 
 ## Tests (`planner-core/src/test`)
 
-48 Tests, laufen in wenigen Sekunden (Testplan: Seed 5, Welt 8192, 256 × 256 Zellen):
+55 Tests, laufen in wenigen Sekunden (Testplan: Seed 5, Welt 8192, 256 × 256 Zellen):
 
-- **Determinismus:** gleiche Prüfsumme und gleiche PNG-Bytes bei gleichem Seed, andere bei anderem Seed, fester Referenzwert für Seed 12345 (`ReferenceValues`), parallele Abfragen liefern dieselben Antworten.
+- **Determinismus:** gleiche Prüfsumme und gleiche PNG-Bytes bei gleichem Seed, andere bei anderem Seed, fester Referenzwert für Seed 5 (`ReferenceValues`), parallele Abfragen liefern dieselben Antworten.
 - **Gelände:** Weltrand ist Meer, Land liegt über und Meer unter dem Meeresspiegel.
 - **Hydrologie:** Flüsse fließen abwärts und enden in Meer, See oder anderem Fluss, Breiten halten Mindest- und Höchstbreite, Seeboden liegt unter dem Wasser.
 - **Biome:** gültige Indizes, Meer hat Meerbiome, keine Wüste an Flüssen.
@@ -133,6 +140,12 @@ Damit trägt Stufe A "schnell, mit Neu-Würfeln im Erstellen-Bildschirm" (Spec):
 - **Landmassen:** Seeds liefern unterschiedlich viele Landmassen (mindestens 5 verschiedene Anzahlen bei 16 Seeds, mehrere Inseln und Kontinente), der Landanteil schwankt (mindestens 15 Prozentpunkte), in großen Welten liegt Land in mindestens 3 von 4 Vierteln, eine Welt ohne Kontinente und Inseln ist reines Meer und stürzt nicht ab, höhere Dichte ergibt mehr Land.
 - **Straßen:** nie schnurgerade zwischen zwei Dörfern (größte Abweichung von der Luftlinie mindestens 2 %), keine scharfen Knicke.
 - **Maßstab, Größe:** anderer Maßstab ergibt eine andere Landschaft, Mindestbreiten bleiben, andere Weltgrößen funktionieren.
+
+## Wassermenge und Querungen (Planformat 9)
+
+Messung vorher/nachher (Welt 16384, Raster 1024, sechs Seeds, Anteil im Land): Seen 3,2 bis 6,4 % (71 bis 106 Seen) vorher, 1,0 bis 3,4 % (16 bis 28 Seen) nachher. Flüsse 1,7 bis 2,4 %, abgeschlossenes Meer unter 0,5 %.
+Seen waren der Haupthebel, Küstenbuchten tragen kaum bei. Einen eigenen Regler für das Küstenrauschen gibt es deshalb nicht.
+Querungen (Seeds 3, 17, 19, 22): 167 vorher, 128 nachher. Querungspaare unter 200 Blöcken: 8 vorher, 5 nachher. Ganz verschwinden sie nicht (Flussschleifen, Zuflüsse dicht beieinander).
 
 ## Grenzen und offene Punkte
 
