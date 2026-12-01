@@ -59,6 +59,18 @@ final class RoadStage {
 				terrainMult[i] = (float) ((1.0 + 14.0 * s * s) * biomeFactor(biomeIds.get(biome[i] & 0xFF)));
 			}
 		}
+		// Grossflaechige Variation der Kosten (Bodenbeschaffenheit, Bewuchs): Strassen weichen aus und gehen nie schnurgerade, auch auf Ebenen nicht
+		final long sRoad = Noise.derive(c.seed(), 60);
+		final double cellSize = cell;
+		java.util.stream.IntStream.range(0, n).parallel().forEach(z -> {
+			for (int x = 0; x < n; x++) {
+				int i = z * n + x;
+				if (terrainMult[i] != Float.POSITIVE_INFINITY) {
+					double v = Noise.fbm(sRoad, (x + 0.5) * cellSize / 260.0, (z + 0.5) * cellSize / 260.0, 3, 0.55);
+					terrainMult[i] *= (float) Math.max(0.55, 1.0 + 0.7 * v);
+				}
+			}
+		});
 		labelComponents();
 	}
 
@@ -272,7 +284,9 @@ final class RoadStage {
 	/** Fuegt die Strasse hinzu, merkt die Zellen vor und legt Querungsknoten an. */
 	private int addRoad(List<Plan.Road> roads, List<Plan.Crossing> crossings, List<Plan.Settlement> settlements, int[] path, int from, int to,
 			Plan.RoadClass cls, int roadId, int firstCrossingId) {
+		int crossingsBefore = crossings.size();
 		detectCrossings(crossings, path, roadId);
+		boolean hasCrossing = crossings.size() > crossingsBefore;
 		for (int cellIdx : path) {
 			hasRoad[cellIdx] = true;
 		}
@@ -282,7 +296,7 @@ final class RoadStage {
 			x[i] = (path[i] % n + 0.5) * cell;
 			z[i] = (path[i] / n + 0.5) * cell;
 		}
-		double[][] simple = simplify(x, z, 0.9 * cell);
+		double[][] simple = simplify(x, z, 0.45 * cell);
 		double[][] smooth = simple;
 		double[][] once = chaikin(simple[0], simple[1]);
 		if (!touchesWater(once)) {
@@ -292,8 +306,61 @@ final class RoadStage {
 				smooth = twice;
 			}
 		}
+		if (!hasCrossing) {
+			smooth = bendIfStraight(smooth, roadId);
+		}
 		roads.add(new Plan.Road(roadId, from, to, cls, smooth[0], smooth[1], (float) c.roadWidth()));
 		return roadId + 1;
+	}
+
+	/**
+	 * Eine Strasse, die fast schnurgerade zwischen zwei Doerfern laeuft, bekommt einen sanften Bogen (Hauptbogen plus eine kleinere Welle).
+	 * Der Bogen wird auf Wasser geprueft und notfalls verkleinert. Strassen mit Querung bleiben unveraendert, weil deren Querungsknoten an der Linie haengen.
+	 */
+	private double[][] bendIfStraight(double[][] line, int roadId) {
+		double[] x = line[0];
+		double[] z = line[1];
+		int last = x.length - 1;
+		double chord = Math.hypot(x[last] - x[0], z[last] - z[0]);
+		if (chord < 12 * cell) {
+			return line;
+		}
+		double dx = x[last] - x[0];
+		double dz = z[last] - z[0];
+		double maxDev = 0;
+		for (int i = 0; i <= last; i++) {
+			maxDev = Math.max(maxDev, Math.abs((x[i] - x[0]) * dz - (z[i] - z[0]) * dx) / chord);
+		}
+		if (maxDev >= 0.025 * chord) {
+			return line;
+		}
+		long h = Noise.mix(c.seed() ^ Noise.mix(roadId * 0x9E3779B97F4A7C15L + 77L));
+		double sign = (h & 1L) == 0 ? 1.0 : -1.0;
+		double amp = Math.min(0.06 * chord, 70.0);
+		double phase = ((h >>> 8) & 0xFFFF) / 65535.0 * Math.PI;
+		double step = Math.max(2.0 * cell, 12.0);
+		int m = Math.max(8, (int) Math.ceil(chord / step));
+		double nx = -dz / chord;
+		double nz = dx / chord;
+		for (double f = 1.0; f >= 0.2; f *= 0.6) {
+			double[] ox = new double[m + 1];
+			double[] oz = new double[m + 1];
+			boolean ok = true;
+			for (int k = 0; k <= m && ok; k++) {
+				double t = (double) k / m;
+				double bow = Math.sin(Math.PI * t) + 0.35 * Math.sin(2.0 * Math.PI * t + phase) * Math.sin(Math.PI * t);
+				double d = sign * amp * f * bow;
+				ox[k] = x[0] + dx * t + nx * d;
+				oz[k] = z[0] + dz * t + nz * d;
+				if (waterAt(ox[k], oz[k]) || riverWidth[cellOf(oz[k]) * n + cellOf(ox[k])] > 0f || (k > 0 && (segmentHitsWater(ox[k - 1], oz[k - 1], ox[k], oz[k])))) {
+					ok = false;
+				}
+			}
+			if (ok) {
+				return new double[][] {ox, oz};
+			}
+		}
+		return line;
 	}
 
 	private boolean waterAt(double x, double z) {

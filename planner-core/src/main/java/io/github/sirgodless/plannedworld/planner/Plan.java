@@ -200,6 +200,31 @@ public final class Plan {
 				roadKm += Math.hypot(r.x()[i + 1] - r.x()[i], r.z()[i + 1] - r.z()[i]);
 			}
 		}
+		double sinSum = 0;
+		int sinCount = 0;
+		int straight = 0;
+		for (Road r : roads) {
+			int last = r.x().length - 1;
+			double chord = Math.hypot(r.x()[last] - r.x()[0], r.z()[last] - r.z()[0]);
+			if (chord < 12 * cellSizeBlocks()) {
+				continue;
+			}
+			double len = 0;
+			double maxDev = 0;
+			for (int i = 0; i < last; i++) {
+				len += Math.hypot(r.x()[i + 1] - r.x()[i], r.z()[i + 1] - r.z()[i]);
+			}
+			double dx = r.x()[last] - r.x()[0];
+			double dz = r.z()[last] - r.z()[0];
+			for (int i = 0; i <= last; i++) {
+				maxDev = Math.max(maxDev, Math.abs((r.x()[i] - r.x()[0]) * dz - (r.z()[i] - r.z()[0]) * dx) / chord);
+			}
+			sinSum += len / chord;
+			sinCount++;
+			if (maxDev < 0.02 * chord) {
+				straight++;
+			}
+		}
 		int ford = 0;
 		int simple = 0;
 		int arch = 0;
@@ -210,8 +235,8 @@ public final class Plan {
 				case ARCH_BRIDGE -> arch++;
 			}
 		}
-		return String.format("Meer %.1f %%, Seen %.2f %% (%d), Flusszellen %d (%d Fluesse, %.1f km), Siedlungen %d, Strassen %d (%.1f km), Querungen %d (Furt %d, Bruecke %d, Bogen %d)",
-				100 * ocean / total, 100 * lake / total, lakes.size(), river, rivers.size(), riverKm / 1000, settlements.size(), roads.size(), roadKm / 1000,
+		return String.format("Meer %.1f %%, Seen %.2f %% (%d), Flusszellen %d (%d Fluesse, %.1f km), Siedlungen %d, Strassen %d (%.1f km, mittlere Kruemmung %.3f, fast gerade: %d), Querungen %d (Furt %d, Bruecke %d, Bogen %d)",
+				100 * ocean / total, 100 * lake / total, lakes.size(), river, rivers.size(), riverKm / 1000, settlements.size(), roads.size(), roadKm / 1000, sinCount == 0 ? 1.0 : sinSum / sinCount, straight,
 				crossings.size(), ford, simple, arch);
 	}
 

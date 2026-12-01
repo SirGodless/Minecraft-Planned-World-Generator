@@ -22,9 +22,9 @@ import org.junit.jupiter.api.Test;
 /** Abnahme Phase 1: Plan Stufe A. Alle Tests laufen auf einem kleinen Raster (256 x 256 Zellen), das geht in Sekunden. */
 class PlannerTest {
 
-	private static final int WORLD = 4096;
+	private static final int WORLD = 8192;
 	private static final int GRID = 256;
-	private static final long SEED = 12345L;
+	private static final long SEED = 5L;
 
 	private static Plan plan;
 
@@ -61,7 +61,7 @@ class PlannerTest {
 	void checksumMatchesReferenceValue() {
 		// Referenzwert: Aendert er sich, hat sich der Plan fuer denselben Seed geaendert. Dann PlannerInfo.PLAN_FORMAT_VERSION erhoehen
 		// und den Wert hier bewusst anpassen.
-		assertEquals(ReferenceValues.CHECKSUM_SEED_12345_WORLD_4096_GRID_256, plan.checksum());
+		assertEquals(ReferenceValues.CHECKSUM_SEED_5_WORLD_8192_GRID_256, plan.checksum());
 	}
 
 	@Test
@@ -538,6 +538,153 @@ class PlannerTest {
 				int cx = Math.min(n - 1, (int) (r.x()[i] / cell));
 				int cz = Math.min(n - 1, (int) (r.z()[i] / cell));
 				assertEquals(0, plan.flagsCell(cx, cz) & (Plan.FLAG_OCEAN | Plan.FLAG_LAKE), "Fluss " + r.id() + " liegt an Punkt " + i + " im Wasser");
+			}
+		}
+	}
+
+	// ---- Landmassen und Strassenform ----
+
+	/** Anzahl getrennter Landmassen (8er-Nachbarschaft, Seen zaehlen als Land) und Landanteil. */
+	private static double[] landStats(Plan p) {
+		int n = p.gridSize();
+		boolean[] seen = new boolean[n * n];
+		int[] queue = new int[n * n];
+		int masses = 0;
+		long land = 0;
+		for (int s = 0; s < n * n; s++) {
+			if (seen[s] || (p.flagsCell(s % n, s / n) & Plan.FLAG_OCEAN) != 0) {
+				continue;
+			}
+			int head = 0;
+			int tail = 0;
+			queue[tail++] = s;
+			seen[s] = true;
+			while (head < tail) {
+				int cur = queue[head++];
+				land++;
+				for (int dz = -1; dz <= 1; dz++) {
+					for (int dx = -1; dx <= 1; dx++) {
+						int nx = cur % n + dx;
+						int nz = cur / n + dz;
+						if (nx < 0 || nz < 0 || nx >= n || nz >= n) {
+							continue;
+						}
+						int ni = nz * n + nx;
+						if (!seen[ni] && (p.flagsCell(nx, nz) & Plan.FLAG_OCEAN) == 0) {
+							seen[ni] = true;
+							queue[tail++] = ni;
+						}
+					}
+				}
+			}
+			masses++;
+		}
+		return new double[] {masses, (double) land / (n * n)};
+	}
+
+	@Test
+	void landmassesVaryFromSeedToSeed() {
+		java.util.Set<Integer> massCounts = new java.util.HashSet<>();
+		double minLand = 1;
+		double maxLand = 0;
+		int maxMasses = 0;
+		for (long seed = 1; seed <= 16; seed++) {
+			double[] st = landStats(Planner.plan(PlanConfig.defaults(seed, 8192).withGridSize(192)));
+			massCounts.add((int) st[0]);
+			minLand = Math.min(minLand, st[1]);
+			maxLand = Math.max(maxLand, st[1]);
+			maxMasses = Math.max(maxMasses, (int) st[0]);
+			assertTrue(st[1] > 0.03, "Seed " + seed + ": fast kein Land (" + st[1] + ")");
+			assertTrue(st[1] < 0.80, "Seed " + seed + ": fast nur Land (" + st[1] + ")");
+		}
+		assertTrue(massCounts.size() >= 5, "Zu wenig Vielfalt bei der Zahl der Landmassen: " + massCounts);
+		assertTrue(maxMasses >= 5, "Es entstehen nie mehrere Inseln oder Kontinente, groesste Zahl: " + maxMasses);
+		assertTrue(maxLand - minLand >= 0.15, "Der Landanteil schwankt zu wenig: " + minLand + " bis " + maxLand);
+	}
+
+	@Test
+	void landmassIsSpreadOverTheWorldInsteadOfOneBlob() {
+		// In grossen Welten liegen Land und Meer verteilt: Land in mindestens 3 der 4 Viertel
+		for (long seed = 1; seed <= 6; seed++) {
+			Plan p = Planner.plan(PlanConfig.defaults(seed, 32768).withGridSize(192));
+			int n = p.gridSize();
+			int quarters = 0;
+			for (int q = 0; q < 4; q++) {
+				int x0 = (q % 2) * n / 2;
+				int z0 = (q / 2) * n / 2;
+				int land = 0;
+				for (int z = z0; z < z0 + n / 2; z++) {
+					for (int x = x0; x < x0 + n / 2; x++) {
+						if ((p.flagsCell(x, z) & Plan.FLAG_OCEAN) == 0) {
+							land++;
+						}
+					}
+				}
+				if (land > n * n / 4 / 20) {
+					quarters++;
+				}
+			}
+			assertTrue(quarters >= 3, "Seed " + seed + ": Land nur in " + quarters + " Vierteln");
+		}
+	}
+
+	@Test
+	void worldWithoutContinentsOrIslandsIsAllOceanAndDoesNotCrash() {
+		Plan p = Planner.plan(PlanConfig.defaults(5, 4096).withGridSize(128).withLandmass(5200, 0.0, 0.0));
+		assertEquals(0, p.settlements().size());
+		assertEquals(0, p.roads().size());
+		assertEquals(0, p.rivers().size());
+		assertEquals(0.0, landStats(p)[1], 1e-9);
+	}
+
+	@Test
+	void moreContinentsMeanMoreLand() {
+		double few = 0;
+		double many = 0;
+		for (long seed = 1; seed <= 6; seed++) {
+			few += landStats(Planner.plan(PlanConfig.defaults(seed, 8192).withGridSize(160).withLandmass(5200, 0.2, 0.0)))[1];
+			many += landStats(Planner.plan(PlanConfig.defaults(seed, 8192).withGridSize(160).withLandmass(5200, 1.0, 1.0)))[1];
+		}
+		assertTrue(many > few * 1.5, "Dichte hat kaum Einfluss: wenig " + few + ", viel " + many);
+	}
+
+	@Test
+	void roadsAreNeverStraightBetweenTwoVillages() {
+		double cell = plan.cellSizeBlocks();
+		int checked = 0;
+		for (Plan.Road r : plan.roads()) {
+			int last = r.x().length - 1;
+			double chord = Math.hypot(r.x()[last] - r.x()[0], r.z()[last] - r.z()[0]);
+			if (chord < 12 * cell) {
+				continue;
+			}
+			double dx = r.x()[last] - r.x()[0];
+			double dz = r.z()[last] - r.z()[0];
+			double maxDev = 0;
+			for (int i = 0; i <= last; i++) {
+				maxDev = Math.max(maxDev, Math.abs((r.x()[i] - r.x()[0]) * dz - (r.z()[i] - r.z()[0]) * dx) / chord);
+			}
+			assertTrue(maxDev >= 0.02 * chord, "Strasse " + r.id() + " ist fast gerade: groesste Abweichung " + maxDev + " bei " + chord + " Bloecken Luftlinie");
+			checked++;
+		}
+		assertTrue(checked > 0);
+	}
+
+	@Test
+	void roadsHaveNoSharpKinks() {
+		for (Plan.Road r : plan.roads()) {
+			for (int i = 1; i + 1 < r.x().length; i++) {
+				double ax = r.x()[i] - r.x()[i - 1];
+				double az = r.z()[i] - r.z()[i - 1];
+				double bx = r.x()[i + 1] - r.x()[i];
+				double bz = r.z()[i + 1] - r.z()[i];
+				double la = Math.hypot(ax, az);
+				double lb = Math.hypot(bx, bz);
+				if (la < 1e-9 || lb < 1e-9) {
+					continue;
+				}
+				double cos = Math.max(-1, Math.min(1, (ax * bx + az * bz) / (la * lb)));
+				assertTrue(Math.toDegrees(Math.acos(cos)) <= 75.0, "Strasse " + r.id() + " knickt an Punkt " + i + " um " + Math.toDegrees(Math.acos(cos)) + " Grad");
 			}
 		}
 	}

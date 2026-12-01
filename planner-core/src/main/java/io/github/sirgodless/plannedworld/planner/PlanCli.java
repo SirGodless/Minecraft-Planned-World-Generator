@@ -21,6 +21,8 @@ import javax.imageio.ImageIO;
  * --spacing N     Siedlungsabstand in Bloecken (Standard 400)
  * --pixels N      Bildgroesse (Standard = Zellen)
  * --crop X,Y,S    Ausschnitt des Bildes in Pixeln (linke obere Ecke und Kantenlaenge), zum Heranzoomen
+ * --sheet A,B,C   Kontaktbogen: mehrere Seeds nebeneinander in einem Bild (zum Vergleichen der Variation)
+ * --continents N,D,I  Landmasse: Kontinentgroesse in Bloecken, Kontinentdichte (0 bis 1), Inseldichte (0 bis 1)
  * --out FILE      Ausgabedatei (Standard plan.png)
  * --verify        Plan zweimal berechnen und Pruefsumme und PNG vergleichen
  * </pre>
@@ -42,6 +44,8 @@ public final class PlanCli {
 		int pixels = 0;
 		String out = "plan.png";
 		int[] crop = null;
+		long[] sheet = null;
+		double[] land = null;
 		boolean verify = false;
 		for (int i = 0; i < args.length; i++) {
 			switch (args[i]) {
@@ -54,6 +58,17 @@ public final class PlanCli {
 				case "--lake-depth" -> lakeDepth = Double.parseDouble(args[++i]);
 				case "--lake-area" -> lakeArea = Double.parseDouble(args[++i]);
 				case "--pixels" -> pixels = Integer.parseInt(args[++i]);
+				case "--sheet" -> {
+					String[] parts = args[++i].split(",");
+					sheet = new long[parts.length];
+					for (int k = 0; k < parts.length; k++) {
+						sheet[k] = Long.parseLong(parts[k]);
+					}
+				}
+				case "--continents" -> {
+					String[] parts = args[++i].split(",");
+					land = new double[] {Double.parseDouble(parts[0]), Double.parseDouble(parts[1]), Double.parseDouble(parts[2])};
+				}
 				case "--out" -> out = args[++i];
 				case "--crop" -> {
 					String[] parts = args[++i].split(",");
@@ -72,6 +87,13 @@ public final class PlanCli {
 		}
 		if (lakeDepth > 0 || lakeArea > 0) {
 			cfg = cfg.withLakes(lakeDepth > 0 ? lakeDepth : cfg.lakeMinDepth(), lakeArea > 0 ? lakeArea : cfg.lakeMinAreaBlocks2());
+		}
+		if (land != null) {
+			cfg = cfg.withLandmass(land[0], land[1], land[2]);
+		}
+		if (sheet != null) {
+			writeSheet(cfg, sheet, pixels > 0 ? pixels : 400, out);
+			return;
 		}
 		System.out.printf("Seed %d, Welt %d Bloecke, %d x %d Zellen (%.2f Bloecke je Zelle), Massstab %.2f%n", seed, world, size, size, cfg.cellSizeBlocks(), scale);
 		long t0 = System.nanoTime();
@@ -96,6 +118,23 @@ public final class PlanCli {
 				System.exit(1);
 			}
 		}
+	}
+
+	private static void writeSheet(PlanConfig base, long[] seeds, int pixels, String out) throws IOException {
+		int cols = (int) Math.ceil(Math.sqrt(seeds.length));
+		int rows = (int) Math.ceil((double) seeds.length / cols);
+		int gap = 6;
+		BufferedImage sheet = new BufferedImage(cols * pixels + (cols + 1) * gap, rows * pixels + (rows + 1) * gap, BufferedImage.TYPE_INT_RGB);
+		java.awt.Graphics2D g = sheet.createGraphics();
+		g.setColor(java.awt.Color.WHITE);
+		g.fillRect(0, 0, sheet.getWidth(), sheet.getHeight());
+		for (int i = 0; i < seeds.length; i++) {
+			Plan plan = Planner.plan(base.withSeed(seeds[i]));
+			System.out.printf("Seed %d: %s%n", seeds[i], plan.stats());
+			g.drawImage(PlanRenderer.render(plan, pixels), gap + (i % cols) * (pixels + gap), gap + (i / cols) * (pixels + gap), null);
+		}
+		g.dispose();
+		ImageIO.write(sheet, "png", new java.io.File(out));
 	}
 
 	static byte[] toPng(BufferedImage img) throws IOException {

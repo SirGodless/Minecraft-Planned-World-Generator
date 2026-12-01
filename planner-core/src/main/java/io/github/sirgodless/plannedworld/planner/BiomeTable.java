@@ -79,10 +79,10 @@ public final class BiomeTable {
 		r.add(new Rule("minecraft:jungle", 0.75, 1.01, 0.55, 1.5, -INF, INF, 10));
 		r.add(new Rule("minecraft:badlands", 0.75, 1.01, 0.0, 0.3, 28, INF, 30));
 		// Gebirge nach Hoehe
-		r.add(new Rule("minecraft:windswept_hills", 0.35, 1.01, 0.0, 1.5, 55, INF, 40));
-		r.add(new Rule("minecraft:snowy_slopes", 0.0, 0.35, 0.0, 1.5, 50, INF, 40));
-		r.add(new Rule("minecraft:stony_peaks", 0.35, 1.01, 0.0, 1.5, 100, INF, 50));
-		r.add(new Rule("minecraft:frozen_peaks", 0.0, 0.35, 0.0, 1.5, 100, INF, 50));
+		r.add(new Rule("minecraft:windswept_hills", 0.35, 1.01, 0.0, 1.5, 70, INF, 40));
+		r.add(new Rule("minecraft:snowy_slopes", 0.0, 0.35, 0.0, 1.5, 80, INF, 40));
+		r.add(new Rule("minecraft:stony_peaks", 0.35, 1.01, 0.0, 1.5, 115, INF, 50));
+		r.add(new Rule("minecraft:frozen_peaks", 0.0, 0.35, 0.0, 1.5, 115, INF, 50));
 		// Meer (Hoehe unter dem Meeresspiegel)
 		r.add(new Rule("minecraft:ocean", 0.2, 0.8, 0.0, 1.5, -INF, -1.0, 70));
 		r.add(new Rule("minecraft:deep_ocean", 0.2, 0.8, 0.0, 1.5, -INF, -24.0, 71));

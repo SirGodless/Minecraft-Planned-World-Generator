@@ -26,13 +26,13 @@ final class ClimateStage {
 		IntStream.range(0, n).parallel().forEach(z -> {
 			double wz = (z + 0.5) * cell;
 			double lat = latitude(wz, zoneLen, offset);
-			double base = 1.0 - 0.95 * StrictMath.pow(lat, 1.15);
+			double base = 1.0 - 0.80 * StrictMath.pow(lat, 1.25);
 			for (int x = 0; x < n; x++) {
 				double wx = (x + 0.5) * cell;
 				double v = base + 0.07 * Noise.fbm(sT, wx / (zoneLen * 0.8), wz / (zoneLen * 0.8), 3, 0.5);
 				double elevation = h[z * n + x] - sea;
 				if (elevation > 0) {
-					v -= 0.0045 * elevation;
+					v -= 0.0036 * elevation;
 				}
 				t[z * n + x] = (float) Noise.clamp(v, 0.0, 1.0);
 			}
@@ -110,7 +110,8 @@ final class ClimateStage {
 				double wz = (z + 0.5) * cell;
 				double t = temperature[i] + 0.05 * Noise.fbm(sJ, wx / 200.0, wz / 200.0, 4, 0.6);
 				double m = moisture[i] + 0.14 * Noise.fbm(sK, wx / 160.0, wz / 160.0, 4, 0.6);
-				b[i] = (byte) table.classify(t, m, h[i] - sea);
+				// Nach dem Rauschen wieder in den Bereich der Regeltabelle: sonst passt bei Werten unter 0 oder ueber 1 keine Regel
+				b[i] = (byte) table.classify(Noise.clamp(t, 0.0, 1.0), Noise.clamp(m, 0.0, 1.0), h[i] - sea);
 			}
 		});
 		return b;

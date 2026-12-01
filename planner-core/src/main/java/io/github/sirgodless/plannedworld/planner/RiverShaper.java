@@ -136,6 +136,35 @@ final class RiverShaper {
 			oz = tz2;
 		}
 
+		// Punkte, die beim Glaetten oder Ausschwingen in See oder Meer gerutscht sind (ausser an der Muendung), fallen auf den Rasterpfad zurueck
+		if (m > 2) {
+			double[] rawArc = new double[len];
+			for (int i = 1; i < len; i++) {
+				rawArc[i] = rawArc[i - 1] + Math.hypot(x[i] - x[i - 1], z[i] - z[i - 1]);
+			}
+			double rawTotal = rawArc[len - 1];
+			int n1 = n - 1;
+			for (int k = 1; k < m - 1; k++) {
+				if (Math.hypot(ox[k] - ox[m - 1], oz[k] - oz[m - 1]) <= 1.1 * cell) {
+					continue;
+				}
+				int cx = Math.min(n1, Math.max(0, (int) (ox[k] / cell)));
+				int cz = Math.min(n1, Math.max(0, (int) (oz[k] / cell)));
+				if ((flags[cz * n + cx] & (Plan.FLAG_OCEAN | Plan.FLAG_LAKE)) == 0) {
+					continue;
+				}
+				double t = rawTotal * k / (m - 1);
+				int seg2 = 0;
+				while (seg2 < len - 2 && rawArc[seg2 + 1] < t) {
+					seg2++;
+				}
+				double span = rawArc[seg2 + 1] - rawArc[seg2];
+				double f = span <= 0 ? 0 : Noise.clamp((t - rawArc[seg2]) / span, 0.0, 1.0);
+				ox[k] = x[seg2] + (x[seg2 + 1] - x[seg2]) * f;
+				oz[k] = z[seg2] + (z[seg2 + 1] - z[seg2]) * f;
+			}
+		}
+
 		float[] fw = new float[m];
 		float[] fl = new float[m];
 		for (int k = 0; k < m; k++) {
