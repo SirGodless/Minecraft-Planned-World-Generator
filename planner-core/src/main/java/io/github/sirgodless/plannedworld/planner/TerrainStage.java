@@ -5,6 +5,13 @@ import java.util.stream.IntStream;
 /** Stufe A, Schritt 1: grobe Hoehen und Landmaske. Rein funktional pro Zelle, daher unabhaengig von Reihenfolge und Threads. */
 final class TerrainStage {
 
+	/** Exponent der Randform: 2 waere ein Kreis, grosse Werte nahe 8 ein Quadrat. */
+	private static final double EDGE_POWER = 2.4;
+	/** Verschiebt die Land-Meer-Grenze. Kleiner heisst mehr Meer. */
+	private static final double LAND_BIAS = 0.2;
+	/** Staerke der Kuestenverwirbelung als Anteil des Uebergangs am Rand. */
+	private static final double COAST_NOISE = 0.7;
+
 	private TerrainStage() {
 	}
 
@@ -26,6 +33,8 @@ final class TerrainStage {
 		final long sHill = Noise.derive(c.seed(), 3);
 		final long sMask = Noise.derive(c.seed(), 4);
 		final long sRidge = Noise.derive(c.seed(), 5);
+		final long sCoast = Noise.derive(c.seed(), 6);
+		final double coastWave = Math.min(0.45 * world, 1.4 * contSize);
 		final float[] h = new float[n * n];
 		IntStream.range(0, n).parallel().forEach(z -> {
 			for (int x = 0; x < n; x++) {
@@ -34,9 +43,15 @@ final class TerrainStage {
 				double warpX = 0.30 * contSize * Noise.fbm(sWarp, wx / contSize * 1.7, wz / contSize * 1.7, 3, 0.5);
 				double warpZ = 0.30 * contSize * Noise.fbm(sWarp + 101, wx / contSize * 1.7 + 31.0, wz / contSize * 1.7 - 17.0, 3, 0.5);
 				double cont = Noise.fbm(sCont, (wx + warpX) / contSize, (wz + warpZ) / contSize, 5, 0.52);
-				double edgeDist = Math.min(Math.min(wx, wz), Math.min(world - wx, world - wz));
+				// Rand: abgerundetes Quadrat (Superellipse) statt Quadrat, dazu eine verwirbelte Kuestenlinie.
+				// So bestimmt das Rauschen, wo Land ist, und die Kueste folgt nicht den Kanten der Welt.
+				double u = Math.abs(2.0 * wx / world - 1.0);
+				double vz = Math.abs(2.0 * wz / world - 1.0);
+				double r = StrictMath.pow(StrictMath.pow(u, EDGE_POWER) + StrictMath.pow(vz, EDGE_POWER), 1.0 / EDGE_POWER);
+				double coastNoise = COAST_NOISE * margin * Noise.fbm(sCoast, wx / coastWave, wz / coastWave, 4, 0.5);
+				double edgeDist = (1.0 - r) * 0.5 * world + coastNoise;
 				double e = Noise.smoothstep(0.0, 1.0, edgeDist / margin);
-				double v = -1.0 + (cont + 0.16 + 1.0) * e;
+				double v = -1.0 + (cont + LAND_BIAS + 1.0) * e;
 				double height;
 				if (v <= 0.0) {
 					double depth = Noise.smoothstep(0.0, 0.8, -v);

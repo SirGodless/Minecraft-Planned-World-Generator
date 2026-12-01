@@ -81,7 +81,7 @@ public record PlanConfig(
 				seed, worldSizeBlocks, 2048, 1.0,
 				63, 320, 150.0,
 				3200.0, 900.0, 260.0, 6000.0,
-				Math.min(0.12 * worldSizeBlocks, 1200.0),
+				Math.min(0.14 * worldSizeBlocks, 2500.0),
 				50_000.0, 6.0, 48.0, 6.0,
 				3.5, 8000.0,
 				400.0, 0.22,

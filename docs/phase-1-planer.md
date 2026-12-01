@@ -37,6 +37,11 @@ Die Ausgabe nennt je Schritt die Zeit, die Plan-Prüfsumme und Kennzahlen (Meer,
 | 4 | `SettlementStage` | Siedlungsplätze nach Eignung (eben, nah am Wasser, fruchtbar, mäßig hoch), gierige Auswahl mit Mindestabstand |
 | 5 | `RoadStage` | Straßen per A* auf einer Kostenfläche, Querungsknoten (Furt, einfache Brücke, Bogenbrücke) |
 
+**Küstenform.** Der Rand der Welt ist ein abgerundetes Quadrat (Superellipse, Exponent 2,4) mit verwirbelter Küstenlinie. Das Rauschen bestimmt, wo Land liegt, die Küste folgt nicht den Kanten der Welt.
+Der erste Entwurf nutzte den Abstand zum quadratischen Rand und erzeugte rechteckige Kontinente mit geraden Küsten. Das ist behoben. Mit den Startwerten liegt der Meeresanteil bei etwa 50 bis 60 %.
+
+**Flüsse auf Ebenen.** Beim Füllen von Senken steigt die Höhe pro Schritt minimal an, mit einer kleinen zellabhängigen Neigung. Ohne sie liefen Flüsse auf ebenen Flächen als gerade Treppenlinien.
+
 **Der Zirkel zwischen Wasser und Biomen** (Spec: "kein Fluss durch eine trockene Wüste") ist so gelöst: Flüsse entstehen aus dem Niederschlag. Danach erhöht die Nähe zu Wasser die Feuchte.
 Ein Test prüft, dass an keinem Fluss eine Wüste liegt.
 
@@ -58,7 +63,7 @@ Das ist die offene Entscheidung der Spec ("Zahlen bei Maßstab 1,0"). Alle Werte
 | Kontinentgröße, Gebirgszüge, Hügel | 3.200, 900, 260 Blöcke |
 | Gebirgshöhe über dem Land | 150 Blöcke |
 | Klimazone (Äquator bis Pol) | 6.000 Blöcke |
-| Meer am Weltrand | 12 % der Weltgröße, höchstens 1.200 Blöcke |
+| Übergang zum Meer am Weltrand | 14 % der Weltgröße, höchstens 2.500 Blöcke |
 | Fluss: Quelle ab Einzugsgebiet | 50.000 Blöcke² (gewichtet) |
 | Fluss: Breite | 6 bis 48 Blöcke (Mindestbreite gilt auch bei kleinem Maßstab) |
 | See: Mindesttiefe, Mindestfläche | 3,5 Blöcke, 8.000 Blöcke² |
@@ -77,7 +82,7 @@ Gemessen im Container (4 Kerne), 2048 × 2048 Zellen, Welt 8192 Blöcke:
 | --- | --- |
 | Zeit gesamt | rund 3,5 s (Höhen 0,6 s, Klima 0,3 s, Hydrologie 0,8 s, Biome 0,4 s, Siedlungen 0,3 s, Straßen 1,0 s) |
 | Speicher | höchstens rund 320 MB Heap (bei 288 MB bricht es ab). Der fertige Plan hält etwa 60 MB |
-| Beispiel Seed 2026 | Meer 43,9 %, 34 Seen, 78 Flüsse (43 km), 117 Siedlungen, 152 Straßen (92,5 km), 47 Querungen (42 Furten, 5 Brücken) |
+| Beispiel Seeds 1, 4, 7 (Welt 8192) | Meer 56,5 %, 60,3 %, 58,2 %, 13 bis 28 Seen, 35 bis 60 Flüsse (17 bis 35 km) |
 
 Damit trägt Stufe A "schnell, mit Neu-Würfeln im Erstellen-Bildschirm" (Spec): Ein Neu-Würfeln dauert ein paar Sekunden.
 
@@ -100,7 +105,8 @@ Damit trägt Stufe A "schnell, mit Neu-Würfeln im Erstellen-Bildschirm" (Spec):
 2. **Flüsse sind D8-Linien**, nur leicht geglättet. Mäander und Nebenflüsse und Bäche kommen in Stufe B.
 3. **Nur Hauptstraßen und einfache Nebenstraßen.** Lokale Wege gehören zu Stufe B. Straßen, die dieselbe Strecke teilen, werden noch nicht zusammengeführt.
 4. **Biome ohne Übergänge.** Es gibt Strand, aber keine Ufer- oder Randbiome. Die Wassernähe erzeugt in warmen Zonen dunkelgrüne Ringe um Gewässer (Dschungel in der Savanne). Tuning-Punkt am Viewer.
-5. **Kleines Relief.** Mit den Startwerten liegen Gebirge nur in einigen Regionen. Gebirgshöhe und Anteil sind Stellschrauben.
-6. **Nicht getestet:** Weltgrößen über 16.384 Blöcke, Maßstäbe unter 0,25 und über 4,0, andere CPU-Architekturen, Werte im Zusammenspiel mit dem Mod (Phase 3).
-7. **Nur eine Welt-Kachel.** Stufe A liegt in einem Stück im Speicher (2048² Zellen). Kacheln brauchen erst Stufe B.
-8. **Straßenglättung** hält Wasserzellen frei, kann aber auf Hängen Ecken abschneiden, die steiler sind als die Höchststeigung. Die Steigung ist nur auf den Rasterzellen erzwungen.
+5. **Ein Kontinent pro Welt dieser Größe.** In einer Welt von 8192 Blöcken entsteht meist eine große Landmasse mit Buchten, selten mehrere getrennte Kontinente. Anzahl und Größe hängen an Kontinentgröße und Land-Bias.
+6. **Kleines Relief.** Mit den Startwerten liegen Gebirge nur in einigen Regionen. Gebirgshöhe und Anteil sind Stellschrauben.
+7. **Nicht getestet:** Weltgrößen über 16.384 Blöcke, Maßstäbe unter 0,25 und über 4,0, andere CPU-Architekturen, Werte im Zusammenspiel mit dem Mod (Phase 3).
+8. **Nur eine Welt-Kachel.** Stufe A liegt in einem Stück im Speicher (2048² Zellen). Kacheln brauchen erst Stufe B.
+9. **Straßenglättung** hält Wasserzellen frei, kann aber auf Hängen Ecken abschneiden, die steiler sind als die Höchststeigung. Die Steigung ist nur auf den Rasterzellen erzwungen.

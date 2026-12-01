@@ -107,7 +107,9 @@ final class HydrologyStage {
 				}
 				visited[ni] = true;
 				receiver[ni] = ci;
-				float fn = h[ni] < fc ? Math.nextUp(fc) : h[ni];
+				// Auf Ebenen und in Senken steigt die Hoehe pro Schritt minimal an. Die Neigung haengt leicht vom Zellindex ab, damit Fluesse auf
+				// Flaechen nicht entlang gerader Linien laufen (bei Gleichstand wuerde sonst nur der Index entscheiden).
+				float fn = h[ni] < fc ? fc + 0.001f * (1f + (Noise.mix(ni) >>> 40 & 0xFFFF) / 65535f) : h[ni];
 				filled[ni] = fn;
 				order[count++] = ni;
 				heap.push(LongHeap.key(fn, ni));
