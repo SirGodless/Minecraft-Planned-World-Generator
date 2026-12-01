@@ -14,6 +14,15 @@ final class ClimateStage {
 		return t < 1.0 ? t : 2.0 - t;
 	}
 
+	/**
+	 * Breitengrad mit grossraeumiger Verwirbelung: Die Klimagrenzen laufen nicht schnurgerade von Ost nach West, sondern schwingen
+	 * (Amplitude etwa ein Drittel der Zonenlaenge).
+	 */
+	private static double warpedLatitude(long seed, double wx, double wz, double zoneLen, double offset) {
+		double warp = 0.60 * zoneLen * Noise.fbm(seed, wx / (zoneLen * 0.5), wz / (zoneLen * 0.5), 4, 0.55);
+		return latitude(wz + warp, zoneLen, offset);
+	}
+
 	/** Temperatur 0 (eiskalt) bis 1 (heiss): Breitengrad, Hoehe und etwas Rauschen. */
 	static float[] temperature(PlanConfig c, float[] h) {
 		final int n = c.gridSize();
@@ -23,12 +32,13 @@ final class ClimateStage {
 		final long sT = Noise.derive(c.seed(), 33);
 		final double sea = c.seaLevel();
 		final float[] t = new float[n * n];
+		final long sLat = Noise.derive(c.seed(), 37);
 		IntStream.range(0, n).parallel().forEach(z -> {
 			double wz = (z + 0.5) * cell;
-			double lat = latitude(wz, zoneLen, offset);
-			double base = 1.0 - 0.80 * StrictMath.pow(lat, 1.25);
 			for (int x = 0; x < n; x++) {
 				double wx = (x + 0.5) * cell;
+				double lat = warpedLatitude(sLat, wx, wz, zoneLen, offset);
+				double base = 1.0 - 0.80 * StrictMath.pow(lat, 1.25);
 				double v = base + 0.07 * Noise.fbm(sT, wx / (zoneLen * 0.8), wz / (zoneLen * 0.8), 3, 0.5);
 				double elevation = h[z * n + x] - sea;
 				if (elevation > 0) {
@@ -54,14 +64,15 @@ final class ClimateStage {
 		final double pickup = 1.0 - StrictMath.exp(-cell / 600.0);
 		final double decay = StrictMath.exp(-cell / 2500.0);
 		final float[] p = new float[n * n];
+		final long sLat = Noise.derive(c.seed(), 37);
 		IntStream.range(0, n).parallel().forEach(z -> {
 			double wz = (z + 0.5) * cell;
-			double lat = latitude(wz, zoneLen, offset);
-			double zonal = 0.5 + 0.5 * StrictMath.cos(lat * Math.PI * 1.5);
 			double m = 0.55;
 			double prevH = h[z * n];
 			for (int x = 0; x < n; x++) {
 				int i = z * n + x;
+				double lat = warpedLatitude(sLat, (x + 0.5) * cell, wz, zoneLen, offset);
+				double zonal = 0.5 + 0.5 * StrictMath.cos(lat * Math.PI * 1.5);
 				double hh = h[i];
 				double rain;
 				if (hh < sea) {

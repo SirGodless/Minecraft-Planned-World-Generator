@@ -18,6 +18,9 @@ final class RoadStage {
 	record Result(List<Plan.Road> roads, List<Plan.Crossing> crossings) {
 	}
 
+	/** Hoechstzahl von Abtastpunkten (je eine halbe Zelle) ohne Fluss, die eine Querung noch nicht beenden: ein Streifen am Ufer ist keine zweite Querung. */
+	private static final int RUN_GAP = 3;
+
 	private final PlanConfig c;
 	private final int n;
 	private final double cell;
@@ -284,9 +287,6 @@ final class RoadStage {
 	/** Fuegt die Strasse hinzu, merkt die Zellen vor und legt Querungsknoten an. */
 	private int addRoad(List<Plan.Road> roads, List<Plan.Crossing> crossings, List<Plan.Settlement> settlements, int[] path, int from, int to,
 			Plan.RoadClass cls, int roadId, int firstCrossingId) {
-		int crossingsBefore = crossings.size();
-		detectCrossings(crossings, path, roadId);
-		boolean hasCrossing = crossings.size() > crossingsBefore;
 		for (int cellIdx : path) {
 			hasRoad[cellIdx] = true;
 		}
@@ -306,9 +306,9 @@ final class RoadStage {
 				smooth = twice;
 			}
 		}
-		if (!hasCrossing) {
-			smooth = bendIfStraight(smooth, roadId);
-		}
+		// Fast gerade Strassen bekommen einen sanften Bogen. Die Querungsknoten werden erst aus der fertigen Linie abgeleitet, damit sie zu ihr passen.
+		smooth = bendIfStraight(smooth, roadId);
+		detectCrossings(crossings, smooth, roadId);
 		roads.add(new Plan.Road(roadId, from, to, cls, smooth[0], smooth[1], (float) c.roadWidth()));
 		return roadId + 1;
 	}
@@ -325,6 +325,7 @@ final class RoadStage {
 		if (chord < 12 * cell) {
 			return line;
 		}
+		int baseRuns = countRiverRuns(line);
 		double dx = x[last] - x[0];
 		double dz = z[last] - z[0];
 		double maxDev = 0;
@@ -342,21 +343,24 @@ final class RoadStage {
 		int m = Math.max(8, (int) Math.ceil(chord / step));
 		double nx = -dz / chord;
 		double nz = dx / chord;
-		for (double f = 1.0; f >= 0.2; f *= 0.6) {
+		// Erst die gewuerfelte Seite, bei Wasser oder zusaetzlicher Querung die andere Seite, jeweils mit kleiner werdendem Bogen
+		for (int attempt = 0; attempt < 6; attempt++) {
+			double f = Math.pow(0.6, attempt / 2);
+			double side = (attempt % 2 == 0) ? sign : -sign;
 			double[] ox = new double[m + 1];
 			double[] oz = new double[m + 1];
 			boolean ok = true;
 			for (int k = 0; k <= m && ok; k++) {
 				double t = (double) k / m;
 				double bow = Math.sin(Math.PI * t) + 0.35 * Math.sin(2.0 * Math.PI * t + phase) * Math.sin(Math.PI * t);
-				double d = sign * amp * f * bow;
+				double d = side * amp * f * bow;
 				ox[k] = x[0] + dx * t + nx * d;
 				oz[k] = z[0] + dz * t + nz * d;
-				if (waterAt(ox[k], oz[k]) || riverWidth[cellOf(oz[k]) * n + cellOf(ox[k])] > 0f || (k > 0 && (segmentHitsWater(ox[k - 1], oz[k - 1], ox[k], oz[k])))) {
+				if (waterAt(ox[k], oz[k]) || (k > 0 && segmentHitsWater(ox[k - 1], oz[k - 1], ox[k], oz[k]))) {
 					ok = false;
 				}
 			}
-			if (ok) {
+			if (ok && countRiverRuns(new double[][] {ox, oz}) == baseRuns) {
 				return new double[][] {ox, oz};
 			}
 		}
@@ -394,37 +398,93 @@ final class RoadStage {
 		return false;
 	}
 
-	private void detectCrossings(List<Plan.Crossing> crossings, int[] path, int roadId) {
+	private boolean riverAt(double px, double pz) {
+		return riverWidth[cellOf(pz) * n + cellOf(px)] > 0f;
+	}
+
+	/** Anzahl zusammenhaengender Strecken der Linie, die auf Flusszellen liegen (abgetastet im Abstand einer halben Zelle). */
+	private int countRiverRuns(double[][] line) {
+		int runs = 0;
+		int gap = RUN_GAP + 1;
+		for (int i = 0; i + 1 < line[0].length; i++) {
+			double len = Math.hypot(line[0][i + 1] - line[0][i], line[1][i + 1] - line[1][i]);
+			int steps = Math.max(1, (int) Math.ceil(len / (cell * 0.5)));
+			for (int sIdx = 0; sIdx <= steps; sIdx++) {
+				double t = (double) sIdx / steps;
+				if (riverAt(line[0][i] + (line[0][i + 1] - line[0][i]) * t, line[1][i] + (line[1][i + 1] - line[1][i]) * t)) {
+					if (gap > RUN_GAP) {
+						runs++;
+					}
+					gap = 0;
+				} else {
+					gap++;
+				}
+			}
+		}
+		return runs;
+	}
+
+	/** Querungsknoten aus der fertigen Strassenlinie: jede zusammenhaengende Strecke auf Flusszellen ist eine Querung. */
+	private void detectCrossings(List<Plan.Crossing> crossings, double[][] line, int roadId) {
+		double[] x = line[0];
+		double[] z = line[1];
+		// dicht abtasten
+		List<double[]> samples = new ArrayList<>();
+		for (int i = 0; i + 1 < x.length; i++) {
+			double len = Math.hypot(x[i + 1] - x[i], z[i + 1] - z[i]);
+			int steps = Math.max(1, (int) Math.ceil(len / (cell * 0.5)));
+			for (int sIdx = (i == 0 ? 0 : 1); sIdx <= steps; sIdx++) {
+				double t = (double) sIdx / steps;
+				samples.add(new double[] {x[i] + (x[i + 1] - x[i]) * t, z[i] + (z[i + 1] - z[i]) * t});
+			}
+		}
 		int i = 0;
-		while (i < path.length) {
-			if (riverWidth[path[i]] <= 0f) {
+		while (i < samples.size()) {
+			double[] sp = samples.get(i);
+			if (!riverAt(sp[0], sp[1])) {
 				i++;
 				continue;
 			}
 			int start = i;
 			double maxWidth = 0;
-			while (i < path.length && riverWidth[path[i]] > 0f) {
-				maxWidth = Math.max(maxWidth, riverWidth[path[i]]);
+			int lastRiver = i;
+			int gap = 0;
+			while (i < samples.size() && gap <= RUN_GAP) {
+				double[] q = samples.get(i);
+				if (riverAt(q[0], q[1])) {
+					maxWidth = Math.max(maxWidth, riverWidth[cellOf(q[1]) * n + cellOf(q[0])]);
+					lastRiver = i;
+					gap = 0;
+				} else {
+					gap++;
+				}
 				i++;
 			}
-			int end = i - 1;
+			i = lastRiver + 1;
+			int end = lastRiver;
 			int mid = (start + end) / 2;
-			int before = Math.max(start - 1, 0);
-			int after = Math.min(end + 1, path.length - 1);
-			double dx = (path[after] % n) - (path[before] % n);
-			double dz = (path[after] / n) - (path[before] / n);
-			double len = StrictMath.sqrt(dx * dx + dz * dz);
-			if (len == 0) {
+			double[] before = samples.get(Math.max(start - 1, 0));
+			double[] after = samples.get(Math.min(end + 1, samples.size() - 1));
+			double dx = after[0] - before[0];
+			double dz = after[1] - before[1];
+			double l = Math.hypot(dx, dz);
+			if (l == 0) {
 				dx = 1;
 				dz = 0;
-				len = 1;
+				l = 1;
 			}
-			double span = Math.max(maxWidth, (end - start + 1) * cell * 0.5);
-			float deck = Math.max(Math.max(h[path[before]], h[path[after]]), h[path[mid]]) + 1.0f;
+			double runLength = (end - start + 1) * cell * 0.5;
+			double span = Math.max(maxWidth, 0.5 * runLength);
+			double[] m = samples.get(mid);
+			float deck = Math.max(Math.max(heightAt(before), heightAt(after)), heightAt(m)) + 1.0f;
 			Plan.CrossingType type = span <= c.fordMaxSpan() ? Plan.CrossingType.FORD
 					: (span <= c.simpleBridgeMaxSpan() ? Plan.CrossingType.SIMPLE_BRIDGE : Plan.CrossingType.ARCH_BRIDGE);
-			crossings.add(new Plan.Crossing(crossings.size(), roadId, (path[mid] % n + 0.5) * cell, (path[mid] / n + 0.5) * cell, dx / len, dz / len, span, deck, type));
+			crossings.add(new Plan.Crossing(crossings.size(), roadId, m[0], m[1], dx / l, dz / l, span, deck, type));
 		}
+	}
+
+	private float heightAt(double[] p) {
+		return h[cellOf(p[1]) * n + cellOf(p[0])];
 	}
 
 	// ---- A* ----

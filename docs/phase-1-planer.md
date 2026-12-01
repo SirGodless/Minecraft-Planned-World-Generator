@@ -16,7 +16,7 @@ export JAVA_HOME=/pfad/zu/jdk25
 | `--world N` | Weltgröße in Blöcken | 8192 |
 | `--size N` | Zellen pro Seite (Stufe A) | 2048 |
 | `--scale X` | Terrain-Maßstab | 1.0 |
-| `--spacing N` | Siedlungsabstand in Blöcken | 400 |
+| `--spacing N` | Siedlungsabstand in Blöcken. Die Anzahl der Siedlungen wächst ungefähr mit 1 / Abstand² (halber Abstand: viermal so viele) | 640 |
 | `--river-source N` | Einzugsgebiet, ab dem ein Fluss beginnt (Blöcke²) | 50000 |
 | `--lake-depth N`, `--lake-area N` | Mindesttiefe und Mindestfläche eines Sees | 3.5, 8000 |
 | `--continents G,D,I` | Landmasse: Kontinentgröße in Blöcken, Kontinentdichte (0 bis 1), Inseldichte (0 bis 1) | 5200, 1.0, 1.0 |
@@ -60,6 +60,12 @@ aus dem ungeformten Rasterpfad ab: Die Uferstreifen lagen daneben, und Querungen
 
 **Biomgrenzen.** Vor der Einteilung bekommen Temperatur und Feuchte etwas Rauschen, damit Grenzen nicht glatten Konturen folgen. Der Uferstreifen (Wassernähe) ist auf etwa 70 Blöcke Abklingstrecke verschmälert.
 
+**Straßenquerungen aus der fertigen Linie.** Fast gerade Straßen bekommen einen sanften Bogen (erst zur gewürfelten Seite, bei Wasser oder zusätzlicher Querung zur anderen, mit kleiner werdender Amplitude).
+Die Querungsknoten werden erst danach aus der fertigen Straßenlinie abgeleitet (jede zusammenhängende Strecke auf Flusszellen, Lücken bis 1,5 Zellen am Ufer zählen nicht als zweite Querung).
+So passen Knoten, Linie und Fluss zusammen, und auch Straßen mit Querung sind nie schnurgerade. Ein Bogen wird nur akzeptiert, wenn er kein Wasser berührt und die Zahl der Flussquerungen gleich bleibt.
+
+**Klimagrenzen.** Der Breitengrad wird großräumig verwirbelt (Amplitude 0,6 Zonenlängen, Wellenlänge 0,5 Zonenlängen). Ohne das lief die Schneegrenze als schnurgerade waagerechte Linie über einen ganzen Kontinent.
+
 **Zeichnen.** Das Bild wird in doppelter Auflösung gezeichnet und gemittelt (rein ganzzahlig), damit Linien weiche Kanten haben und das PNG trotzdem deterministisch bleibt.
 
 **Flüsse auf Ebenen.** Beim Füllen von Senken steigt die Höhe pro Schritt minimal an, mit einer kleinen zellabhängigen Neigung. Ohne sie liefen Flüsse auf ebenen Flächen als gerade Treppenlinien.
@@ -91,7 +97,7 @@ Das ist die offene Entscheidung der Spec ("Zahlen bei Maßstab 1,0"). Alle Werte
 | Fluss: Breite | 6 bis 48 Blöcke (Mindestbreite gilt auch bei kleinem Maßstab) |
 | Mäander: Auslenkung, Wellenlänge | 3,5 und 11 Flussbreiten |
 | See: Mindesttiefe, Mindestfläche | 3,5 Blöcke, 8.000 Blöcke² |
-| Siedlungsabstand | 400 Blöcke (unabhängig vom Maßstab) |
+| Siedlungsabstand | 640 Blöcke (unabhängig vom Maßstab). Gemessen: 640 statt 400 halbiert die Anzahl (Summe über 8 Seeds, Welt 8192: 397 auf 193) |
 | größte Hangneigung am Siedlungsplatz | 0,22 (Anstieg je Block) |
 | Straßenbreite, größte Steigung | 5 Blöcke, 0,55 |
 | Furt, einfache Brücke | bis 10 Blöcke Spannweite, bis 48 Blöcke, darüber Bogenbrücke |
@@ -107,7 +113,8 @@ Gemessen im Container (4 Kerne), 2048 × 2048 Zellen, Welt 8192 Blöcke:
 | Zeit gesamt | rund 3,5 bis 4,6 s (Höhen 0,6 s, Klima 0,3 s, Hydrologie 0,8 s, Biome 0,4 s, Siedlungen 0,3 s, Straßen 1,0 s) |
 | Speicher | höchstens rund 320 MB Heap (bei 288 MB bricht es ab). Der fertige Plan hält etwa 60 MB |
 | Meeresanteil (Seeds 1 bis 12) | Welt 4096: 59 bis 81 %, Welt 8192: 62 bis 78 %, Welt 16384: 60 bis 79 %, Welt 32768: 47 bis 69 % |
-| Beispiel Seed 2026, Welt 8192 | Meer 65,9 %, 21 Seen, 51 Flüsse (18,5 km), 62 Siedlungen, 75 Straßen (59 km), 32 Querungen |
+| Beispiel Seed 2026, Welt 8192 | Meer 65,9 %, 21 Seen, 51 Flüsse (18,5 km), 62 Siedlungen (nach Halbierung etwa 30), Straßen und Querungen entsprechend weniger |
+| Welt 16384 (doppelte Größe), Seeds 2, 5, 11, 15 | 4,6 bis 5,3 s, Meer 59,5 bis 66,4 %, 112 bis 150 Siedlungen, 138 bis 186 Straßen, 120 bis 152 Querungen, 211 bis 262 Flüsse |
 
 Damit trägt Stufe A "schnell, mit Neu-Würfeln im Erstellen-Bildschirm" (Spec): Ein Neu-Würfeln dauert ein paar Sekunden.
 
@@ -131,7 +138,7 @@ Damit trägt Stufe A "schnell, mit Neu-Würfeln im Erstellen-Bildschirm" (Spec):
 
 1. **Landschaft noch einfach.** Das Gelände nutzt nur Rauschen ohne Erosion, Täler und Hänge sind nicht an die Flüsse angepasst. Das macht Stufe B (Phase 2 und 3).
 2. **Flüsse mäandrieren, aber ohne Nebenflüsse und Bäche.** Sie sind geformte Linien, das Gelände ist noch nicht an sie angepasst (kein Tal, kein Bett). Das kommt in Stufe B. Zuflüsse laufen auf einem Rasterpfad und werden danach nur geformt, nicht neu geplant.
-3. **Straßenform.** Die Kostenfläche hat eine großflächige Variation (Bodenbeschaffenheit), dazu bekommen fast gerade Straßen ohne Querung einen sanften Bogen. Die mittlere Krümmung (Weglänge zu Luftlinie) liegt bei etwa 1,2 bis 1,4. Straßen mit Querung können noch nahezu gerade sein.
+3. **Straßenform.** Die Kostenfläche hat eine großflächige Variation (Bodenbeschaffenheit), dazu bekommen fast gerade Straßen einen sanften Bogen. Die mittlere Krümmung (Weglänge zu Luftlinie) liegt bei etwa 1,2 bis 1,4. Auf sechs Seeds der Welt 16384 blieb bei fünf keine, bei einem eine Straße nahezu gerade (Bogen auf beiden Seiten durch Wasser oder zusätzliche Querung blockiert).
 4. **Nur Hauptstraßen und einfache Nebenstraßen.** Lokale Wege gehören zu Stufe B. Straßen, die dieselbe Strecke teilen, werden noch nicht zusammengeführt.
 5. **Biome ohne Übergänge.** Es gibt Strand, aber keine Ufer- oder Randbiome. Die Wassernähe erzeugt in warmen Zonen dunkelgrüne Ringe um Gewässer (Dschungel in der Savanne). Tuning-Punkt am Viewer.
 6. **Meeresanteil im Schnitt hoch.** Mit den Startwerten sind es im Mittel etwa 65 % Meer. Mehr Land geht über Kontinentdichte und Inseldichte (`--continents`).
