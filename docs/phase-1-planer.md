@@ -19,6 +19,9 @@ export JAVA_HOME=/pfad/zu/jdk25
 | `--spacing N` | Siedlungsabstand in Blöcken | 400 |
 | `--river-source N` | Einzugsgebiet, ab dem ein Fluss beginnt (Blöcke²) | 50000 |
 | `--lake-depth N`, `--lake-area N` | Mindesttiefe und Mindestfläche eines Sees | 3.5, 8000 |
+| `--continents G,D,I` | Landmasse: Kontinentgröße in Blöcken, Kontinentdichte (0 bis 1), Inseldichte (0 bis 1) | 5200, 1.0, 1.0 |
+| `--sheet A,B,C` | Kontaktbogen: mehrere Seeds nebeneinander in einem Bild | aus |
+| `--crop X,Y,S` | Bildausschnitt in Pixeln (zum Heranzoomen) | aus |
 | `--pixels N` | Bildgröße (0 = eine Zelle je Pixel) | 0 |
 | `--verify` | Plan ein zweites Mal rechnen und Prüfsumme und PNG vergleichen | aus |
 
@@ -30,12 +33,18 @@ Die Ausgabe nennt je Schritt die Zeit, die Plan-Prüfsumme und Kennzahlen (Meer,
 
 | Schritt | Klasse | Inhalt |
 | --- | --- | --- |
-| 1 | `TerrainStage` | Höhen und Landmaske: Kontinente (verzerrtes fraktales Rauschen), Meer am Weltrand, Hügel, Gebirgszüge (gratiges Rauschen, nur im Landesinneren) |
+| 1 | `TerrainStage` | Höhen und Landmaske: Kontinente und Inseln aus zwei Zufallsrastern, Küsten (Rauschen), Meer am Weltrand, Hügel, Gebirgszüge (gratiges Rauschen, nur im Landesinneren) |
 | 2a | `ClimateStage` | Temperatur (Breitengrad als periodische Dreieckswelle, Höhenabnahme) und Niederschlag (Wind von Westen, Regenschatten hinter Bergen, Breitengradanteil) |
 | 2b | `HydrologyStage` | Senken füllen (Priority-Flood nach Barnes), Abfluss und Einzugsgebiet (gewichtet mit Niederschlag), Seen, Flüsse als Linien mit Breite und Wasserhöhe |
 | 3 | `ClimateStage`, `BiomeTable` | Feuchte = Niederschlag plus Wassernähe, danach Biom nach einer Regeltabelle (Vanilla-IDs als Zeichenketten) |
 | 4 | `SettlementStage` | Siedlungsplätze nach Eignung (eben, nah am Wasser, fruchtbar, mäßig hoch), gierige Auswahl mit Mindestabstand |
 | 5 | `RoadStage` | Straßen per A* auf einer Kostenfläche, Querungsknoten (Furt, einfache Brücke, Bogenbrücke) |
+
+**Kontinente und Inseln.** Die Landmasse ist kein einzelnes Rauschfeld mehr. Ein grobes Zufallsraster setzt pro Feld keinen oder einen Kontinent mit eigener Lage, Größe und verwirbeltem Umriss,
+ein feineres Raster setzt Inseln (klein, oft in Gruppen). Es werden nur die 3 × 3 Nachbarfelder geprüft: Das skaliert mit der Weltgröße und ist pro Ort unabhängig von Reihenfolge und Threads.
+Jeder Seed bekommt eigene Kennwerte (Kontinentradius 75 bis 135 %, Kontinentdichte 65 bis 135 %, Inselmenge 30 bis 130 % des Standards). Dadurch ist eine Welt ein Archipel, die nächste
+eine große Landmasse mit Meerengen. Der Radius ist auf 17 % der Weltgröße begrenzt, damit in kleinen Welten mehrere Kontinente nebeneinander passen (das heißt: bei Weltgröße 8192 wirkt ein
+größerer Terrain-Maßstab nicht mehr auf die Kontinentgröße). Kontinente nahe am Weltrand werden kleiner, bis sie hineinpassen, oder entfallen, statt vom Randabfall gerade abgeschnitten zu werden.
 
 **Küstenform.** Der Rand der Welt ist ein abgerundetes Quadrat (Superellipse, Exponent 2,4) mit verwirbelter Küstenlinie. Das Rauschen bestimmt, wo Land liegt, die Küste folgt nicht den Kanten der Welt.
 Der erste Entwurf nutzte den Abstand zum quadratischen Rand und erzeugte rechteckige Kontinente mit geraden Küsten. Das ist behoben. Mit den Startwerten liegt der Meeresanteil bei etwa 50 bis 60 %.
@@ -73,10 +82,11 @@ Das ist die offene Entscheidung der Spec ("Zahlen bei Maßstab 1,0"). Alle Werte
 | Größe | Startwert |
 | --- | --- |
 | Meeresspiegel, höchste Höhe | Y 63, Y 320 |
-| Kontinentgröße, Gebirgszüge, Hügel | 3.200, 900, 260 Blöcke |
+| Kontinentgröße (Durchmesser, Radius höchstens 17 % der Welt), Gebirgszüge, Hügel | 5.200, 900, 260 Blöcke |
+| Kontinentdichte, Inseldichte | 1,0 und 1,0 (je Seed zufällig skaliert) |
 | Gebirgshöhe über dem Land | 150 Blöcke |
 | Klimazone (Äquator bis Pol) | 6.000 Blöcke |
-| Übergang zum Meer am Weltrand | 14 % der Weltgröße, höchstens 2.500 Blöcke |
+| Übergang zum Meer am Weltrand | 7 % der Weltgröße, höchstens 1.500 Blöcke |
 | Fluss: Quelle ab Einzugsgebiet | 50.000 Blöcke² (gewichtet) |
 | Fluss: Breite | 6 bis 48 Blöcke (Mindestbreite gilt auch bei kleinem Maßstab) |
 | Mäander: Auslenkung, Wellenlänge | 3,5 und 11 Flussbreiten |
@@ -94,15 +104,16 @@ Gemessen im Container (4 Kerne), 2048 × 2048 Zellen, Welt 8192 Blöcke:
 
 | | Wert |
 | --- | --- |
-| Zeit gesamt | rund 3,5 bis 4,1 s (Höhen 0,6 s, Klima 0,3 s, Hydrologie 0,8 s, Biome 0,4 s, Siedlungen 0,3 s, Straßen 1,0 s) |
+| Zeit gesamt | rund 3,5 bis 4,6 s (Höhen 0,6 s, Klima 0,3 s, Hydrologie 0,8 s, Biome 0,4 s, Siedlungen 0,3 s, Straßen 1,0 s) |
 | Speicher | höchstens rund 320 MB Heap (bei 288 MB bricht es ab). Der fertige Plan hält etwa 60 MB |
-| Beispiel Seeds 1, 4, 7 (Welt 8192) | Meer 56,5 %, 60,3 %, 58,2 %, 13 bis 28 Seen, 35 bis 60 Flüsse (17 bis 35 km) |
+| Meeresanteil (Seeds 1 bis 12) | Welt 4096: 59 bis 81 %, Welt 8192: 62 bis 78 %, Welt 16384: 60 bis 79 %, Welt 32768: 47 bis 69 % |
+| Beispiel Seed 2026, Welt 8192 | Meer 65,9 %, 21 Seen, 51 Flüsse (18,5 km), 62 Siedlungen, 75 Straßen (59 km), 32 Querungen |
 
 Damit trägt Stufe A "schnell, mit Neu-Würfeln im Erstellen-Bildschirm" (Spec): Ein Neu-Würfeln dauert ein paar Sekunden.
 
 ## Tests (`planner-core/src/test`)
 
-42 Tests, laufen in wenigen Sekunden auf 256 × 256 Zellen:
+48 Tests, laufen in wenigen Sekunden (Testplan: Seed 5, Welt 8192, 256 × 256 Zellen):
 
 - **Determinismus:** gleiche Prüfsumme und gleiche PNG-Bytes bei gleichem Seed, andere bei anderem Seed, fester Referenzwert für Seed 12345 (`ReferenceValues`), parallele Abfragen liefern dieselben Antworten.
 - **Gelände:** Weltrand ist Meer, Land liegt über und Meer unter dem Meeresspiegel.
@@ -112,16 +123,19 @@ Damit trägt Stufe A "schnell, mit Neu-Würfeln im Erstellen-Bildschirm" (Spec):
 - **Straßen:** nie im Wasser, verbinden die Siedlungen einer Landmasse (mindestens 90 %).
 - **Querungen:** liegen an einem Fluss, Typ passt zur Spannweite, Deck nicht unter dem Gelände.
 - **Flussform:** keine scharfen Knicke (höchstens 50 Grad je Punkt), keine abrupten Breitensprünge, lange Flüsse winden sich (mittlere Krümmung mindestens 1,05), Zuflüsse münden in die Linie ihres Zielflusses, Flussraster und Querungen liegen auf den gezeichneten Linien, Flusspunkte liegen auf Land.
+- **Landmassen:** Seeds liefern unterschiedlich viele Landmassen (mindestens 5 verschiedene Anzahlen bei 16 Seeds, mehrere Inseln und Kontinente), der Landanteil schwankt (mindestens 15 Prozentpunkte), in großen Welten liegt Land in mindestens 3 von 4 Vierteln, eine Welt ohne Kontinente und Inseln ist reines Meer und stürzt nicht ab, höhere Dichte ergibt mehr Land.
+- **Straßen:** nie schnurgerade zwischen zwei Dörfern (größte Abweichung von der Luftlinie mindestens 2 %), keine scharfen Knicke.
 - **Maßstab, Größe:** anderer Maßstab ergibt eine andere Landschaft, Mindestbreiten bleiben, andere Weltgrößen funktionieren.
 
 ## Grenzen und offene Punkte
 
 1. **Landschaft noch einfach.** Das Gelände nutzt nur Rauschen ohne Erosion, Täler und Hänge sind nicht an die Flüsse angepasst. Das macht Stufe B (Phase 2 und 3).
 2. **Flüsse mäandrieren, aber ohne Nebenflüsse und Bäche.** Sie sind geformte Linien, das Gelände ist noch nicht an sie angepasst (kein Tal, kein Bett). Das kommt in Stufe B. Zuflüsse laufen auf einem Rasterpfad und werden danach nur geformt, nicht neu geplant.
-3. **Nur Hauptstraßen und einfache Nebenstraßen.** Lokale Wege gehören zu Stufe B. Straßen, die dieselbe Strecke teilen, werden noch nicht zusammengeführt.
-4. **Biome ohne Übergänge.** Es gibt Strand, aber keine Ufer- oder Randbiome. Die Wassernähe erzeugt in warmen Zonen dunkelgrüne Ringe um Gewässer (Dschungel in der Savanne). Tuning-Punkt am Viewer.
-5. **Ein Kontinent pro Welt dieser Größe.** In einer Welt von 8192 Blöcken entsteht meist eine große Landmasse mit Buchten, selten mehrere getrennte Kontinente. Anzahl und Größe hängen an Kontinentgröße und Land-Bias.
-6. **Kleines Relief.** Mit den Startwerten liegen Gebirge nur in einigen Regionen. Gebirgshöhe und Anteil sind Stellschrauben.
-7. **Nicht getestet:** Weltgrößen über 16.384 Blöcke, Maßstäbe unter 0,25 und über 4,0, andere CPU-Architekturen, Werte im Zusammenspiel mit dem Mod (Phase 3).
-8. **Nur eine Welt-Kachel.** Stufe A liegt in einem Stück im Speicher (2048² Zellen). Kacheln brauchen erst Stufe B.
-9. **Straßenglättung** hält Wasserzellen frei, kann aber auf Hängen Ecken abschneiden, die steiler sind als die Höchststeigung. Die Steigung ist nur auf den Rasterzellen erzwungen.
+3. **Straßenform.** Die Kostenfläche hat eine großflächige Variation (Bodenbeschaffenheit), dazu bekommen fast gerade Straßen ohne Querung einen sanften Bogen. Die mittlere Krümmung (Weglänge zu Luftlinie) liegt bei etwa 1,2 bis 1,4. Straßen mit Querung können noch nahezu gerade sein.
+4. **Nur Hauptstraßen und einfache Nebenstraßen.** Lokale Wege gehören zu Stufe B. Straßen, die dieselbe Strecke teilen, werden noch nicht zusammengeführt.
+5. **Biome ohne Übergänge.** Es gibt Strand, aber keine Ufer- oder Randbiome. Die Wassernähe erzeugt in warmen Zonen dunkelgrüne Ringe um Gewässer (Dschungel in der Savanne). Tuning-Punkt am Viewer.
+6. **Meeresanteil im Schnitt hoch.** Mit den Startwerten sind es im Mittel etwa 65 % Meer. Mehr Land geht über Kontinentdichte und Inseldichte (`--continents`).
+7. **Kleines Relief.** Mit den Startwerten liegen Gebirge nur in einigen Regionen. Gebirgshöhe und Anteil sind Stellschrauben.
+8. **Nicht getestet:** Weltgrößen über 16.384 Blöcke, Maßstäbe unter 0,25 und über 4,0, andere CPU-Architekturen, Werte im Zusammenspiel mit dem Mod (Phase 3).
+9. **Nur eine Welt-Kachel.** Stufe A liegt in einem Stück im Speicher (2048² Zellen). Kacheln brauchen erst Stufe B.
+10. **Straßenglättung** hält Wasserzellen frei, kann aber auf Hängen Ecken abschneiden, die steiler sind als die Höchststeigung. Die Steigung ist nur auf den Rasterzellen erzwungen.
