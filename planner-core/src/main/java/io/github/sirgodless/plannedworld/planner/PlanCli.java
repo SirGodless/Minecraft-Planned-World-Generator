@@ -18,7 +18,7 @@ import javax.imageio.ImageIO;
  * --world N       Weltgroesse in Bloecken (Standard 8192)
  * --size N        Zellen pro Seite (Standard 2048)
  * --scale X       Terrain-Massstab (Standard 1.0)
- * --spacing N     Siedlungsabstand in Bloecken (Standard 640, die Anzahl waechst ungefaehr mit 1 / Abstand^2)
+ * --spacing N     Siedlungsabstand in Bloecken (Standard 2500, die Anzahl waechst ungefaehr mit 1 / Abstand^2)
  * --pixels N      Bildgroesse (Standard = Zellen)
  * --crop X,Y,S    Ausschnitt des Bildes in Pixeln (linke obere Ecke und Kantenlaenge), zum Heranzoomen
  * --sheet A,B,C   Kontaktbogen: mehrere Seeds nebeneinander in einem Bild (zum Vergleichen der Variation)

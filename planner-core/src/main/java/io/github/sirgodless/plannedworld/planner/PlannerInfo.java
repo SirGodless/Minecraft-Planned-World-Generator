@@ -9,7 +9,7 @@ package io.github.sirgodless.plannedworld.planner;
 public final class PlannerInfo {
 
 	/** Version des Planformats. Bei jeder Aenderung, die Plan-Ergebnisse veraendert, erhoehen. */
-	public static final int PLAN_FORMAT_VERSION = 7;
+	public static final int PLAN_FORMAT_VERSION = 8;
 
 	private PlannerInfo() {
 	}

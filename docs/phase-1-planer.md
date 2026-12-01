@@ -16,7 +16,7 @@ export JAVA_HOME=/pfad/zu/jdk25
 | `--world N` | Weltgröße in Blöcken | 8192 |
 | `--size N` | Zellen pro Seite (Stufe A) | 2048 |
 | `--scale X` | Terrain-Maßstab | 1.0 |
-| `--spacing N` | Siedlungsabstand in Blöcken. Die Anzahl der Siedlungen wächst ungefähr mit 1 / Abstand² (halber Abstand: viermal so viele) | 640 |
+| `--spacing N` | Siedlungsabstand in Blöcken. Die Anzahl der Siedlungen wächst ungefähr mit 1 / Abstand² (halber Abstand: viermal so viele) | 2500 |
 | `--river-source N` | Einzugsgebiet, ab dem ein Fluss beginnt (Blöcke²) | 50000 |
 | `--lake-depth N`, `--lake-area N` | Mindesttiefe und Mindestfläche eines Sees | 3.5, 8000 |
 | `--continents G,D,I` | Landmasse: Kontinentgröße in Blöcken, Kontinentdichte (0 bis 1), Inseldichte (0 bis 1) | 5200, 1.0, 1.0 |
@@ -97,7 +97,7 @@ Das ist die offene Entscheidung der Spec ("Zahlen bei Maßstab 1,0"). Alle Werte
 | Fluss: Breite | 6 bis 48 Blöcke (Mindestbreite gilt auch bei kleinem Maßstab) |
 | Mäander: Auslenkung, Wellenlänge | 3,5 und 11 Flussbreiten |
 | See: Mindesttiefe, Mindestfläche | 3,5 Blöcke, 8.000 Blöcke² |
-| Siedlungsabstand | 640 Blöcke (unabhängig vom Maßstab). Gemessen: 640 statt 400 halbiert die Anzahl (Summe über 8 Seeds, Welt 8192: 397 auf 193) |
+| Siedlungsabstand | 2.500 Blöcke (unabhängig vom Maßstab), sehr dünn besiedelt: in einer 16384er-Welt 7 bis 14 Siedlungen, auf kleinen Inseln höchstens eine. Zum Vergleich: 640 Blöcke gibt etwa 110 bis 150 Siedlungen, 400 Blöcke etwa doppelt so viele (Welt 8192, Summe über 8 Seeds: 400 gibt 397, 640 gibt 193) |
 | größte Hangneigung am Siedlungsplatz | 0,22 (Anstieg je Block) |
 | Straßenbreite, größte Steigung | 5 Blöcke, 0,55 |
 | Furt, einfache Brücke | bis 10 Blöcke Spannweite, bis 48 Blöcke, darüber Bogenbrücke |

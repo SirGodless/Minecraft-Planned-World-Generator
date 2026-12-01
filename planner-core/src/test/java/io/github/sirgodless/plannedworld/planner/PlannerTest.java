@@ -25,6 +25,7 @@ class PlannerTest {
 	private static final int WORLD = 8192;
 	private static final int GRID = 256;
 	private static final long SEED = 5L;
+	private static final double TEST_SPACING = 640.0;
 
 	private static Plan plan;
 
@@ -34,7 +35,8 @@ class PlannerTest {
 	}
 
 	private static PlanConfig config(long seed) {
-		return PlanConfig.defaults(seed, WORLD).withGridSize(GRID);
+		// Fester Siedlungsabstand fuer den Testplan: Er soll viele Siedlungen, Strassen und Querungen enthalten, unabhaengig vom Standardwert
+		return PlanConfig.defaults(seed, WORLD).withGridSize(GRID).withSettlementSpacing(TEST_SPACING);
 	}
 
 	private static byte[] png(Plan p) throws Exception {
@@ -687,5 +689,32 @@ class PlannerTest {
 				assertTrue(Math.toDegrees(Math.acos(cos)) <= 75.0, "Strasse " + r.id() + " knickt an Punkt " + i + " um " + Math.toDegrees(Math.acos(cos)) + " Grad");
 			}
 		}
+	}
+
+	@Test
+	void defaultSettlementSpacingIsSparseAndRespected() {
+		PlanConfig cfg = PlanConfig.defaults(3, 16384).withGridSize(512);
+		assertEquals(2500.0, cfg.settlementSpacingBlocks(), 0.0);
+		Plan p = Planner.plan(cfg);
+		assertFalse(p.settlements().isEmpty(), "Auch bei grossem Abstand muss es Siedlungen geben");
+		assertTrue(p.settlements().size() <= 80, "Zu viele Siedlungen fuer den Standardabstand: " + p.settlements().size());
+		for (int i = 0; i < p.settlements().size(); i++) {
+			for (int j = i + 1; j < p.settlements().size(); j++) {
+				double d = Math.hypot(p.settlements().get(i).x() - p.settlements().get(j).x(), p.settlements().get(i).z() - p.settlements().get(j).z());
+				assertTrue(d >= cfg.settlementSpacingBlocks() - p.cellSizeBlocks(), "Siedlungen " + i + " und " + j + " zu nah: " + d);
+			}
+		}
+	}
+
+	@Test
+	void smallerSpacingGivesMoreSettlements() {
+		int sparse = 0;
+		int dense = 0;
+		for (long seed = 1; seed <= 4; seed++) {
+			PlanConfig base = PlanConfig.defaults(seed, 8192).withGridSize(256);
+			sparse += Planner.plan(base.withSettlementSpacing(1200)).settlements().size();
+			dense += Planner.plan(base.withSettlementSpacing(400)).settlements().size();
+		}
+		assertTrue(dense > sparse * 3, "Der Abstand wirkt kaum auf die Zahl der Siedlungen: dicht " + dense + ", duenn " + sparse);
 	}
 }
