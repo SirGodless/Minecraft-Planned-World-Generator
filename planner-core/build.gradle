@@ -1,5 +1,12 @@
 plugins {
 	id 'java-library'
+	id 'application'
+}
+
+application {
+	// ./gradlew :planner-core:run --args="--seed 1 --world 8192 --out plan.png --verify"
+	mainClass = 'io.github.sirgodless.plannedworld.planner.PlanCli'
+	applicationDefaultJvmArgs = ['-Djava.awt.headless=true', '-Xmx2g']
 }
 
 repositories {

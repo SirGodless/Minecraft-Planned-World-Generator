@@ -1,0 +1,395 @@
+package io.github.sirgodless.plannedworld.planner;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.sirgodless.plannedworld.planner.render.PlanRenderer;
+import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+/** Abnahme Phase 1: Plan Stufe A. Alle Tests laufen auf einem kleinen Raster (256 x 256 Zellen), das geht in Sekunden. */
+class PlannerTest {
+
+	private static final int WORLD = 4096;
+	private static final int GRID = 256;
+	private static final long SEED = 12345L;
+
+	private static Plan plan;
+
+	@BeforeAll
+	static void buildPlan() {
+		plan = Planner.plan(config(SEED));
+	}
+
+	private static PlanConfig config(long seed) {
+		return PlanConfig.defaults(seed, WORLD).withGridSize(GRID);
+	}
+
+	private static byte[] png(Plan p) throws Exception {
+		ByteArrayOutputStream bos = new ByteArrayOutputStream();
+		ImageIO.write(PlanRenderer.render(p, 0), "png", bos);
+		return bos.toByteArray();
+	}
+
+	// ---- Determinismus ----
+
+	@Test
+	void sameSeedGivesIdenticalPlanAndIdenticalPng() throws Exception {
+		Plan again = Planner.plan(config(SEED));
+		assertEquals(plan.checksum(), again.checksum());
+		assertArrayEquals(png(plan), png(again));
+	}
+
+	@Test
+	void differentSeedsGiveDifferentPlans() {
+		assertNotEquals(plan.checksum(), Planner.plan(config(SEED + 1)).checksum());
+	}
+
+	@Test
+	void checksumMatchesReferenceValue() {
+		// Referenzwert: Aendert er sich, hat sich der Plan fuer denselben Seed geaendert. Dann PlannerInfo.PLAN_FORMAT_VERSION erhoehen
+		// und den Wert hier bewusst anpassen.
+		assertEquals(ReferenceValues.CHECKSUM_SEED_12345_WORLD_4096_GRID_256, plan.checksum());
+	}
+
+	@Test
+	void parallelReadsGiveTheSameAnswersAsSequentialReads() throws Exception {
+		int n = 4000;
+		double[] xs = new double[n];
+		double[] zs = new double[n];
+		float[] expected = new float[n];
+		String[] expectedBiome = new String[n];
+		for (int i = 0; i < n; i++) {
+			xs[i] = (i * 7919L) % WORLD;
+			zs[i] = (i * 104729L) % WORLD;
+			expected[i] = plan.heightAt(xs[i], zs[i]);
+			expectedBiome[i] = plan.biomeAt(xs[i], zs[i]);
+		}
+		ExecutorService pool = Executors.newFixedThreadPool(8);
+		try {
+			List<Future<Boolean>> results = new ArrayList<>();
+			for (int t = 0; t < 8; t++) {
+				final int offset = t;
+				results.add(pool.submit(() -> {
+					for (int k = n - 1 - offset; k >= 0; k -= 8) {
+						if (plan.heightAt(xs[k], zs[k]) != expected[k] || !plan.biomeAt(xs[k], zs[k]).equals(expectedBiome[k])) {
+							return false;
+						}
+					}
+					return true;
+				}));
+			}
+			for (Future<Boolean> f : results) {
+				assertTrue(f.get());
+			}
+		} finally {
+			pool.shutdown();
+		}
+	}
+
+	// ---- Gelaende, Meer ----
+
+	@Test
+	void worldBorderIsOcean() {
+		int n = plan.gridSize();
+		for (int i = 0; i < n; i++) {
+			assertTrue((plan.flagsCell(i, 0) & Plan.FLAG_OCEAN) != 0);
+			assertTrue((plan.flagsCell(i, n - 1) & Plan.FLAG_OCEAN) != 0);
+			assertTrue((plan.flagsCell(0, i) & Plan.FLAG_OCEAN) != 0);
+			assertTrue((plan.flagsCell(n - 1, i) & Plan.FLAG_OCEAN) != 0);
+		}
+	}
+
+	@Test
+	void landIsAboveAndOceanBelowSeaLevel() {
+		int n = plan.gridSize();
+		float sea = plan.config().seaLevel();
+		int land = 0;
+		for (int z = 0; z < n; z++) {
+			for (int x = 0; x < n; x++) {
+				int f = plan.flagsCell(x, z);
+				if ((f & Plan.FLAG_OCEAN) != 0) {
+					assertTrue(plan.heightCell(x, z) < sea);
+				} else {
+					land++;
+					assertTrue(plan.heightCell(x, z) >= sea, "Land unter dem Meeresspiegel bei " + x + "," + z);
+					assertTrue(plan.heightCell(x, z) <= plan.config().maxHeightY());
+				}
+			}
+		}
+		assertTrue(land > n * n / 20, "Es gibt kaum Land");
+	}
+
+	// ---- Hydrologie ----
+
+	@Test
+	void riversFlowDownhillAndEndInWater() {
+		assertFalse(plan.rivers().isEmpty(), "Der Testplan hat keine Fluesse");
+		int n = plan.gridSize();
+		double cell = plan.cellSizeBlocks();
+		for (Plan.River r : plan.rivers()) {
+			for (int i = 1; i < r.x().length; i++) {
+				assertTrue(r.waterLevel()[i] <= r.waterLevel()[i - 1] + 1e-3f, "Fluss " + r.id() + " steigt an Punkt " + i);
+			}
+			int last = r.x().length - 1;
+			int cx = (int) (r.x()[last] / cell);
+			int cz = (int) (r.z()[last] / cell);
+			int f = plan.flagsCell(Math.min(cx, n - 1), Math.min(cz, n - 1));
+			assertTrue((f & (Plan.FLAG_OCEAN | Plan.FLAG_LAKE | Plan.FLAG_RIVER)) != 0, "Fluss " + r.id() + " endet auf trockenem Land");
+		}
+	}
+
+	@Test
+	void riverWidthsRespectTheMinimumAndMaximum() {
+		PlanConfig c = plan.config();
+		for (Plan.River r : plan.rivers()) {
+			for (float w : r.width()) {
+				assertTrue(w >= c.minRiverWidth() - 1e-3, "Fluss schmaler als die Mindestbreite: " + w);
+				assertTrue(w <= c.maxRiverWidth() * Math.max(1.0, c.terrainScale()) + 1e-3, "Fluss breiter als erlaubt: " + w);
+			}
+		}
+	}
+
+	@Test
+	void lakeCellsAreFlatWaterAboveTheirBed() {
+		int n = plan.gridSize();
+		Map<Float, Integer> levels = new HashMap<>();
+		for (int z = 0; z < n; z++) {
+			for (int x = 0; x < n; x++) {
+				if ((plan.flagsCell(x, z) & Plan.FLAG_LAKE) != 0) {
+					float level = plan.waterLevelCell(x, z);
+					assertFalse(Float.isNaN(level));
+					assertTrue(plan.heightCell(x, z) < level, "Seebett nicht unter dem Wasser");
+					levels.merge(level, 1, Integer::sum);
+				}
+			}
+		}
+		int totalLakeCells = levels.values().stream().mapToInt(Integer::intValue).sum();
+		int fromLakes = plan.lakes().stream().mapToInt(Plan.Lake::cells).sum();
+		assertEquals(fromLakes, totalLakeCells);
+	}
+
+	// ---- Biome ----
+
+	@Test
+	void biomeIndicesAreValidAndOceanCellsHaveOceanBiomes() {
+		int n = plan.gridSize();
+		for (int z = 0; z < n; z++) {
+			for (int x = 0; x < n; x++) {
+				int idx = plan.biomeIndexCell(x, z);
+				assertTrue(idx >= 0 && idx < plan.biomeIds().size());
+				if ((plan.flagsCell(x, z) & Plan.FLAG_OCEAN) != 0 && plan.heightCell(x, z) < plan.config().seaLevel() - 1.5f) {
+					assertTrue(plan.biomeIds().get(idx).endsWith("ocean"), "Meer mit Landbiom: " + plan.biomeIds().get(idx));
+				}
+			}
+		}
+	}
+
+	@Test
+	void noDesertNextToWater() {
+		// Feuchte kommt auch aus der Naehe zu Wasser: Direkt am Fluss liegt keine Wueste.
+		double cell = plan.cellSizeBlocks();
+		for (Plan.River r : plan.rivers()) {
+			for (int i = 0; i < r.x().length; i++) {
+				String biome = plan.biomeAt(r.x()[i], r.z()[i]);
+				assertNotEquals("minecraft:desert", biome, "Wueste am Fluss " + r.id() + " bei " + r.x()[i] + "," + r.z()[i] + " (Zelle " + cell + ")");
+			}
+		}
+	}
+
+	// ---- Siedlungen ----
+
+	@Test
+	void settlementsStandOnLandWithMinimumSpacing() {
+		List<Plan.Settlement> s = plan.settlements();
+		assertTrue(s.size() >= 3, "Zu wenige Siedlungen: " + s.size());
+		double spacing = plan.config().settlementSpacingBlocks();
+		for (int i = 0; i < s.size(); i++) {
+			Plan.Settlement a = s.get(i);
+			int cx = (int) (a.x() / plan.cellSizeBlocks());
+			int cz = (int) (a.z() / plan.cellSizeBlocks());
+			assertEquals(0, plan.flagsCell(cx, cz) & (Plan.FLAG_OCEAN | Plan.FLAG_LAKE | Plan.FLAG_RIVER), "Siedlung " + i + " im Wasser");
+			for (int j = i + 1; j < s.size(); j++) {
+				Plan.Settlement b = s.get(j);
+				double d = Math.hypot(a.x() - b.x(), a.z() - b.z());
+				assertTrue(d >= spacing - plan.cellSizeBlocks(), "Siedlungen " + i + " und " + j + " zu nah: " + d);
+			}
+		}
+	}
+
+	@Test
+	void settlementsAreOnGentleGround() {
+		double cell = plan.cellSizeBlocks();
+		double limit = plan.config().maxSettlementSlope() * 1.5;
+		for (Plan.Settlement s : plan.settlements()) {
+			double dx = plan.heightAt(s.x() + cell, s.z()) - plan.heightAt(s.x() - cell, s.z());
+			double dz = plan.heightAt(s.x(), s.z() + cell) - plan.heightAt(s.x(), s.z() - cell);
+			double slope = Math.hypot(dx, dz) / (2 * cell);
+			assertTrue(slope <= limit, "Siedlung " + s.id() + " am Hang: " + slope);
+		}
+	}
+
+	// ---- Strassen und Querungen ----
+
+	@Test
+	void roadsNeverEnterOceanOrLakes() {
+		assertFalse(plan.roads().isEmpty(), "Der Testplan hat keine Strassen");
+		double cell = plan.cellSizeBlocks();
+		int n = plan.gridSize();
+		for (Plan.Road r : plan.roads()) {
+			for (int i = 0; i < r.x().length; i++) {
+				int cx = Math.min(n - 1, (int) (r.x()[i] / cell));
+				int cz = Math.min(n - 1, (int) (r.z()[i] / cell));
+				assertEquals(0, plan.flagsCell(cx, cz) & (Plan.FLAG_OCEAN | Plan.FLAG_LAKE), "Strasse " + r.id() + " im Wasser bei Punkt " + i);
+			}
+		}
+	}
+
+	@Test
+	void roadsConnectSettlementsOfTheSameLandmass() {
+		int n = plan.gridSize();
+		double cell = plan.cellSizeBlocks();
+		// Landmassen (ohne Meer und Seen)
+		int[] land = new int[n * n];
+		java.util.Arrays.fill(land, -1);
+		int id = 0;
+		int[] queue = new int[n * n];
+		for (int s = 0; s < n * n; s++) {
+			if (land[s] != -1 || (plan.flagsCell(s % n, s / n) & (Plan.FLAG_OCEAN | Plan.FLAG_LAKE)) != 0) {
+				continue;
+			}
+			int head = 0;
+			int tail = 0;
+			queue[tail++] = s;
+			land[s] = id;
+			while (head < tail) {
+				int cur = queue[head++];
+				for (int dz = -1; dz <= 1; dz++) {
+					for (int dx = -1; dx <= 1; dx++) {
+						int nx = cur % n + dx;
+						int nz = cur / n + dz;
+						if (nx < 0 || nz < 0 || nx >= n || nz >= n) {
+							continue;
+						}
+						int ni = nz * n + nx;
+						if (land[ni] == -1 && (plan.flagsCell(nx, nz) & (Plan.FLAG_OCEAN | Plan.FLAG_LAKE)) == 0) {
+							land[ni] = id;
+							queue[tail++] = ni;
+						}
+					}
+				}
+			}
+			id++;
+		}
+		// Strassen-Zusammenhang
+		List<Plan.Settlement> s = plan.settlements();
+		int[] uf = new int[s.size()];
+		for (int i = 0; i < uf.length; i++) {
+			uf[i] = i;
+		}
+		for (Plan.Road r : plan.roads()) {
+			uf[find(uf, r.from())] = find(uf, r.to());
+		}
+		Map<Integer, Map<Integer, Integer>> perLandmass = new HashMap<>();
+		for (int i = 0; i < s.size(); i++) {
+			int lm = land[(int) (s.get(i).z() / cell) * n + (int) (s.get(i).x() / cell)];
+			perLandmass.computeIfAbsent(lm, k -> new HashMap<>()).merge(find(uf, i), 1, Integer::sum);
+		}
+		for (Map.Entry<Integer, Map<Integer, Integer>> e : perLandmass.entrySet()) {
+			int total = e.getValue().values().stream().mapToInt(Integer::intValue).sum();
+			int biggest = e.getValue().values().stream().mapToInt(Integer::intValue).max().orElse(0);
+			if (total >= 2) {
+				assertTrue(biggest >= Math.ceil(total * 0.9), "Landmasse " + e.getKey() + ": nur " + biggest + " von " + total + " Siedlungen sind durch Strassen verbunden");
+			}
+		}
+	}
+
+	private static int find(int[] uf, int a) {
+		while (uf[a] != a) {
+			uf[a] = uf[uf[a]];
+			a = uf[a];
+		}
+		return a;
+	}
+
+	@Test
+	void crossingsSitOnRiversAndMatchTheirSpan() {
+		PlanConfig c = plan.config();
+		double cell = plan.cellSizeBlocks();
+		int n = plan.gridSize();
+		assertFalse(plan.crossings().isEmpty(), "Der Testplan hat keine Querungen");
+		for (Plan.Crossing x : plan.crossings()) {
+			assertTrue(x.x() >= 0 && x.x() < c.worldSizeBlocks() && x.z() >= 0 && x.z() < c.worldSizeBlocks());
+			int cx = Math.min(n - 1, (int) (x.x() / cell));
+			int cz = Math.min(n - 1, (int) (x.z() / cell));
+			boolean nearRiver = false;
+			for (int dz = -1; dz <= 1; dz++) {
+				for (int dx = -1; dx <= 1; dx++) {
+					int nx = Math.min(n - 1, Math.max(0, cx + dx));
+					int nz = Math.min(n - 1, Math.max(0, cz + dz));
+					nearRiver |= (plan.flagsCell(nx, nz) & Plan.FLAG_RIVER) != 0;
+				}
+			}
+			assertTrue(nearRiver, "Querung " + x.id() + " nicht an einem Fluss");
+			assertEquals(1.0, Math.hypot(x.dirX(), x.dirZ()), 1e-9);
+			assertTrue(x.span() >= c.minRiverWidth() - 1e-3);
+			Plan.CrossingType expected = x.span() <= c.fordMaxSpan() ? Plan.CrossingType.FORD
+					: (x.span() <= c.simpleBridgeMaxSpan() ? Plan.CrossingType.SIMPLE_BRIDGE : Plan.CrossingType.ARCH_BRIDGE);
+			assertEquals(expected, x.type());
+			assertTrue(x.deckHeight() >= plan.heightAt(x.x(), x.z()), "Deck unter dem Gelaende");
+			assertTrue(x.roadId() >= 0 && x.roadId() < plan.roads().size() + 1);
+		}
+	}
+
+	// ---- Massstab und Groesse ----
+
+	@Test
+	void terrainScaleChangesTheLandscapeAndKeepsMinimumWidths() {
+		Plan big = Planner.plan(config(SEED).withTerrainScale(2.0));
+		Plan small = Planner.plan(config(SEED).withTerrainScale(0.5));
+		assertNotEquals(plan.checksum(), big.checksum());
+		assertNotEquals(plan.checksum(), small.checksum());
+		for (Plan p : List.of(big, small)) {
+			for (Plan.River r : p.rivers()) {
+				for (float w : r.width()) {
+					assertTrue(w >= p.config().minRiverWidth() - 1e-3);
+				}
+			}
+		}
+	}
+
+	@Test
+	void settlementSpacingDoesNotDependOnTheTerrainScale() {
+		for (double s : new double[] {0.5, 2.0}) {
+			Plan p = Planner.plan(config(SEED).withTerrainScale(s));
+			for (int i = 0; i < p.settlements().size(); i++) {
+				for (int j = i + 1; j < p.settlements().size(); j++) {
+					double d = Math.hypot(p.settlements().get(i).x() - p.settlements().get(j).x(), p.settlements().get(i).z() - p.settlements().get(j).z());
+					assertTrue(d >= p.config().settlementSpacingBlocks() - p.cellSizeBlocks());
+				}
+			}
+		}
+	}
+
+	@Test
+	void otherWorldSizesAndGridsWork() {
+		for (int world : new int[] {2048, 16384}) {
+			Plan p = Planner.plan(PlanConfig.defaults(7, world).withGridSize(128));
+			assertEquals(128, p.gridSize());
+			assertEquals((double) world / 128, p.cellSizeBlocks(), 1e-9);
+			assertFalse(p.checksum().isEmpty());
+		}
+	}
+}

@@ -2,7 +2,7 @@
 
 Fabric-Mod für Minecraft Java 26.x. Ersetzt den Weltgenerator durch einen, der zuerst Flüsse, Siedlungen und Straßen plant und das Gelände danach um diese Features formt.
 
-**Status:** Phase 0 (Setup und Spikes). Noch nichts spielbar.
+**Status:** Phase 0 (Setup und Spikes) und Phase 1 (Planer Stufe A) sind fertig. Noch nichts spielbar. Der Mod-Teil nutzt noch Testdaten statt des Planers.
 
 ## Aufbau
 
@@ -10,7 +10,15 @@ Fabric-Mod für Minecraft Java 26.x. Ersetzt den Weltgenerator durch einen, der 
 | --- | --- |
 | `planner-core` | Der Weltplan. Reines Java, keine Minecraft-Abhängigkeit. Läuft per Kommandozeile, ist unit-testbar. |
 | `mod` | Die Fabric-Mod. Bindet `planner-core` ein und verbindet den Plan mit der Weltgenerierung. |
-| `docs` | Spec, Spike-Ergebnisse und Entscheidungen. |
+| `docs` | Spec, Spike-Ergebnisse, Phase-1-Planer und Entscheidungen. |
+
+## Karte erzeugen
+
+```sh
+./gradlew :planner-core:run --args="--seed 2026 --world 8192 --out plan.png --verify"
+```
+
+Details und Startwerte: [docs/phase-1-planer.md](docs/phase-1-planer.md).
 
 ## Bauen
 

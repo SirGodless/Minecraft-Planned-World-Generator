@@ -1,0 +1,100 @@
+package io.github.sirgodless.plannedworld.planner;
+
+import io.github.sirgodless.plannedworld.planner.render.PlanRenderer;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import javax.imageio.ImageIO;
+
+/**
+ * Kommandozeile: erzeugt den Plan und schreibt eine Karte als PNG.
+ *
+ * <pre>
+ * --seed N        Seed (Standard 1)
+ * --world N       Weltgroesse in Bloecken (Standard 8192)
+ * --size N        Zellen pro Seite (Standard 2048)
+ * --scale X       Terrain-Massstab (Standard 1.0)
+ * --spacing N     Siedlungsabstand in Bloecken (Standard 400)
+ * --pixels N      Bildgroesse (Standard = Zellen)
+ * --out FILE      Ausgabedatei (Standard plan.png)
+ * --verify        Plan zweimal berechnen und Pruefsumme und PNG vergleichen
+ * </pre>
+ */
+public final class PlanCli {
+
+	private PlanCli() {
+	}
+
+	public static void main(String[] args) throws Exception {
+		long seed = 1;
+		int world = 8192;
+		int size = 2048;
+		double scale = 1.0;
+		double spacing = -1;
+		double riverSource = -1;
+		double lakeDepth = -1;
+		double lakeArea = -1;
+		int pixels = 0;
+		String out = "plan.png";
+		boolean verify = false;
+		for (int i = 0; i < args.length; i++) {
+			switch (args[i]) {
+				case "--seed" -> seed = Long.parseLong(args[++i]);
+				case "--world" -> world = Integer.parseInt(args[++i]);
+				case "--size" -> size = Integer.parseInt(args[++i]);
+				case "--scale" -> scale = Double.parseDouble(args[++i]);
+				case "--spacing" -> spacing = Double.parseDouble(args[++i]);
+				case "--river-source" -> riverSource = Double.parseDouble(args[++i]);
+				case "--lake-depth" -> lakeDepth = Double.parseDouble(args[++i]);
+				case "--lake-area" -> lakeArea = Double.parseDouble(args[++i]);
+				case "--pixels" -> pixels = Integer.parseInt(args[++i]);
+				case "--out" -> out = args[++i];
+				case "--verify" -> verify = true;
+				default -> throw new IllegalArgumentException("Unbekanntes Argument: " + args[i]);
+			}
+		}
+		PlanConfig cfg = PlanConfig.defaults(seed, world).withGridSize(size).withTerrainScale(scale);
+		if (spacing > 0) {
+			cfg = cfg.withSettlementSpacing(spacing);
+		}
+		if (riverSource > 0) {
+			cfg = cfg.withRiverSourceArea(riverSource);
+		}
+		if (lakeDepth > 0 || lakeArea > 0) {
+			cfg = cfg.withLakes(lakeDepth > 0 ? lakeDepth : cfg.lakeMinDepth(), lakeArea > 0 ? lakeArea : cfg.lakeMinAreaBlocks2());
+		}
+		System.out.printf("Seed %d, Welt %d Bloecke, %d x %d Zellen (%.2f Bloecke je Zelle), Massstab %.2f%n", seed, world, size, size, cfg.cellSizeBlocks(), scale);
+		long t0 = System.nanoTime();
+		Plan plan = Planner.plan(cfg, BiomeTable.defaults(), System.out::println);
+		long ms = (System.nanoTime() - t0) / 1_000_000;
+		System.out.printf("Plan fertig in %d ms. Pruefsumme %s%n", ms, plan.checksum());
+		System.out.println(plan.stats());
+		byte[] png = toPng(PlanRenderer.render(plan, pixels));
+		Files.write(Path.of(out), png);
+		System.out.printf("PNG: %s (%,d Bytes, SHA-256 %s)%n", out, png.length, sha(png));
+		if (verify) {
+			Plan again = Planner.plan(cfg);
+			byte[] png2 = toPng(PlanRenderer.render(again, pixels));
+			boolean sameSum = plan.checksum().equals(again.checksum());
+			boolean samePng = java.util.Arrays.equals(png, png2);
+			System.out.printf("Zweiter Lauf: Pruefsumme gleich: %s, PNG gleich: %s%n", sameSum, samePng);
+			if (!sameSum || !samePng) {
+				System.exit(1);
+			}
+		}
+	}
+
+	static byte[] toPng(BufferedImage img) throws IOException {
+		ByteArrayOutputStream bos = new ByteArrayOutputStream();
+		ImageIO.write(img, "png", bos);
+		return bos.toByteArray();
+	}
+
+	private static String sha(byte[] data) throws Exception {
+		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
+	}
+}

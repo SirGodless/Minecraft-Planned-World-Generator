@@ -15,6 +15,13 @@ Die Weltgenerierung wird so weit wie möglich von Vanilla getrennt, und was Vani
 - **Verlust:** Kombinierbarkeit mit anderen Gelände-Mods war ohnehin ausgeschlossen (Spec).
 - **Stand der alten Spikes:** Branch `spikes-phase0`.
 
+## Phase 1: Startwerte und Entscheidungen
+
+- **Startwerte** für die offene Entscheidung der Spec (Breite von Flüssen und Straßen, Brückentypen, Dorfabstand, Gebirgshöhe) stehen in `docs/phase-1-planer.md` und in `PlanConfig.defaults`.
+- **Rauschen:** Gradienten-Rauschen statt Value-Noise. Value-Noise erzeugte rechtwinklige Gebirgs- und Seeformen (Gitter-Artefakte).
+- **Brücken:** Zusatzkosten der Pfadsuche je Block Flussbreite, Querungsknoten mit Typ nach Spannweite (Spec, Abschnitt Brücken).
+- **Determinismus:** nur eigene Hash- und Rauschfunktionen und `StrictMath`. Referenzprüfsumme im Test, Änderung nur mit Erhöhung von `PlannerInfo.PLAN_FORMAT_VERSION`.
+
 ## Versionen (überholen die Spec)
 
 | Was | Spec | Umsetzung | Quelle |

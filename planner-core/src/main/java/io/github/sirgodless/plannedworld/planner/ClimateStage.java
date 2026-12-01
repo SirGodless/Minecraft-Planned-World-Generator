@@ -1,0 +1,106 @@
+package io.github.sirgodless.plannedworld.planner;
+
+import java.util.stream.IntStream;
+
+/** Stufe A, Schritte 2 (Niederschlag, Temperatur) und 3 (Feuchte, Biome). */
+final class ClimateStage {
+
+	private ClimateStage() {
+	}
+
+	/** Breitengrad 0 (Aequator) bis 1 (Pol), als periodische Dreieckswelle ueber die Nord-Sued-Achse. */
+	private static double latitude(double wz, double zoneLen, double offset) {
+		double t = ((wz + offset) / zoneLen) % 2.0;
+		return t < 1.0 ? t : 2.0 - t;
+	}
+
+	/** Temperatur 0 (eiskalt) bis 1 (heiss): Breitengrad, Hoehe und etwas Rauschen. */
+	static float[] temperature(PlanConfig c, float[] h) {
+		final int n = c.gridSize();
+		final double cell = c.cellSizeBlocks();
+		final double zoneLen = c.climateZoneBlocks() * c.terrainScale();
+		final double offset = Noise.unit(c.seed(), 32) * 2.0 * zoneLen;
+		final long sT = Noise.derive(c.seed(), 33);
+		final double sea = c.seaLevel();
+		final float[] t = new float[n * n];
+		IntStream.range(0, n).parallel().forEach(z -> {
+			double wz = (z + 0.5) * cell;
+			double lat = latitude(wz, zoneLen, offset);
+			double base = 1.0 - 0.95 * StrictMath.pow(lat, 1.15);
+			for (int x = 0; x < n; x++) {
+				double wx = (x + 0.5) * cell;
+				double v = base + 0.07 * Noise.fbm(sT, wx / (zoneLen * 0.8), wz / (zoneLen * 0.8), 3, 0.5);
+				double elevation = h[z * n + x] - sea;
+				if (elevation > 0) {
+					v -= 0.0045 * elevation;
+				}
+				t[z * n + x] = (float) Noise.clamp(v, 0.0, 1.0);
+			}
+		});
+		return t;
+	}
+
+	/**
+	 * Niederschlag 0 bis etwa 1: Wind von Westen nimmt ueber dem Meer Feuchte auf, verliert sie ueber Land und regnet sich an Bergen ab (Regenschatten).
+	 * Dazu kommt ein Breitengradanteil (feucht am Aequator, trocken in den Subtropen).
+	 */
+	static float[] precipitation(PlanConfig c, float[] h) {
+		final int n = c.gridSize();
+		final double cell = c.cellSizeBlocks();
+		final double zoneLen = c.climateZoneBlocks() * c.terrainScale();
+		final double offset = Noise.unit(c.seed(), 32) * 2.0 * zoneLen;
+		final long sP = Noise.derive(c.seed(), 34);
+		final double sea = c.seaLevel();
+		final double pickup = 1.0 - StrictMath.exp(-cell / 600.0);
+		final double decay = StrictMath.exp(-cell / 2500.0);
+		final float[] p = new float[n * n];
+		IntStream.range(0, n).parallel().forEach(z -> {
+			double wz = (z + 0.5) * cell;
+			double lat = latitude(wz, zoneLen, offset);
+			double zonal = 0.5 + 0.5 * StrictMath.cos(lat * Math.PI * 1.5);
+			double m = 0.55;
+			double prevH = h[z * n];
+			for (int x = 0; x < n; x++) {
+				int i = z * n + x;
+				double hh = h[i];
+				double rain;
+				if (hh < sea) {
+					m += (1.0 - m) * pickup;
+					rain = 0.35;
+				} else {
+					double lift = Noise.clamp(Math.max(0.0, hh - prevH) / cell * 1.4, 0.0, 0.45);
+					double extra = m * lift;
+					rain = 0.15 + 0.5 * m + 2.0 * extra;
+					m = Math.max(0.03, m * decay - extra);
+				}
+				prevH = hh;
+				double wx = (x + 0.5) * cell;
+				double v = 0.55 * Math.min(rain, 1.2) + 0.45 * zonal + 0.12 * Noise.fbm(sP, wx / (zoneLen * 0.6), wz / (zoneLen * 0.6), 3, 0.5);
+				p[i] = (float) Noise.clamp(v, 0.0, 1.2);
+			}
+		});
+		return p;
+	}
+
+	/** Feuchte 0 bis 1: Niederschlag plus Naehe zu Wasser (Fluesse, Seen, Meer). Wueste entsteht so nie am Fluss. */
+	static float[] moisture(PlanConfig c, float[] precip, float[] distToWaterCells) {
+		final int n = c.gridSize();
+		final double cell = c.cellSizeBlocks();
+		float[] m = new float[n * n];
+		IntStream.range(0, n * n).parallel().forEach(i -> {
+			double nearWater = StrictMath.exp(-distToWaterCells[i] * cell / 150.0);
+			m[i] = (float) Noise.clamp(0.8 * precip[i] + 0.32 * nearWater, 0.0, 1.0);
+		});
+		return m;
+	}
+
+	/** Biom-Index pro Zelle nach der Regeltabelle. */
+	static byte[] classify(PlanConfig c, BiomeTable table, float[] h, float[] temperature, float[] moisture) {
+		final int n = c.gridSize();
+		final double sea = c.seaLevel();
+		byte[] b = new byte[n * n];
+		IntStream.range(0, n * n).parallel().forEach(i ->
+				b[i] = (byte) table.classify(temperature[i], moisture[i], h[i] - sea));
+		return b;
+	}
+}

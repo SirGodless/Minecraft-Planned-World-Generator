@@ -1,0 +1,106 @@
+# Phase 1: Planer Stufe A
+
+**Status:** Abnahme erfüllt. Ein Seed erzeugt eine Karte als PNG, zwei Läufe sind identisch (Plan-Prüfsumme und PNG-Bytes), 35 Unit-Tests sind grün.
+Der Planer liegt in `planner-core` und ist reines Java ohne Minecraft-Abhängigkeit.
+
+## Bedienen
+
+```sh
+export JAVA_HOME=/pfad/zu/jdk25
+./gradlew :planner-core:run --args="--seed 2026 --world 8192 --out plan.png --verify"
+```
+
+| Argument | Bedeutung | Standard |
+| --- | --- | --- |
+| `--seed N` | Seed | 1 |
+| `--world N` | Weltgröße in Blöcken | 8192 |
+| `--size N` | Zellen pro Seite (Stufe A) | 2048 |
+| `--scale X` | Terrain-Maßstab | 1.0 |
+| `--spacing N` | Siedlungsabstand in Blöcken | 400 |
+| `--river-source N` | Einzugsgebiet, ab dem ein Fluss beginnt (Blöcke²) | 50000 |
+| `--lake-depth N`, `--lake-area N` | Mindesttiefe und Mindestfläche eines Sees | 3.5, 8000 |
+| `--pixels N` | Bildgröße (0 = eine Zelle je Pixel) | 0 |
+| `--verify` | Plan ein zweites Mal rechnen und Prüfsumme und PNG vergleichen | aus |
+
+Die Ausgabe nennt je Schritt die Zeit, die Plan-Prüfsumme und Kennzahlen (Meer, Seen, Flüsse, Siedlungen, Straßen, Querungen).
+
+## Aufbau
+
+`Planner.plan(PlanConfig)` führt fünf Schritte aus. Das Ergebnis ist ein unveränderlicher `Plan` aus Rastern und Vektoren.
+
+| Schritt | Klasse | Inhalt |
+| --- | --- | --- |
+| 1 | `TerrainStage` | Höhen und Landmaske: Kontinente (verzerrtes fraktales Rauschen), Meer am Weltrand, Hügel, Gebirgszüge (gratiges Rauschen, nur im Landesinneren) |
+| 2a | `ClimateStage` | Temperatur (Breitengrad als periodische Dreieckswelle, Höhenabnahme) und Niederschlag (Wind von Westen, Regenschatten hinter Bergen, Breitengradanteil) |
+| 2b | `HydrologyStage` | Senken füllen (Priority-Flood nach Barnes), Abfluss und Einzugsgebiet (gewichtet mit Niederschlag), Seen, Flüsse als Linien mit Breite und Wasserhöhe |
+| 3 | `ClimateStage`, `BiomeTable` | Feuchte = Niederschlag plus Wassernähe, danach Biom nach einer Regeltabelle (Vanilla-IDs als Zeichenketten) |
+| 4 | `SettlementStage` | Siedlungsplätze nach Eignung (eben, nah am Wasser, fruchtbar, mäßig hoch), gierige Auswahl mit Mindestabstand |
+| 5 | `RoadStage` | Straßen per A* auf einer Kostenfläche, Querungsknoten (Furt, einfache Brücke, Bogenbrücke) |
+
+**Der Zirkel zwischen Wasser und Biomen** (Spec: "kein Fluss durch eine trockene Wüste") ist so gelöst: Flüsse entstehen aus dem Niederschlag. Danach erhöht die Nähe zu Wasser die Feuchte.
+Ein Test prüft, dass an keinem Fluss eine Wüste liegt.
+
+**Brücken.** Die Pfadsuche gibt jeder Flusszelle Zusatzkosten von `bridgeCostFactor × Flussbreite` (8 Blöcke je Block Breite). Straßen suchen dadurch schmale Stellen und bündeln sich an wenigen Querungen.
+Bereits gebaute Straßen kosten nur 35 %. Aus jeder zusammenhängenden Flussstrecke auf einem Pfad entsteht ein Querungsknoten mit Position, Richtung, Spannweite, Deckhöhe und Typ.
+Das Bauen der Brücken gehört in Phase 4.
+
+**Determinismus.** Rauschen und Hash sind eigene Funktionen (SplitMix64, Gradientenrauschen). Es gibt kein `java.util.Random` und kein `Math.sin/pow/exp`, nur IEEE-Grundrechenarten und `StrictMath`.
+Der Priority-Flood-Heap ordnet bei Gleichstand nach Zellindex. Parallel laufen nur Schritte, die pro Zelle unabhängig sind.
+Geprüft: Dieselbe Prüfsumme im Interpreter (`-Xint`), mit nur dem C1-Compiler, mit einem Thread und mit anderem Garbage Collector. Nur auf x86-64 getestet, andere Architekturen nicht.
+
+## Startwerte (Maßstab 1,0)
+
+Das ist die offene Entscheidung der Spec ("Zahlen bei Maßstab 1,0"). Alle Werte stehen in `PlanConfig.defaults` und sind Vorschläge zum Korrigieren am Viewer.
+
+| Größe | Startwert |
+| --- | --- |
+| Meeresspiegel, höchste Höhe | Y 63, Y 320 |
+| Kontinentgröße, Gebirgszüge, Hügel | 3.200, 900, 260 Blöcke |
+| Gebirgshöhe über dem Land | 150 Blöcke |
+| Klimazone (Äquator bis Pol) | 6.000 Blöcke |
+| Meer am Weltrand | 12 % der Weltgröße, höchstens 1.200 Blöcke |
+| Fluss: Quelle ab Einzugsgebiet | 50.000 Blöcke² (gewichtet) |
+| Fluss: Breite | 6 bis 48 Blöcke (Mindestbreite gilt auch bei kleinem Maßstab) |
+| See: Mindesttiefe, Mindestfläche | 3,5 Blöcke, 8.000 Blöcke² |
+| Siedlungsabstand | 400 Blöcke (unabhängig vom Maßstab) |
+| größte Hangneigung am Siedlungsplatz | 0,22 (Anstieg je Block) |
+| Straßenbreite, größte Steigung | 5 Blöcke, 0,55 |
+| Furt, einfache Brücke | bis 10 Blöcke Spannweite, bis 48 Blöcke, darüber Bogenbrücke |
+
+Der Terrain-Maßstab skaliert Kontinente, Gebirge, Hügel, Klimazonen, Flussbreite und Quellfläche. Straßen, Brücken und Siedlungsabstand skaliert er nicht (Spec).
+
+## Ergebnis
+
+Gemessen im Container (4 Kerne), 2048 × 2048 Zellen, Welt 8192 Blöcke:
+
+| | Wert |
+| --- | --- |
+| Zeit gesamt | rund 3,5 s (Höhen 0,6 s, Klima 0,3 s, Hydrologie 0,8 s, Biome 0,4 s, Siedlungen 0,3 s, Straßen 1,0 s) |
+| Speicher | höchstens rund 320 MB Heap (bei 288 MB bricht es ab). Der fertige Plan hält etwa 60 MB |
+| Beispiel Seed 2026 | Meer 43,9 %, 34 Seen, 78 Flüsse (43 km), 117 Siedlungen, 152 Straßen (92,5 km), 47 Querungen (42 Furten, 5 Brücken) |
+
+Damit trägt Stufe A "schnell, mit Neu-Würfeln im Erstellen-Bildschirm" (Spec): Ein Neu-Würfeln dauert ein paar Sekunden.
+
+## Tests (`planner-core/src/test`)
+
+35 Tests, laufen in wenigen Sekunden auf 256 × 256 Zellen:
+
+- **Determinismus:** gleiche Prüfsumme und gleiche PNG-Bytes bei gleichem Seed, andere bei anderem Seed, fester Referenzwert für Seed 12345 (`ReferenceValues`), parallele Abfragen liefern dieselben Antworten.
+- **Gelände:** Weltrand ist Meer, Land liegt über und Meer unter dem Meeresspiegel.
+- **Hydrologie:** Flüsse fließen abwärts und enden in Meer, See oder anderem Fluss, Breiten halten Mindest- und Höchstbreite, Seeboden liegt unter dem Wasser.
+- **Biome:** gültige Indizes, Meer hat Meerbiome, keine Wüste an Flüssen.
+- **Siedlungen:** nicht im Wasser, Mindestabstand (auch bei anderem Maßstab), mäßige Hangneigung.
+- **Straßen:** nie im Wasser, verbinden die Siedlungen einer Landmasse (mindestens 90 %).
+- **Querungen:** liegen an einem Fluss, Typ passt zur Spannweite, Deck nicht unter dem Gelände.
+- **Maßstab, Größe:** anderer Maßstab ergibt eine andere Landschaft, Mindestbreiten bleiben, andere Weltgrößen funktionieren.
+
+## Grenzen und offene Punkte
+
+1. **Landschaft noch einfach.** Das Gelände nutzt nur Rauschen ohne Erosion, Täler und Hänge sind nicht an die Flüsse angepasst. Das macht Stufe B (Phase 2 und 3).
+2. **Flüsse sind D8-Linien**, nur leicht geglättet. Mäander und Nebenflüsse und Bäche kommen in Stufe B.
+3. **Nur Hauptstraßen und einfache Nebenstraßen.** Lokale Wege gehören zu Stufe B. Straßen, die dieselbe Strecke teilen, werden noch nicht zusammengeführt.
+4. **Biome ohne Übergänge.** Es gibt Strand, aber keine Ufer- oder Randbiome. Die Wassernähe erzeugt in warmen Zonen dunkelgrüne Ringe um Gewässer (Dschungel in der Savanne). Tuning-Punkt am Viewer.
+5. **Kleines Relief.** Mit den Startwerten liegen Gebirge nur in einigen Regionen. Gebirgshöhe und Anteil sind Stellschrauben.
+6. **Nicht getestet:** Weltgrößen über 16.384 Blöcke, Maßstäbe unter 0,25 und über 4,0, andere CPU-Architekturen, Werte im Zusammenspiel mit dem Mod (Phase 3).
+7. **Nur eine Welt-Kachel.** Stufe A liegt in einem Stück im Speicher (2048² Zellen). Kacheln brauchen erst Stufe B.
+8. **Straßenglättung** hält Wasserzellen frei, kann aber auf Hängen Ecken abschneiden, die steiler sind als die Höchststeigung. Die Steigung ist nur auf den Rasterzellen erzwungen.
