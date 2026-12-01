@@ -11,7 +11,7 @@ Die Weltgenerierung wird so weit wie möglich von Vanilla getrennt, und was Vani
   erledigt das ohne Mixin und liest die Planhöhe direkt, ohne Dichtefunktion. Gleiche Messergebnisse, bei 4.064 Blöcken Höhe etwa 3-mal schneller (Spike 7).
 - **Was bleibt Vanilla:** Biome (nur Vanilla-Biome, Version 1), Features (Bäume, Erze), Strukturen (Dörfer per ID), Licht, Chunk-Speicherung, Mob-Spawns.
 - **Mod bleibt auf 26.3.** Ein Wechsel auf neuere Versionen wäre später eine Umschreibung.
-- **Mixins:** nur noch einer (`JigsawPlacementMixin`, Dorf-Drehung). Er lässt sich später durch einen eigenen Strukturtyp ersetzen.
+- **Mixins:** keine mehr. Der Dorf-Mixin (Drehung) ist weg, Dörfer drehen sich wie in Vanilla zufällig. Eine Ausrichtung nach der Straße kommt mit einem eigenen Strukturtyp.
 - **Verlust:** Kombinierbarkeit mit anderen Gelände-Mods war ohnehin ausgeschlossen (Spec).
 - **Stand der alten Spikes:** Branch `spikes-phase0`.
 

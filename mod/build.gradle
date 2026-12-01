@@ -7,23 +7,6 @@ base {
 }
 
 loom {
-	runs {
-		server {
-			// Spike-Selbsttest: ./gradlew :mod:runServer -Pspike
-			if (project.hasProperty('spike')) {
-				property 'plannedworld.spike.selftest', 'true'
-			}
-			// Spike 7: nur Zeitmessung: ./gradlew :mod:runServer -Pspike -PspikeTiming
-			if (project.hasProperty('spikeTiming')) {
-				property 'plannedworld.spike.timingonly', 'true'
-			}
-			// Spike 8: ./gradlew :mod:runServer -Pspike8=plain  (oder =control)
-			if (project.hasProperty('spike8')) {
-				property 'plannedworld.spike.probe8', project.property('spike8')
-			}
-		}
-	}
-
 	// Getrennte Quellsets: src/main (Server, auch im Singleplayer) und src/client.
 	// Plan und Generator duerfen keinen Client-Code enthalten (Spec: Multiplayer-Kompatibilitaet).
 	splitEnvironmentSourceSets()

@@ -1,41 +1,48 @@
 package io.github.sirgodless.plannedworld.worldgen;
 
 import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.github.sirgodless.plannedworld.spike.SpikeBiomePlan;
-import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 
 /**
- * SPIKE 2: Biom-Quelle, die das Biom pro Position aus dem Plan bestimmt und das Klimarauschen ignoriert.
- * Die Biome selbst sind Vanilla-Biome, sie werden per ID im JSON angegeben.
+ * Biom-Quelle, die das Biom pro Position aus dem Plan nimmt und das Klimarauschen ignoriert.
+ * Die Biome sind Vanilla-Biome. Die Liste im JSON muss alle IDs enthalten, die der Planer vergeben kann, dazu die Flussbiome.
+ *
+ * <p>Der Plan wird erst vom Generator angehaengt ({@link #attach}), weil die Biom-Quelle aus JSON entsteht und den Seed nicht kennt.
  */
 public final class PlanBiomeSource extends BiomeSource implements BiomeResolver {
 
 	public static final MapCodec<PlanBiomeSource> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-			Biome.CODEC.fieldOf("ocean").forGetter(s -> s.ocean),
-			Biome.CODEC.fieldOf("river").forGetter(s -> s.river),
-			Biome.CODEC.fieldOf("swamp").forGetter(s -> s.swamp),
-			Biome.CODEC.fieldOf("desert").forGetter(s -> s.desert),
-			Biome.CODEC.fieldOf("plains").forGetter(s -> s.plains)
+			Biome.CODEC.listOf().fieldOf("biomes").forGetter(s -> s.biomes)
 	).apply(instance, PlanBiomeSource::new));
 
-	private final Holder<Biome> ocean;
-	private final Holder<Biome> river;
-	private final Holder<Biome> swamp;
-	private final Holder<Biome> desert;
-	private final Holder<Biome> plains;
+	private static final String RIVER = "minecraft:river";
+	private static final String FROZEN_RIVER = "minecraft:frozen_river";
 
-	public PlanBiomeSource(Holder<Biome> ocean, Holder<Biome> river, Holder<Biome> swamp, Holder<Biome> desert, Holder<Biome> plains) {
-		this.ocean = ocean;
-		this.river = river;
-		this.swamp = swamp;
-		this.desert = desert;
-		this.plains = plains;
+	private final List<Holder<Biome>> biomes;
+	private final Map<String, Holder<Biome>> byId = new HashMap<>();
+	private final Holder<Biome> fallback;
+	private volatile PlanHolder.Entry plan;
+
+	public PlanBiomeSource(List<Holder<Biome>> biomes) {
+		this.biomes = List.copyOf(biomes);
+		for (Holder<Biome> b : this.biomes) {
+			b.unwrapKey().ifPresent(k -> byId.put(k.identifier().toString(), b));
+		}
+		this.fallback = byId.getOrDefault("minecraft:plains", this.biomes.get(0));
+	}
+
+	/** Hier zeigt die Biom-Quelle auf den Plan der Welt. */
+	public void attach(PlanHolder.Entry entry) {
+		this.plan = entry;
 	}
 
 	@Override
@@ -45,7 +52,7 @@ public final class PlanBiomeSource extends BiomeSource implements BiomeResolver 
 
 	@Override
 	protected Stream<Holder<Biome>> collectPossibleBiomes() {
-		return Stream.of(ocean, river, swamp, desert, plains);
+		return biomes.stream();
 	}
 
 	@Override
@@ -56,12 +63,18 @@ public final class PlanBiomeSource extends BiomeSource implements BiomeResolver 
 
 	@Override
 	public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ) {
-		return switch (SpikeBiomePlan.categoryForQuart(quartX, quartZ)) {
-			case OCEAN -> ocean;
-			case RIVER -> river;
-			case SWAMP -> swamp;
-			case DESERT -> desert;
-			case PLAINS -> plains;
-		};
+		PlanHolder.Entry p = this.plan;
+		if (p == null) {
+			return fallback;
+		}
+		double px = quartX * 4 + 2 + p.offset();
+		double pz = quartZ * 4 + 2 + p.offset();
+		String id = p.plan().biomeAt(px, pz);
+		int[] column = new int[3];
+		p.sampler().sample(px, pz, column);
+		if (column[2] == 1 && column[1] != io.github.sirgodless.plannedworld.planner.ColumnSampler.NO_WATER) {
+			id = id.contains("snowy") || id.contains("frozen") ? FROZEN_RIVER : RIVER;
+		}
+		return byId.getOrDefault(id, fallback);
 	}
 }

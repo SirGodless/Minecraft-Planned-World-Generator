@@ -3,8 +3,8 @@ package io.github.sirgodless.plannedworld.worldgen;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.github.sirgodless.plannedworld.planner.HeightRaster;
-import io.github.sirgodless.plannedworld.spike.SpikeWaterPlan;
+import io.github.sirgodless.plannedworld.PlannedWorldMod;
+import io.github.sirgodless.plannedworld.planner.ColumnSampler;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -57,7 +57,9 @@ public final class PlannedChunkGenerator extends ChunkGenerator {
 			BiomeSource.CODEC.fieldOf("biome_source").forGetter(g -> g.biomeSource),
 			Codec.INT.fieldOf("min_y").forGetter(g -> g.minY),
 			Codec.INT.fieldOf("height").forGetter(g -> g.height),
-			Codec.INT.fieldOf("sea_level").forGetter(g -> g.seaLevel)
+			Codec.INT.fieldOf("sea_level").forGetter(g -> g.seaLevel),
+			Codec.INT.optionalFieldOf("world_size", 16384).forGetter(g -> g.worldSize),
+			Codec.INT.optionalFieldOf("grid_size", 2048).forGetter(g -> g.gridSize)
 	).apply(instance, instance.stable(PlannedChunkGenerator::new)));
 
 	private static final ResourceKey<StructureSet> VANILLA_VILLAGES = ResourceKey.create(
@@ -70,6 +72,9 @@ public final class PlannedChunkGenerator extends ChunkGenerator {
 	private static final BlockState SAND = Blocks.SAND.defaultBlockState();
 	private static final BlockState GRAVEL = Blocks.GRAVEL.defaultBlockState();
 	private static final BlockState WATER = Blocks.WATER.defaultBlockState();
+	private static final BlockState RED_SAND = Blocks.RED_SAND.defaultBlockState();
+	private static final BlockState TERRACOTTA = Blocks.TERRACOTTA.defaultBlockState();
+	private static final BlockState SNOW_BLOCK = Blocks.SNOW_BLOCK.defaultBlockState();
 	private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
 	/** Abschnitt aus lauter Stein, einmal gebaut und pro Verwendung kopiert (Kopie ist billig). */
@@ -78,12 +83,17 @@ public final class PlannedChunkGenerator extends ChunkGenerator {
 	private final int minY;
 	private final int height;
 	private final int seaLevel;
+	private final int worldSize;
+	private final int gridSize;
+	private volatile PlanHolder.Entry plan;
 
-	public PlannedChunkGenerator(BiomeSource biomeSource, int minY, int height, int seaLevel) {
+	public PlannedChunkGenerator(BiomeSource biomeSource, int minY, int height, int seaLevel, int worldSize, int gridSize) {
 		super(biomeSource);
 		this.minY = minY;
 		this.height = height;
 		this.seaLevel = seaLevel;
+		this.worldSize = worldSize;
+		this.gridSize = gridSize;
 	}
 
 	@Override
@@ -94,27 +104,54 @@ public final class PlannedChunkGenerator extends ChunkGenerator {
 	/** Alle Vanilla-Struktursets ausser den zufaelligen Dorfern. Die Doerfer kommen aus unserem Set {@code plannedworld:villages}. */
 	@Override
 	public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> structureSets, RandomState randomState, long levelSeed) {
+		PlanHolder.Entry entry = PlanHolder.obtain(levelSeed, this.worldSize, this.gridSize);
+		this.plan = entry;
+		if (this.biomeSource instanceof PlanBiomeSource planBiomes) {
+			planBiomes.attach(entry);
+		}
 		Stream<Holder<StructureSet>> sets = structureSets.listElements()
 				.map(e -> (Holder<StructureSet>) e)
 				.filter(holder -> !holder.is(VANILLA_VILLAGES));
 		return ChunkGeneratorStructureState.createForFlat(randomState, levelSeed, this.getOrigin(randomState), this.biomeSource, sets);
 	}
 
-	// ---- Plan-Abfragen (Spike: Testdaten) ----
-
-	private HeightRaster raster() {
-		return PlanHolder.raster();
+	/** Ursprung der Welt, hier der Spawn-Bereich: Minecraft sucht den Weltspawn um diesen Chunk. */
+	@Override
+	public ChunkPos getOrigin(RandomState randomState) {
+		PlanHolder.Entry entry = this.plan;
+		return entry == null ? ChunkPos.ZERO : new ChunkPos(entry.spawnChunkX(), entry.spawnChunkZ());
 	}
 
-	/** Oberster fester Block der Spalte. */
-	private int solidTop(int x, int z) {
-		int top = (int) Math.ceil(raster().sample(x, z)) - 1;
-		return Math.min(Math.max(top, this.minY + 1), this.minY + this.height - 2);
+	// ---- Plan-Abfragen ----
+
+	/**
+	 * Fragt eine Spalte ab (Minecraft-Koordinaten). {@code out[0]}: oberster fester Block, {@code out[1]}: Wasserstand
+	 * (Wasser fuellt alle Bloecke mit y kleiner als dieser Wert), {@code out[2]}: 1 im Flussbett.
+	 */
+	private void column(int x, int z, int[] out) {
+		PlanHolder.Entry entry = this.plan;
+		if (entry == null) {
+			// Vor createState gibt es keinen Plan. Das sollte im Spiel nie vorkommen, ein flaches Meer verhindert dann einen Absturz.
+			warnNoPlan();
+			out[0] = this.seaLevel - 20;
+			out[1] = this.seaLevel;
+			out[2] = 0;
+		} else {
+			entry.sampler().sample(x + entry.offset(), z + entry.offset(), out);
+		}
+		out[0] = Math.min(Math.max(out[0], this.minY + 1), this.minY + this.height - 2);
+		if (out[1] == ColumnSampler.NO_WATER) {
+			out[1] = this.minY - 1;
+		}
 	}
 
-	/** Wasserstand der Spalte: Wasser fuellt alle Bloecke mit y kleiner als dieser Wert. */
-	private int waterLevel(int x, int z) {
-		return SpikeWaterPlan.waterLevelAt(x, z, this.seaLevel);
+	private static volatile boolean warned;
+
+	private static void warnNoPlan() {
+		if (!warned) {
+			warned = true;
+			PlannedWorldMod.LOGGER.warn("Chunk-Generator wurde ohne Plan abgefragt (createState noch nicht aufgerufen). Es wird ein flaches Meer geliefert.");
+		}
 	}
 
 	// ---- Gelaende ----
@@ -136,12 +173,16 @@ public final class PlannedChunkGenerator extends ChunkGenerator {
 		int chunkMinY = chunk.getMinY();
 		int[] top = new int[256];
 		int[] water = new int[256];
+		int[] river = new int[256];
+		int[] col = new int[3];
 		int lowestTop = Integer.MAX_VALUE;
 		for (int dz = 0; dz < 16; dz++) {
 			for (int dx = 0; dx < 16; dx++) {
 				int i = dz * 16 + dx;
-				top[i] = solidTop(baseX + dx, baseZ + dz);
-				water[i] = waterLevel(baseX + dx, baseZ + dz);
+				column(baseX + dx, baseZ + dz, col);
+				top[i] = col[0];
+				water[i] = col[1];
+				river[i] = col[2];
 				lowestTop = Math.min(lowestTop, top[i]);
 			}
 		}
@@ -175,12 +216,21 @@ public final class PlannedChunkGenerator extends ChunkGenerator {
 				Holder<Biome> biome = chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(columnTop), QuartPos.fromBlock(z));
 				BlockState topLayer;
 				BlockState filler;
-				if (biome.is(Biomes.DESERT)) {
+				if (underwater) {
+					topLayer = river[i] == 1 || biome.is(Biomes.DEEP_OCEAN) || biome.is(Biomes.RIVER) ? GRAVEL : SAND;
+					filler = topLayer == GRAVEL ? GRAVEL : SAND;
+				} else if (biome.is(Biomes.DESERT) || biome.is(Biomes.BEACH) || biome.is(Biomes.SNOWY_BEACH)) {
 					topLayer = SAND;
 					filler = SAND;
-				} else if (underwater) {
-					topLayer = biome.is(Biomes.RIVER) ? GRAVEL : SAND;
-					filler = topLayer;
+				} else if (biome.is(Biomes.BADLANDS)) {
+					topLayer = RED_SAND;
+					filler = TERRACOTTA;
+				} else if (biome.is(Biomes.FROZEN_PEAKS) || biome.is(Biomes.SNOWY_SLOPES)) {
+					topLayer = SNOW_BLOCK;
+					filler = STONE;
+				} else if (biome.is(Biomes.STONY_PEAKS)) {
+					topLayer = STONE;
+					filler = STONE;
 				} else {
 					topLayer = GRASS;
 					filler = DIRT;
@@ -230,10 +280,12 @@ public final class PlannedChunkGenerator extends ChunkGenerator {
 
 	@Override
 	public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor accessor, RandomState randomState) {
-		int top = solidTop(x, z);
+		int[] col = new int[3];
+		column(x, z, col);
+		int top = col[0];
 		int result = top + 1;
 		if (type != Heightmap.Types.OCEAN_FLOOR && type != Heightmap.Types.OCEAN_FLOOR_WG) {
-			int level = waterLevel(x, z);
+			int level = col[1];
 			if (level - 1 > top) {
 				result = level;
 			}
@@ -243,8 +295,10 @@ public final class PlannedChunkGenerator extends ChunkGenerator {
 
 	@Override
 	public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor accessor, RandomState randomState) {
-		int top = solidTop(x, z);
-		int level = waterLevel(x, z);
+		int[] col = new int[3];
+		column(x, z, col);
+		int top = col[0];
+		int level = col[1];
 		BlockState[] states = new BlockState[accessor.getHeight()];
 		for (int i = 0; i < states.length; i++) {
 			int y = accessor.getMinY() + i;

@@ -2,7 +2,7 @@
 
 Fabric-Mod für Minecraft Java 26.x. Ersetzt den Weltgenerator durch einen, der zuerst Flüsse, Siedlungen und Straßen plant und das Gelände danach um diese Features formt.
 
-**Status:** Phase 0 (Setup und Spikes) und Phase 1 (Planer Stufe A) sind fertig. Noch nichts spielbar. Der Mod-Teil nutzt noch Testdaten statt des Planers.
+**Status:** Phase 0 (Setup und Spikes) und Phase 1 (Planer Stufe A) sind fertig. Die Mod erzeugt jetzt eine Welt nach dem Plan (Gelände, Flüsse, Seen, Meer, Biome, Dörfer an den Siedlungsplätzen). Straßen, Brücken und Geländeformung um Straßen fehlen noch (Stufe B).
 
 ## Aufbau
 
