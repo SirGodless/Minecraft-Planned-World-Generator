@@ -197,6 +197,7 @@ Annahme:
 Offen:
 - Verhalten bei Fehlern einer Erweiterung beim Chunk-Erzeugen (Abschnitt 25).
 - Was mit Fluss-Segmenten innerhalb eines `exklusiv`-Anspruchs geschieht (Abschnitt 22, Vorschlag: nicht bauen).
+- Sehr große Welten: Auflösung nach Weltgröße und regionale oder hierarchische Berechnung (Abschnitt 25).
 - Dokumentformat im Detail (JSON, Binärformat oder beides) und Versionierung der Erweiterungen.
 - Ob Erweiterungen reines Java sind oder auch datengetrieben (JSON) Features und Bedingungen definieren dürfen. Mein Vorschlag: zuerst Java, danach eine JSON-Schicht auf derselben Registry.
 - Wie genau Plätze (Abschnitt 8) für verschiedene Elternteil-Typen aussehen. Das hängt vom ersten Elternteil-Typ ab (Dorf) und wird dort festgelegt.
@@ -276,14 +277,17 @@ Addieren, Maximum und Subtrahieren genügen nicht. Ein Vulkan entsteht nicht pl�
 
 ## 25. Weitere Festlegungen
 
-Vorschläge, noch nicht bestätigt, soweit nichts anderes steht:
-- **Weltgröße:** begrenzt, beim Erstellen festgelegt, Ursprung (0,0) in der Mitte. Jenseits des Randes Meer plus Minecraft-Weltrand. Höhenbereich und Weltgröße gehören zur Weltidentität.
-- **Nether und End** bleiben vorerst Vanilla. Das ist eine Ausnahme vom Ziel "alles vom Generator".
-- **Fehler in Erweiterungen:** Beim Backen bricht der Vorgang mit einer Meldung ab. Beim Chunk-Erzeugen ist das Verhalten offen (Vorschlag: Feature überspringen und laut melden).
+Entschieden:
+- **Weltgröße:** praktisch unbegrenzt, beim Erstellen festgelegt, Ursprung (0,0) in der Mitte. Auch sehr große Welten (zum Beispiel 1 Mio. × 1 Mio. Blöcke) sind erlaubt, wenn die Hardware reicht. Die Grenze setzt nur Minecraft selbst (in den 26.3-Quellen `ABSOLUTE_MAX_WORLD_SIZE` = 29.999.984, vermutlich als Radius). Ab einer bestimmten Auslastung von Speicher oder RAM gibt es eine deutliche Warnung, dass sehr viele Ressourcen gebraucht werden (Teil der Schätzung vor dem Backen, Abschnitt 12). Jenseits des Randes liegt Meer plus Minecraft-Weltrand. Höhenbereich und Weltgröße gehören zur Weltidentität.
+- **Nether und End** bleiben vorerst Vanilla. Später bekommen sie eigene Generatoren, die jeweils eigene, besondere Umgebungen erzeugen.
+- **Fehler in Erweiterungen:** Beim Backen bricht der Vorgang mit einer Meldung ab. Beim Chunk-Erzeugen ist das Verhalten offen (Vorschlag: Feature überspringen und laut melden). **Jede Fehlermeldung nennt die Erweiterung, aus der der Fehler stammt** (und Feature-Typ und -ID, soweit bekannt).
 - **Determinismus-Prüfer:** bäckt zweimal (mit anderer Threadzahl und anderem JIT-Modus wie in v1) und vergleicht die Prüfsummen. Für Erweiterungsautoren und die CI.
-- **Begründungstexte** sind Übersetzungsschlüssel mit Parametern, keine festen Texte.
-- **Leistungsziele:** Messgrößen sind Millisekunden je Chunk, Backzeit und Speicher. Zielwerte legen wir in Meilenstein 1 und 2 nach Messungen fest.
-- **Tests:** Determinismus, Referenzwelten, Box-Zerlegungstest (Abschnitt 21), Prüfsatz für Erweiterungen.
+- **Lokalisierung von Anfang an:** Alle Texte, die ein Mensch sieht (Begründungen, Meldungen, Namen von Feature-Typen, Parametern, Kategorien), sind Übersetzungsschlüssel mit Parametern. Erweiterungen bringen eigene Sprachdateien mit. Vorschlag: Deutsch und Englisch, Englisch als Rückfall.
+- **Leistung ist kein Ausschlusskriterium.** Dauert das Backen mit den gewünschten Einstellungen eine halbe Stunde oder länger, ist das in Ordnung. Zuerst muss es richtig funktionieren, optimiert wird danach. Gemessen werden trotzdem Millisekunden je Chunk, Backzeit und Speicher, damit man sieht, wo man steht.
+- **Tests:** alles ordentlich testen. **Determinismus hat dabei die höchste Priorität** (zweimal, andere Threadzahl, JIT-Modi, Referenzwelten mit Prüfsumme), dazu der Box-Zerlegungstest (Abschnitt 21) und ein Prüfsatz für Erweiterungen.
+
+Offen:
+- **Sehr große Welten und globale Algorithmen.** 1 Mio. × 1 Mio. Blöcke mit 8 Blöcken je Zelle wären 125.000² = 15,6 Milliarden Zellen, bei einer Schicht aus Gleitkommazahlen rund 62 GB (Rechnung, keine Messung). Das passt nicht in einem Stück. Die Basisauflösung muss mit der Weltgröße wachsen (bei 64 Blöcken je Zelle wären es etwa 1 GB je Schicht), und Algorithmen mit globalem Bedarf (Wasserfluss bis zum Meer) müssen hierarchisch oder regional arbeiten. Das ist eine eigene Entwurfsaufgabe, bevor wir „unbegrenzt" versprechen.
 
 ## 26. Modulstruktur
 
