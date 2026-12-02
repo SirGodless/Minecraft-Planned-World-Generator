@@ -1,5 +1,7 @@
 # Entscheidungen und Abweichungen von der Spec
 
+> **Neuer Entwurf (02.12.2026):** `docs/entwurf-v2.md` ersetzt den Aufbau von v1 (Branch `v1`). Dieses Dokument beschreibt den Stand von v1.
+
 Stand: 30.11.2026. Hier steht, wo die Umsetzung von `docs/spec/` abweicht oder die Spec etwas offen lässt.
 
 ## Entscheidung: eigener Chunk-Generator (ersetzt Spec-Prinzip 3)
