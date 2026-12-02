@@ -1,7 +1,7 @@
 # Entwurf v2: Feature-Plan, Bedingungen, Erweiterungs-API
 
 Stand: 02.12.2026. Entwurf, noch kein Code. Er ersetzt den Aufbau von v1 (Branch `v1`, Stand 17ff3eb) und weicht an mehreren Stellen von `docs/spec/` ab (siehe Abschnitt 17).
-Alles hier stammt aus dem Gespräch mit dem Repo-Besitzer. Was ich ergänzt oder angenommen habe, steht unter "Annahmen und offene Fragen" (Abschnitt 16).
+Alles hier stammt aus dem Gespräch mit dem Repo-Besitzer. Abschnitte 20 bis 26 kamen später dazu (Kompatibilität, Boxen, Kollisionen, Befehle und UI, Versionen, weitere Festlegungen, Module). Was ich ergänzt oder angenommen habe, steht unter "Annahmen und offene Fragen" (Abschnitt 16).
 
 ## 1. Ziel und Grenze
 
@@ -157,6 +157,8 @@ Von Hand gesetzte Features bleiben immer. Zu jedem `mustHave`-Feature gibt es im
 
 Ein eigener `ChunkGenerator` (wie in v1) liest den gespeicherten Plan und die Feature-Bauer. Die Biom-Quelle bildet Ökosysteme auf Biom-Einträge ab (datengetrieben, beliebig viele eigene Biome per Datendatei). Die Biomabfrage ist 3D, wir nutzen anfangs nur die Oberfläche.
 
+Kompatibilitätsziele stehen in Abschnitt 20, das Bauen über Chunk-Grenzen in Abschnitt 21.
+
 **Zu testen, bevor wir darauf bauen:** ob Vanilla-Clients eigene Biome aus dem Server-Datenpaket annehmen (Registry-Synchronisierung). Das ist der erste Test von Meilenstein 0.
 
 ## 14. Untergrund (Vorbereitung, noch nicht implementiert)
@@ -165,6 +167,7 @@ Ein eigener `ChunkGenerator` (wie in v1) liest den gespeicherten Plan und die Fe
 - Felder und Kacheln haben eine vertikale Adresse, die zunächst immer "Oberfläche" ist. Für den Untergrund kommen später grobe 3D-Felder (gestapelte Schichten, etwa 32×32 Blöcke horizontal, einige Schichten vertikal; Annahme).
 - Untergrund und Oberfläche sind getrennte Stufen. Die Oberfläche wird zuerst geplant. Untergrund-Features dürfen sie lesen. Die Oberfläche hängt nur vom Untergrund ab, wenn ein Feature das ausdrücklich deklariert (vermeidet Zyklen).
 - Biome sind in Minecraft bereits 3D abfragbar.
+- Ansprüche (Abschnitt 22) haben eine vertikale Ausdehnung. Ein Oberflächen-Anspruch kollidiert nicht mit einem Untergrund-Feature.
 
 ## 15. Editor (nur Planung)
 
@@ -181,11 +184,19 @@ Entschieden:
 3. Von Hand gesetzte Features ignorieren Bedingungen. Der Editor zeigt, welche Bedingungen nicht erfüllt sind.
 4. Reihenfolge der Kinder: Abhängigkeiten, dann Priorität pro Feature (Typ-Standard, je Instanz änderbar), dann ID (Abschnitte 5 und 7).
 5. Feine Kacheln werden nur dort gespeichert, wo Features wirken, sonst gibt es grobe Daten (Abschnitt 12). Der Speicher ist kein Hindernis, solange vor dem Backen eine Schätzung angezeigt und bestätigt wird.
+7. Vanilla-Chunk-Format und Vanilla-Blöcke bleiben. Keine Würfel-Welten und keine eigenen Chunk-Daten, damit Distant Horizons, Shader und Mods möglich bleiben (Abschnitt 20).
+8. Der Kern ist chunk-unabhängig und arbeitet auf Boxen. Vorgenerieren der Feature-Bereiche ist eine Aufgabe des Adapters (Abschnitt 21).
+9. Kollisionen werden über Reihenfolge, Ansprüche, Priorität und Härte gelöst. Ein Oberflächenfluss durch einen Vulkan geht nur mit dem passenden Untergrund-Feature (Abschnitt 22).
+10. Änderungen am Dokument laufen intern als Änderungsobjekte. Eine UI im Spiel ist vorgesehen, nicht nur Befehle (Abschnitt 23).
+11. Kein Festlegen alter Algorithmen. Ein Wechsel der Version mitten im Durchgang wird nicht empfohlen, Unterversionen sind auf eigene Gefahr (Abschnitt 24).
+12. Modulstruktur `api`, `core`, `base`, `mod`, `editor` (Abschnitt 26).
 
 Annahme:
 6. Die Zahlen zu Speicher (Abschnitt 12) und Untergrundauflösung (Abschnitt 14) sind Schätzungen. Große Datensätze sind kein Problem, wenn sie in Kacheln liegen, indexiert sind und nur bei Bedarf geladen werden. Engpässe sind eher Rechenzeit und Arbeitsspeicher beim Backen, Plattenplatz bei Sicherungen und Server-Hosting sowie Algorithmen mit globalem Bedarf (Wasserfluss).
 
 Offen:
+- Verhalten bei Fehlern einer Erweiterung beim Chunk-Erzeugen (Abschnitt 25).
+- Was mit Fluss-Segmenten innerhalb eines `exklusiv`-Anspruchs geschieht (Abschnitt 22, Vorschlag: nicht bauen).
 - Dokumentformat im Detail (JSON, Binärformat oder beides) und Versionierung der Erweiterungen.
 - Ob Erweiterungen reines Java sind oder auch datengetrieben (JSON) Features und Bedingungen definieren dürfen. Mein Vorschlag: zuerst Java, danach eine JSON-Schicht auf derselben Registry.
 - Wie genau Plätze (Abschnitt 8) für verschiedene Elternteil-Typen aussehen. Das hängt vom ersten Elternteil-Typ ab (Dorf) und wird dort festgelegt.
@@ -195,7 +206,7 @@ Offen:
 
 ## 17. Abweichungen von der Spec
 
-- Vanilla-Generierung wird nicht mehr genutzt (ersetzt Prinzip 3 aus v1 weiter).
+- Vanilla-Generierung wird nicht mehr genutzt (ersetzt Prinzip 3 aus v1 weiter). Das Chunk-Format, Vanilla-Blöcke und die Möglichkeit, dass Vanilla-Clients beitreten, bleiben (Abschnitt 20).
 - Der Seed ist nicht mehr die Weltidentität, sondern der Plan.
 - Zusatz zur Spec: Features, Bedingungen, Abhängigkeiten, Erweiterungs-API, Untergrund-Vorbereitung.
 - Feature-Platzierung (Bäume, Erze) wird nicht durch Vanilla-Dekoration erledigt, sondern über die API.
@@ -205,10 +216,10 @@ Offen:
 
 | Nr. | Inhalt | Ergebnis |
 | --- | --- | --- |
-| 0 | Test: eigene Biome und eigener Chunk-Generator mit Vanilla-Client, Registry-Synchronisierung, Spawn | Ja/Nein für Abschnitt 13, Spike-Bericht |
+| 0 | Test: eigene Biome und eigener Chunk-Generator mit Vanilla-Client, Registry-Synchronisierung, Spawn. Testwelt und Checkliste für Distant Horizons und Shader (Test macht der Repo-Besitzer am eigenen Rechner) | Ja/Nein für Abschnitt 13 und 20, Spike-Bericht |
 | 1 | Kern: Dokument laden und speichern, Feature-Modell, Registrierung, Raumindex, Felder, Stufen | Dokument rein, Felder raus, Tests |
-| 2 | Backen und Speichern (Kachelpyramide), Prüfsumme, Chunk-Generator liest den Plan | Spielbare einfache Landschaft ohne Features |
-| 3 | Features: Gewässer und Straßen als erste Features, Beiträge zu Feldern | Gelände um Gewässer und Straßen |
+| 2 | Backen und Speichern (Kachelpyramide), Prüfsumme, Box-Bau-API mit Zerlegungstest, Chunk-Generator liest den Plan, Vorgenerieren | Spielbare einfache Landschaft ohne Features |
+| 3 | Features: Gewässer und Straßen als erste Features, Beiträge zu Feldern, Ansprüche und Kollisionsregeln | Gelände um Gewässer und Straßen |
 | 4 | Bedingungen, Abhängigkeiten, Teile und Plätze (erster Elternteil: einfaches Dorf) | Schmied-Beispiel läuft |
 | 5 | Zufallsmodus (Generator) als Erweiterung | Seed erzeugt ein Dokument |
 | 6 | Editor außerhalb von Minecraft, 2D mit Zoom | Features setzen und einstellen |
@@ -219,3 +230,66 @@ Offen:
 - Der bisherige Stand liegt unverändert im Branch `v1`.
 - Wiederverwendbar als Algorithmen für den Zufallsmodus und für Stufen: Rauschen (`Noise`), Prioritäts-Flut und Flussbildung, Flussformung, Pfadsuche für Straßen, deterministische Tests und Prüfsummen.
 - Nicht übernommen: die feste Pipeline, `Plan` als Raster-Ergebnis ohne Dokument, die Verknüpfung mit Seed als Identität, die Mod-Seite mit `PlanHolder` pro Seed.
+
+## 20. Kompatibilitätsziele
+
+- **Vanilla-Chunk-Format.** Blöcke liegen wie in Vanilla in 16×16×16-Abschnitten innerhalb von Säulen. Wir führen keine eigene Chunk-Speicherung und keine Würfel-Welten ein. Sie würden Vanilla-Clients und die meisten Mods ausschließen.
+- **Nur Vanilla-Blöcke** und keine neuen Einträge in synchronisierten Registries (Ergebnis aus Spike 8). Vanilla-Clients können beitreten. Wer den Plan im Spiel bearbeitet, braucht eine Client-Mod (Abschnitt 23), Spieler nicht.
+- **Distant Horizons und Shader-Pakete** sollen unterstützt werden.
+  - Unser Generator ist eine Unterklasse von `ChunkGenerator`. Der normale Weg von Distant Horizons sollte damit funktionieren (ungeprüft).
+  - Möglicher späterer Zusatz: ein Adapter-Modul für die Schnittstelle `IDhApiWorldGenerator` mit der Rückgabeart `API_DATA_SOURCES`, damit LODs direkt aus den groben Planschichten kommen. Die Schnittstelle ist laut Dokumentation versionsabhängig und kann sich ohne Ankündigung ändern, deshalb gehört sie nicht in den Kern.
+  - Shader-Pakete: nur Vanilla-Blöcke. Wie sie mit unbekannten Biom-IDs umgehen, ist ungeprüft.
+  - Höhe: Standard ist der Vanilla-Bereich. Hohe Welten bleiben eine Option, ihr Verhalten mit Distant Horizons und Shadern ist ungeprüft.
+- **Tests:** Serverseitig automatisiert. Client-Tests (Vanilla-Client, Distant Horizons, Shader) macht der Repo-Besitzer an seinem Rechner, mit einer Testwelt und einer Checkliste von uns. In der Entwicklungsumgebung gibt es keine Grafik.
+
+## 21. Bauen über Chunk-Grenzen und Vorgenerieren
+
+- Der Kern ist **chunk-unabhängig**. Er rechnet in eigenen Koordinaten und Kacheln und arbeitet beim Bauen auf **Boxen**. Eine Box ist ein 16³-Abschnitt, eine Säule oder etwas Größeres. Der Adapter entscheidet und schreibt in Säulen.
+- **Bau-API:** `build(box, plan, writer)` ist eine reine Funktion. Der Writer schreibt nur in die Box, es gibt keine Abfrage von Nachbarn. Das Ergebnis darf nicht von der Zerlegung abhängen. **Test:** Dieselbe Region als ein Block, als Säulen und als 16³ gebaut ergibt dieselben Blöcke.
+- **Entscheiden beim Backen, zeichnen beim Bauen.** Große Features wie ein Dorf haben ihr Layout (Gebäudepositionen, Straßen, Plätze) komplett im gebackenen Plan. `build` zeichnet nur den Ausschnitt der Box. Sonst hinge das Ergebnis davon ab, welcher Chunk zuerst erzeugt wird.
+- **Vorgenerieren:** Eine Aufgabe des Adapters. Er geht alle Boxen durch, die Feature-Bereiche (`bounds`) schneiden, erzeugt und speichert sie. Der Rest kommt beim Erkunden. Abschnitte ohne Feature werden einfach mit Stein gefüllt (billig, wie in v1). Vor dem Start gibt es wie beim Backen eine Schätzung (Anzahl Chunks mal Zeit), die der Benutzer bestätigt.
+- Vorgenerierte Chunks sind danach festgeschrieben. Spätere Planänderungen wirken dort nicht mehr (Abschnitt 11).
+- Ein Würfel-Backend wäre später nur ein anderer Adapter. Es ist nicht geplant.
+
+## 22. Kollisionen und Ansprüche
+
+Addieren, Maximum und Subtrahieren genügen nicht. Ein Vulkan entsteht nicht plötzlich, das Wasser muss ihm ausweichen.
+
+- **Reihenfolge löst das meiste.** Features formen zuerst das Gelände (Vulkan). Automatisches Wasser wird danach aus der Endform abgeleitet und fließt um den Vulkan herum.
+- **Ansprüche (Claims):** Ein Feature deklariert einen Raumanspruch: `exklusiv` (nichts Gleichartiges hier), `stößt ab(Tag, Abstand)` (der Vulkan stößt `water` ab) oder `reserviert`. Automatische Generatoren (Fluss, Straße, See, Dorf) lesen Ansprüche als Sperre oder Zusatzkosten in ihrer Suche. Dazu gibt es eine Abfrage der Lese-API.
+- **Ansprüche sind vertikal.** Ein Oberflächen-Anspruch kollidiert nicht mit einem Untergrund-Feature (Abschnitt 14).
+- **Beiträge zu Feldern:** Arten `addieren`, `Maximum`, `ersetzen mit weichem Rand`, `begrenzen`. Jeder Beitrag hat eine **Priorität** und eine **Härte** (wie stark er sich gegen Überschreiben wehrt). Bei Gleichstand entscheidet die ID.
+- **Handgesetzt gegen Handgesetzt:** Das Ergebnis ist eine Warnung (Abschnitt 9) mit Begründung. Die Felder lösen den Konflikt nach Priorität und Härte.
+- **Beispiel Fluss durch Vulkan:** Ein von Hand gesetzter Oberflächenfluss durch einen Vulkan bleibt im Dokument, bekommt eine Warnung und kann nur mit dem passenden Feature wirklich hindurchführen: einem **Untergrundfluss** mit erzeugter Höhle. Der Fluss versickert vor dem Vulkan und tritt dahinter wieder aus. Das ist eine Beziehung zwischen den Features. Wegen des vertikalen Anspruchs gibt es keine Kollision. Ohne dieses Feature gewinnt der Vulkan das Gelände (Vorschlag: Fluss-Segmente im Anspruch werden nicht gebaut). Der Untergrundfluss gehört zu den späteren Untergrund-Features.
+
+## 23. Änderungen als Befehle, UI im Spiel
+
+- Jede Änderung am Dokument (hinzufügen, verschieben, Parameter setzen, löschen) ist intern ein **Änderungsobjekt**. Das sind keine Chat-Befehle. Editor, UI im Spiel, Rückgängig, Neuberechnung geänderter Bereiche und späteres gleichzeitiges Bearbeiten laufen alle darüber.
+- **UI im Spiel:** vorgesehen (Hub, Features im Raum setzen). Sie sendet die Änderungsobjekte als Paket an den Server, der die Rechte prüft. Wer die UI nutzt, braucht eine Client-Mod, Spieler ohne Mod können trotzdem beitreten. Chat-Befehle kann es zusätzlich geben (Backen, Prüfen, Bereich neu erzeugen, Feature-Info).
+
+## 24. Versionen und Updates
+
+- Ein Wechsel der Version mitten im Durchgang wird nicht empfohlen. Fehlerbehebungen kommen als Unterversionen und werden auf eigene Gefahr installiert.
+- Dokument und gebackener Plan speichern die Version des Kerns, mit der sie erzeugt wurden. Bei Abweichung gibt es eine Warnung mit Bestätigung.
+- Fehlerbehebungen sollen die Ausgabe nicht ändern. Ändert eine es doch, steht es im Änderungsprotokoll. Feste Referenzwelten mit Prüfsumme im Test fangen das auf.
+- Alte Algorithmen werden nicht festgehalten.
+
+## 25. Weitere Festlegungen
+
+Vorschläge, noch nicht bestätigt, soweit nichts anderes steht:
+- **Weltgröße:** begrenzt, beim Erstellen festgelegt, Ursprung (0,0) in der Mitte. Jenseits des Randes Meer plus Minecraft-Weltrand. Höhenbereich und Weltgröße gehören zur Weltidentität.
+- **Nether und End** bleiben vorerst Vanilla. Das ist eine Ausnahme vom Ziel "alles vom Generator".
+- **Fehler in Erweiterungen:** Beim Backen bricht der Vorgang mit einer Meldung ab. Beim Chunk-Erzeugen ist das Verhalten offen (Vorschlag: Feature überspringen und laut melden).
+- **Determinismus-Prüfer:** bäckt zweimal (mit anderer Threadzahl und anderem JIT-Modus wie in v1) und vergleicht die Prüfsummen. Für Erweiterungsautoren und die CI.
+- **Begründungstexte** sind Übersetzungsschlüssel mit Parametern, keine festen Texte.
+- **Leistungsziele:** Messgrößen sind Millisekunden je Chunk, Backzeit und Speicher. Zielwerte legen wir in Meilenstein 1 und 2 nach Messungen fest.
+- **Tests:** Determinismus, Referenzwelten, Box-Zerlegungstest (Abschnitt 21), Prüfsatz für Erweiterungen.
+
+## 26. Modulstruktur
+
+- `api`: Interfaces und Datentypen ohne Logik, versioniert, anfangs instabil (0.x).
+- `core`: Umsetzung, hängt von `api` ab.
+- `base`: unsere eigenen Features (Gewässer, Straßen, Dorf), hängt nur von `api`. Greift `base` auf `core` zu, kompiliert es nicht. Fehlt etwas in der API, wird die API erweitert.
+- `mod`: Minecraft-Adapter.
+- `editor`: später.
+- Zuerst sind Erweiterungen reines Java. Eine JSON-Schicht auf derselben Registry kommt danach.
