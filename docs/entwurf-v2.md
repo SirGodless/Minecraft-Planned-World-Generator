@@ -194,16 +194,18 @@ Entschieden:
 11. Kein Festlegen alter Algorithmen. Ein Wechsel der Version mitten im Durchgang wird nicht empfohlen, Unterversionen sind auf eigene Gefahr (Abschnitt 24).
 12. Modulstruktur `api`, `core`, `base`, `mod`, `editor` (Abschnitt 26).
 13. Wasserfluss in großen Welten: zuerst exakt im Speicher mit Kacheln und Regionen als Datenstruktur, für große Welten hierarchisch (grobes Flussnetz, regionale Verfeinerung). Exakte Auslagerung auf Platte nur bei ausdrücklichem Bedarf (Abschnitt 25).
+14. Fehler einer Erweiterung beim Chunk-Erzeugen: das Feature wird übersprungen und der Fehler wird an drei Stellen gemeldet: im Spiel (Chat für Operatoren und auf dem Server für alle mit Rechten, dazu die Meldung im Editor und Hub), in der Konsole und im Log. Die Meldung nennt Erweiterung, Feature-Typ und ID (Abschnitt 25).
+15. Verhalten bei Kollision mit einem Anspruch legt das **betroffene** Feature selbst fest, nicht der Anspruchsinhaber (Abschnitt 22).
+16. Format des Plan-Dokuments: kompaktes, schnelles Binärformat, kein JSON. Es wird von keinem Menschen gelesen. Für Fehlersuche und Tests gibt es einen Export als Text, der aber nicht das Speicherformat ist.
+17. Erweiterungen sind zuerst reines Java. Später kommt eine rein datengetriebene (JSON-)Schicht für einfache Features dazu, zum Beispiel Zufallsfeatures, die nur irgendwo auftauchen sollen. Sie nutzt dieselbe Registry (Abschnitt 26).
+18. Sprachen: Englisch ist die Hauptsprache und der Rückfall, dazu Deutsch und Spanisch. Übersetzungen, die maschinell erzeugt wurden, werden in der Oberfläche mit einem Hinweis gekennzeichnet (Abschnitt 25).
 
 Annahme:
 6. Die Zahlen zu Speicher (Abschnitt 12) und Untergrundauflösung (Abschnitt 14) sind Schätzungen. Große Datensätze sind kein Problem, wenn sie in Kacheln liegen, indexiert sind und nur bei Bedarf geladen werden. Engpässe sind eher Rechenzeit und Arbeitsspeicher beim Backen, Plattenplatz bei Sicherungen und Server-Hosting sowie Algorithmen mit globalem Bedarf (Wasserfluss).
 
 Offen:
-- Verhalten bei Fehlern einer Erweiterung beim Chunk-Erzeugen (Abschnitt 25).
-- Was mit Fluss-Segmenten innerhalb eines `exklusiv`-Anspruchs geschieht (Abschnitt 22, Vorschlag: nicht bauen).
 - Sehr große Welten: Auflösung in Abhängigkeit von der Weltgröße (Abschnitt 25).
-- Dokumentformat im Detail (JSON, Binärformat oder beides) und Versionierung der Erweiterungen.
-- Ob Erweiterungen reines Java sind oder auch datengetrieben (JSON) Features und Bedingungen definieren dürfen. Mein Vorschlag: zuerst Java, danach eine JSON-Schicht auf derselben Registry.
+- Binärformat im Detail (Aufbau, Versionierung des Formats und der Erweiterungen).
 - Wie genau Plätze (Abschnitt 8) für verschiedene Elternteil-Typen aussehen. Das hängt vom ersten Elternteil-Typ ab (Dorf) und wird dort festgelegt.
 - Umgang mit gleichzeitigem Bearbeiten durch mehrere Spieler im Hub.
 - Bäume und Erze als Werte (Abschnitt 10).
@@ -262,10 +264,11 @@ Addieren, Maximum und Subtrahieren genügen nicht. Ein Vulkan entsteht nicht pl�
 
 - **Reihenfolge löst das meiste.** Features formen zuerst das Gelände (Vulkan). Automatisches Wasser wird danach aus der Endform abgeleitet und fließt um den Vulkan herum.
 - **Ansprüche (Claims):** Ein Feature deklariert einen Raumanspruch: `exklusiv` (nichts Gleichartiges hier), `stößt ab(Tag, Abstand)` (der Vulkan stößt `water` ab) oder `reserviert`. Automatische Generatoren (Fluss, Straße, See, Dorf) lesen Ansprüche als Sperre oder Zusatzkosten in ihrer Suche. Dazu gibt es eine Abfrage der Lese-API.
+- **Das betroffene Feature bestimmt, wie es ausweicht.** Der Anspruchsinhaber (Vulkan) kennt die anderen Feature-Typen nicht. Deshalb deklariert jeder Feature-Typ selbst sein Verhalten bei einem Anspruch, zum Beispiel `umleiten`, `Brücke oder Tunnel`, `abschneiden`, `nicht bauen`, mit Parametern und Vorgabe je Typ. Der Fluss wählt etwa `umleiten`, und ohne Alternative `nicht bauen`; die Straße `Brücke oder Tunnel`. Nur der Anspruch selbst (Art und Raum) kommt vom Inhaber.
 - **Ansprüche sind vertikal.** Ein Oberflächen-Anspruch kollidiert nicht mit einem Untergrund-Feature (Abschnitt 14).
 - **Beiträge zu Feldern:** Arten `addieren`, `Maximum`, `ersetzen mit weichem Rand`, `begrenzen`. Jeder Beitrag hat eine **Priorität** und eine **Härte** (wie stark er sich gegen Überschreiben wehrt). Bei Gleichstand entscheidet die ID.
 - **Handgesetzt gegen Handgesetzt:** Das Ergebnis ist eine Warnung (Abschnitt 9) mit Begründung. Die Felder lösen den Konflikt nach Priorität und Härte.
-- **Beispiel Fluss durch Vulkan:** Ein von Hand gesetzter Oberflächenfluss durch einen Vulkan bleibt im Dokument, bekommt eine Warnung und kann nur mit dem passenden Feature wirklich hindurchführen: einem **Untergrundfluss** mit erzeugter Höhle. Der Fluss versickert vor dem Vulkan und tritt dahinter wieder aus. Das ist eine Beziehung zwischen den Features. Wegen des vertikalen Anspruchs gibt es keine Kollision. Ohne dieses Feature gewinnt der Vulkan das Gelände (Vorschlag: Fluss-Segmente im Anspruch werden nicht gebaut). Der Untergrundfluss gehört zu den späteren Untergrund-Features.
+- **Beispiel Fluss durch Vulkan:** Ein von Hand gesetzter Oberflächenfluss durch einen Vulkan bleibt im Dokument, bekommt eine Warnung und kann nur mit dem passenden Feature wirklich hindurchführen: einem **Untergrundfluss** mit erzeugter Höhle. Der Fluss versickert vor dem Vulkan und tritt dahinter wieder aus. Das ist eine Beziehung zwischen den Features. Wegen des vertikalen Anspruchs gibt es keine Kollision. Ohne dieses Feature gewinnt der Vulkan das Gelände. Der Untergrundfluss gehört zu den späteren Untergrund-Features.
 
 ## 23. Änderungen als Befehle, UI im Spiel
 
@@ -284,9 +287,9 @@ Addieren, Maximum und Subtrahieren genügen nicht. Ein Vulkan entsteht nicht pl�
 Entschieden:
 - **Weltgröße:** praktisch unbegrenzt, beim Erstellen festgelegt, Ursprung (0,0) in der Mitte. Auch sehr große Welten (zum Beispiel 1 Mio. × 1 Mio. Blöcke) sind erlaubt, wenn die Hardware reicht. Die Grenze setzt nur Minecraft selbst (in den 26.3-Quellen `ABSOLUTE_MAX_WORLD_SIZE` = 29.999.984, vermutlich als Radius). Ab einer bestimmten Auslastung von Speicher oder RAM gibt es eine deutliche Warnung, dass sehr viele Ressourcen gebraucht werden (Teil der Schätzung vor dem Backen, Abschnitt 12). Jenseits des Randes liegt Meer plus Minecraft-Weltrand. Höhenbereich und Weltgröße gehören zur Weltidentität.
 - **Nether und End** bleiben vorerst Vanilla. Später bekommen sie eigene Generatoren, die jeweils eigene, besondere Umgebungen erzeugen.
-- **Fehler in Erweiterungen:** Beim Backen bricht der Vorgang mit einer Meldung ab. Beim Chunk-Erzeugen ist das Verhalten offen (Vorschlag: Feature überspringen und laut melden). **Jede Fehlermeldung nennt die Erweiterung, aus der der Fehler stammt** (und Feature-Typ und -ID, soweit bekannt).
+- **Fehler in Erweiterungen:** Beim Backen bricht der Vorgang mit einer Meldung ab. Beim Chunk-Erzeugen wird das Feature übersprungen, und der Fehler wird **im Spiel, in der Konsole und im Log** gemeldet, damit der Benutzer ihn sicher bemerkt. **Jede Fehlermeldung nennt die Erweiterung, aus der der Fehler stammt** (und Feature-Typ und -ID, soweit bekannt).
 - **Determinismus-Prüfer:** bäckt zweimal (mit anderer Threadzahl und anderem JIT-Modus wie in v1) und vergleicht die Prüfsummen. Für Erweiterungsautoren und die CI.
-- **Lokalisierung von Anfang an:** Alle Texte, die ein Mensch sieht (Begründungen, Meldungen, Namen von Feature-Typen, Parametern, Kategorien), sind Übersetzungsschlüssel mit Parametern. Erweiterungen bringen eigene Sprachdateien mit. Vorschlag: Deutsch und Englisch, Englisch als Rückfall.
+- **Lokalisierung von Anfang an:** Alle Texte, die ein Mensch sieht (Begründungen, Meldungen, Namen von Feature-Typen, Parametern, Kategorien), sind Übersetzungsschlüssel mit Parametern. Erweiterungen bringen eigene Sprachdateien mit. Englisch ist Hauptsprache und Rückfall, dazu Deutsch und Spanisch. Maschinell erzeugte Übersetzungen werden in der Oberfläche als solche gekennzeichnet (Hinweis, dass sie von einer KI übersetzt wurden).
 - **Leistung ist kein Ausschlusskriterium.** Dauert das Backen mit den gewünschten Einstellungen eine halbe Stunde oder länger, ist das in Ordnung. Zuerst muss es richtig funktionieren, optimiert wird danach. Gemessen werden trotzdem Millisekunden je Chunk, Backzeit und Speicher, damit man sieht, wo man steht.
 - **Tests:** alles ordentlich testen. **Determinismus hat dabei die höchste Priorität** (zweimal, andere Threadzahl, JIT-Modi, Referenzwelten mit Prüfsumme), dazu der Box-Zerlegungstest (Abschnitt 21) und ein Prüfsatz für Erweiterungen.
 
@@ -301,4 +304,4 @@ Offen:
 - `base`: unsere eigenen Features (Gewässer, Straßen, Dorf), hängt nur von `api`. Greift `base` auf `core` zu, kompiliert es nicht. Fehlt etwas in der API, wird die API erweitert.
 - `mod`: Minecraft-Adapter.
 - `editor`: später.
-- Zuerst sind Erweiterungen reines Java. Eine JSON-Schicht auf derselben Registry kommt danach.
+- Zuerst sind Erweiterungen reines Java. Danach kommt eine rein datengetriebene JSON-Schicht auf derselben Registry, nur für einfache Features (zum Beispiel Zufallsfeatures, die irgendwo auftauchen sollen).
