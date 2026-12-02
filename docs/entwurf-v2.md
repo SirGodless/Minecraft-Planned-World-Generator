@@ -152,6 +152,8 @@ Von Hand gesetzte Features bleiben immer. Zu jedem `mustHave`-Feature gibt es im
 - Das Feindetail entsteht beim Chunk-Erzeugen aus dem gespeicherten Plan, dem Seed und dem Zufallsstrom der Features.
 - Der Gesamtplan wird gegen die Dokument-Prüfsumme (Dokument, Erweiterungen und ihre Versionen) validiert. Passt sie nicht, gibt es einen Fehler.
 - Das Backen läuft asynchron und lässt sich abbrechen.
+- **Backen als eigener Prozess** (Vorschlag aus dem Gespräch): Der Backer ist reines Java im Kern, ohne Minecraft. Er läuft als Kommandozeilenprogramm oder aus dem Editor in einer eigenen JVM mit eigenen Speichereinstellungen (`-Xmx`), auch auf einer anderen Maschine. Ein Server kann ihn selbst als Kindprozess starten. Der Server liest danach nur die gebackenen Kacheln. So braucht der Server-Start keinen riesigen Heap.
+- **Große Daten in Java:** Ein Array hat höchstens etwa 2,1 Milliarden Elemente. Deshalb liegen Schichten in Kacheln (Arrays begrenzter Größe) oder außerhalb des Heaps (Speichersegmente der Foreign-Memory-API, Größen als `long`).
 
 ## 13. Chunk-Erzeugung
 
@@ -287,7 +289,7 @@ Entschieden:
 - **Tests:** alles ordentlich testen. **Determinismus hat dabei die höchste Priorität** (zweimal, andere Threadzahl, JIT-Modi, Referenzwelten mit Prüfsumme), dazu der Box-Zerlegungstest (Abschnitt 21) und ein Prüfsatz für Erweiterungen.
 
 Offen:
-- **Sehr große Welten und globale Algorithmen.** 1 Mio. × 1 Mio. Blöcke mit 8 Blöcken je Zelle wären 125.000² = 15,6 Milliarden Zellen, bei einer Schicht aus Gleitkommazahlen rund 62 GB (Rechnung, keine Messung). Das passt nicht in einem Stück. Die Basisauflösung muss mit der Weltgröße wachsen (bei 64 Blöcken je Zelle wären es etwa 1 GB je Schicht), und Algorithmen mit globalem Bedarf (Wasserfluss bis zum Meer) müssen hierarchisch oder regional arbeiten. Das ist eine eigene Entwurfsaufgabe, bevor wir „unbegrenzt" versprechen.
+- **Sehr große Welten, Aufwand und Algorithmen.** 1 Mio. × 1 Mio. Blöcke mit 8 Blöcken je Zelle wären 125.000² = 15,6 Milliarden Zellen, bei einer Schicht aus Gleitkommazahlen rund 62 GB (Rechnung, keine Messung), bei etwa sechs Schichten rund 375 GB. Das ist mit Kacheln oder Speicher außerhalb des Heaps und genug Hardware machbar. Die Dauer wäre bei linearer Hochrechnung der v1-Messung (etwa 5 s für 4 Millionen Zellen) grob 5 Stunden, vermutlich mehr. Die eigentliche Entwurfsaufgabe sind Algorithmen mit globalem Bedarf (Wasserfluss bis zum Meer): Sie brauchen Zugriff auf die ganze Karte und müssen hierarchisch (grobes Netz zuerst, dann regional verfeinert) oder mit Auslagerung auf Platte arbeiten. Dazu gehört auch, dass die Basisauflösung mit der Weltgröße wachsen kann (bei 64 Blöcken je Zelle etwa 1 GB je Schicht).
 
 ## 26. Modulstruktur
 
