@@ -119,6 +119,8 @@ def run(host, port):
     c.send(L_S_HELLO, mc_string("VanillaProbe") + uuid.uuid4().bytes)
     state = "login"
     registry_packets = 0
+    custom_ids = [a for a in sys.argv[3:]]
+    custom_found = {}
     tag_packets = 0
     chunks = 0
     play_ids = {}
@@ -147,6 +149,11 @@ def run(host, port):
                 result = f"ABGEWIESEN in der Konfiguration (Disconnect-Paket, {len(payload)} Bytes): {payload[:400]!r}"
             elif pid == C_C_REGISTRY:
                 registry_packets += 1
+                n, pos = read_varint(payload, 0)
+                reg_id = payload[pos:pos + n].decode('utf-8', 'replace')
+                for needle in custom_ids:
+                    if needle.encode() in payload:
+                        custom_found.setdefault(needle, []).append(reg_id)
             elif pid == C_C_TAGS:
                 tag_packets += 1
             elif pid == C_C_KNOWN_PACKS:
@@ -184,6 +191,8 @@ def run(host, port):
     if result is None:
         result = "ZEITUEBERSCHREITUNG"
     print(f"Registry-Pakete in der Konfiguration: {registry_packets}, Tag-Pakete: {tag_packets}")
+    for needle in custom_ids:
+        print(f"Eigener Eintrag {needle} in Registry-Daten: {custom_found.get(needle, 'NICHT GEFUNDEN')}")
     print(f"Spielphase: Login-Paket {'ja' if P_C_LOGIN in play_ids else 'nein'}, Chunk-Pakete: {chunks}")
     print(f"ERGEBNIS: {result}")
     return 0 if result == "OK" else 1

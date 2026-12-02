@@ -162,7 +162,7 @@ Ein eigener `ChunkGenerator` (wie in v1) liest den gespeicherten Plan und die Fe
 
 Kompatibilitätsziele stehen in Abschnitt 20, das Bauen über Chunk-Grenzen in Abschnitt 21.
 
-**Zu testen, bevor wir darauf bauen:** ob Vanilla-Clients eigene Biome aus dem Server-Datenpaket annehmen (Registry-Synchronisierung). Das ist der erste Test von Meilenstein 0.
+**Getestet (Meilenstein 0, Spike 9):** Das eigene Biom aus dem Datenpaket kommt in den Registry-Daten an, ein Vanilla-Protokoll-Client tritt bei, und die erzeugten Chunks enthalten das Biom. Offen bleibt der Test mit einem echten Client (Vanilla, Distant Horizons, Shader). Dafür gibt es eine Checkliste im Spike-Bericht.
 
 ## 14. Untergrund (Vorbereitung, noch nicht implementiert)
 

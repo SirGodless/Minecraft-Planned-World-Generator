@@ -24,6 +24,7 @@ public final class PlanBiomeSource extends BiomeSource implements BiomeResolver 
 			Biome.CODEC.listOf().fieldOf("biomes").forGetter(s -> s.biomes)
 	).apply(instance, PlanBiomeSource::new));
 
+	private static final String TEST_MEADOW = "plannedworld:test_meadow";
 	private static final String RIVER = "minecraft:river";
 	private static final String FROZEN_RIVER = "minecraft:frozen_river";
 
@@ -74,6 +75,10 @@ public final class PlanBiomeSource extends BiomeSource implements BiomeResolver 
 		p.sampler().sample(px, pz, column);
 		if (column[2] == 1 && column[1] != io.github.sirgodless.plannedworld.planner.ColumnSampler.NO_WATER) {
 			id = id.contains("snowy") || id.contains("frozen") ? FROZEN_RIVER : RIVER;
+		}
+		// Meilenstein 0 (Test): Ebenen werden durch ein eigenes Datenpaket-Biom ersetzt.
+		if ("minecraft:plains".equals(id) && byId.containsKey(TEST_MEADOW)) {
+			return byId.get(TEST_MEADOW);
 		}
 		return byId.getOrDefault(id, fallback);
 	}

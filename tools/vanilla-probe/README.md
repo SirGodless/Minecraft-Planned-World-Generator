@@ -10,3 +10,9 @@ tools/vanilla-probe/run_probe.sh control   # Positivkontrolle: erwartet Abweisun
 
 Voraussetzungen: `mod/run/eula.txt` mit `eula=true`, `mod/run/server.properties` mit `online-mode=false`, `white-list=false`, `level-type=plannedworld\:planned`.
 Der Client ist kein vollständiger Minecraft-Client. Er zählt Chunk-Pakete und liest sie nicht. Die Paket-IDs gelten für 26.3 und sind bei einer neuen Version neu zu bestimmen.
+
+Optional: weitere Argumente nach Host und Port sind Namen (zum Beispiel `plannedworld:test_meadow`). Der Client sucht sie in den Registry-Paketen der Konfigurationsphase und nennt die Registry:
+
+```sh
+python3 -I tools/vanilla-probe/vanilla_probe.py 127.0.0.1 25565 plannedworld:test_meadow
+```

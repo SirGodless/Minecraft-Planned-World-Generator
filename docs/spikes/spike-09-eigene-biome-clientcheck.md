@@ -1,0 +1,73 @@
+# Spike 9 (Meilenstein 0): Eigene Biome, Vanilla-Client, Checkliste für Distant Horizons und Shader
+
+**Status:** serverseitig beantwortet. Der Test mit einem echten Client (Vanilla, Distant Horizons, Shader) steht noch aus und gehört dem Repo-Besitzer (Checkliste unten).
+
+## Fragen
+
+1. Akzeptiert ein Vanilla-Client ein eigenes Biom aus unserem Datenpaket (Registry-Synchronisierung)?
+2. Landet das eigene Biom wirklich in den Chunks, die unser `PlannedChunkGenerator` erzeugt?
+3. Beitritt, Spawn und Chunk-Übertragung mit dem eigenen Biom.
+
+## Aufbau
+
+- Neues Biom `plannedworld:test_meadow` als Datei `data/plannedworld/worldgen/biome/test_meadow.json`: Kopie von `minecraft:plains` mit
+  rosa Gras (`#ff69b4`), Laub (`#ff1493`) und Wasser (`#ff00ff`), damit es auf einem Bild sofort auffällt.
+- Es steht in der Biomliste der Presets `planned` und `planned_tall`. Die Biom-Quelle liefert es dort, wo der Plan `minecraft:plains` sagt (Testcode in `PlanBiomeSource`, später zu entfernen).
+- Der Dedicated Server (Loom `runServer`) startet mit frischer Welt. `tools/vanilla-probe/vanilla_probe.py` bekam einen optionalen Parameter: Namen, die in den Registry-Paketen der Konfigurationsphase gesucht werden.
+
+## Ergebnis
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Server liest das Biom aus dem Datenpaket | **Ja**, Start ohne Fehler (6,7 s) |
+| Registry-Paket `minecraft:worldgen/biome` enthält `plannedworld:test_meadow` | **Ja** (der Probe-Client meldet keine bekannten Pakete, also kommt der Eintrag voll) |
+| Vanilla-Protokoll-Client tritt bei | **Ja**: 32 Registry-Pakete, Login, 25 Chunk-Pakete, Teleport bestätigt, kein Disconnect |
+| Biom in erzeugten Chunks (Regionsdateien, NBT gelesen) | **Ja**: in 144 Sektionen (6 Chunks × 24). Dort, wo der Plan Ebenen sagt. Im untersuchten Gebiet überwiegen Savanne und Dschungel, deshalb nur wenige Chunks |
+| Biom über alle Sektionen einer Spalte gleich | **Ja** (2D-Biom aus dem Plan, alle 24 Sektionen) |
+
+Die Chunks mit `minecraft:plains` in den Regionsdateien sind unfertige Rand-Chunks (nur Struktur-Stufen, Standardpalette), keine Fehler.
+
+## Echter Client in der Entwicklungsumgebung: nicht möglich
+
+Ein Versuch mit Xvfb und Software-OpenGL scheiterte. Minecraft 26.3 meldet `Couldn't find matching GLX visual` (OpenGL) und
+`Installed Vulkan doesn't implement the VK_KHR_surface extension` (Vulkan). Zusätzlich sind die Asset-Server (`resources.download.minecraft.net`) gesperrt.
+Ein Screenshot oder ein echter Join sind hier deshalb nicht möglich. Das bleibt der Test am Rechner des Repo-Besitzers.
+
+## Grenzen
+
+- Der Protokoll-Client liest Chunk-Daten nicht. Dass ein echter Client das Biom richtig färbt und die Chunks rendert, ist **nicht belegt**.
+- Bekannte-Pakete-Verfahren (Known Packs): Ein echter Vanilla-Client meldet seine Vanilla-Pakete. Der Server lässt dann nur Einträge aus bekannten Paketen weg. Unser Biom steht in keinem bekannten Paket und wird voll gesendet. Das folgt aus dem Code und dem Probe-Lauf mit leerer Liste, ein echter Client hat es nicht bestätigt.
+- Distant Horizons und Shader: ungeprüft.
+
+## Checkliste für den Test am eigenen Rechner
+
+Vorbereitung (einmal):
+1. JDK 25, dieses Repo auf Branch `phase-0-setup`.
+2. Mod bauen: `./gradlew :mod:build`. Die Jar liegt in `mod/build/libs/plannedworld-0.1.0-SNAPSHOT.jar`.
+3. Dedicated Server: Minecraft 26.3 Server mit Fabric Loader und Fabric API 0.167.0+26.3. Jar nach `mods/`. In `server.properties`:
+   `level-type=plannedworld\:planned`, `online-mode=false` (nur für den Test), `white-list=false`, `level-seed=12345`.
+   (Alternative ohne eigenen Server: `./gradlew :mod:runServer`, Welt in `mod/run/plan-world`.)
+
+Test A: unmodifizierter Vanilla-Client (ohne Fabric, ohne Mod)
+- [ ] Mehrspieler → Server hinzufügen → Beitritt ohne Fehlermeldung.
+- [ ] Spieler erscheint am Spawn (in einer Siedlung), kein Fallen ins Wasser.
+- [ ] Ebenen sind **rosa** (Gras, Laub, Wasser rosa/magenta). Das bestätigt die Übertragung des eigenen Bioms. Auch Savanne und Dschungel haben die normalen Farben.
+- [ ] 5 Minuten laufen, kein Absturz, `logs/latest.log` des Clients ohne `ERROR` zu Registry, Biom oder Chunk.
+- [ ] F3: Biom zeigt `plannedworld:test_meadow` auf den Ebenen.
+
+Test B: Distant Horizons (aktuelle Version für 26.3, falls vorhanden; sonst Versionsnummer notieren)
+- [ ] Nur auf dem Client installiert: Welt laden, LODs erscheinen in der Ferne (mit Render-Entfernung 128+).
+- [ ] Rosa Ebenen auch in den LODs, keine falschen Farben oder fehlende Gebiete.
+- [ ] Mit Distant Horizons auch auf dem Server (falls möglich): Fernerzeugung (Distant Generation) läuft ohne Absturz, Log-Auszug bei Fehlern.
+- [ ] Notieren: Version von Distant Horizons, Modus der Erzeugung, Fehler im Log.
+
+Test C: Shader (Iris mit einem Shader-Paket nach Wahl, Version notieren)
+- [ ] Welt lädt, kein Absturz.
+- [ ] Rosa Ebenen sichtbar, kein schwarzes oder fehlendes Gelände, Wasser sichtbar.
+
+Rückmeldung: pro Zeile ✓ oder ✗, bei ✗ der Log-Auszug oder ein Screenshot, dazu die Versionen (Minecraft, Fabric, Iris, Distant Horizons, Shader-Paket).
+
+## Folge für den Entwurf
+
+- Abschnitt 13 (eigene Biome per Datendatei): **serverseitig bestätigt**, Client-Bestätigung offen.
+- Abschnitt 20: Vanilla-Chunk-Format und eigene Biome sind auf Protokoll- und Dateiebene tragfähig. Distant Horizons und Shader bleiben offen bis zur Rückmeldung.
