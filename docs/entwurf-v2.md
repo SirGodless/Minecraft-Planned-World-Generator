@@ -75,6 +75,7 @@ Eine Erweiterung registriert pro Typ:
 - `attachesTo`: Typ-IDs oder **Tags**, an die sich der Typ als Teil hängen kann (Schmied: `tag:settlement`).
 - `binding`: `free` (Standard, kann auch allein stehen) oder `bound` (braucht ein Elternteil).
 - Anzahl pro Elternteil (`max 1`) und Kategorie für die Anzeige.
+- **Priorität** (ganze Zahl, Standard je Typ, je Instanz überschreibbar): Vorrang bei knappen Plätzen oder Budgets. Nicht zu verwechseln mit dem **Gewicht** der Bedingungen, das die Wahrscheinlichkeit im Zufallsmodus bestimmt.
 - Platzbedarf und Lagewünsche (Grundfläche, "nah am Markt", "am Wasser").
 - **Geländeveränderung:** wie stark das Feature das Gelände verändern darf.
 - Bedingungen und Abhängigkeiten (Abschnitte 6 und 7).
@@ -104,7 +105,7 @@ Eine Bedingung liest nur. Etwas zu erzeugen ist eine Abhängigkeit:
 Der Kern sucht einen vorhandenen Markt im selben Elternteil. Fehlt er, versucht er, einen zu erzeugen (mit dessen eigenen Bedingungen). Gelingt das, wird das Feature mit der Abhängigkeit weiter geprüft und eventuell erzeugt. Gelingt es nicht, gibt es das Feature nicht, und die Begründung nennt den Grund ("Schmied: Markt konnte nicht erzeugt werden, kein freier Platz").
 - Der erzeugte Markt ist ein normales generiertes Kind.
 - Die Reihenfolge ergibt sich aus dem Abhängigkeitsgraph (zuerst Markt, dann Schmied). Zyklen sind ein Startfehler. Die Tiefe ist begrenzt.
-- Kinder werden in ID-Reihenfolge behandelt, damit das Ergebnis nicht von der Berechnungsreihenfolge abhängt.
+- Reihenfolge bei unabhängigen Kindern (Vorschlag, noch nicht bestätigt): erst nach Abhängigkeiten, dann nach **Priorität** (höher zuerst), bei Gleichstand nach ID. So bekommt ein wichtiger Schmied den letzten freien Platz vor dem Theater. Das Ergebnis hängt so nicht von der Berechnungsreihenfolge ab.
 
 ## 8. Teile und Plätze
 
@@ -144,6 +145,7 @@ Von Hand gesetzte Features bleiben immer. Zu jedem `mustHave`-Feature gibt es im
 - Beim Erstellen der Welt wird der Plan **einmal gebacken** und im Weltordner gespeichert. Der Server liest ihn beim Start, er rechnet nicht neu.
 - Gespeichert werden Feature-Liste (mit den Ergebnissen der Bedingungen) und Feldschichten als **Kachelpyramide** (Kacheln von etwa 256×256 Zellen mit heruntergerechneten Stufen). Das ermöglicht Zoom im Editor, grobe Vorschau zuerst und Neuberechnung nur geänderter Kacheln.
 - Größenordnung (Schätzung, noch nicht gemessen): Welt 16384, 8 Blöcke je Zelle ergibt 2048² Zellen. Eine Schicht ist etwa 16 MB, mit etwa sechs Schichten etwa 100 MB roh, komprimiert weniger. 1 Block je Zelle über die ganze Welt wäre mit etwa 1 GB je Schicht zu groß, deshalb gibt es feinere Daten nicht flächendeckend.
+- Kacheln werden bei Bedarf geladen (Index, Zwischenspeicher mit Verdrängung), nur die Kacheln nahe der Spieler liegen im Speicher. Offene Frage: Auflösung pro Schicht und ob feine Kacheln nur dort gespeichert werden, wo Features wirken, und sonst grobe.
 - Das Feindetail entsteht beim Chunk-Erzeugen aus dem gespeicherten Plan, dem Seed und dem Zufallsstrom der Features.
 - Der Gesamtplan wird gegen die Dokument-Prüfsumme (Dokument, Erweiterungen und ihre Versionen) validiert. Passt sie nicht, gibt es einen Fehler.
 - Das Backen läuft asynchron und lässt sich abbrechen.
@@ -170,12 +172,14 @@ Ein eigener `ChunkGenerator` (wie in v1) liest den gespeicherten Plan und die Fe
 
 ## 16. Annahmen und offene Fragen
 
-Annahmen von mir, bitte prüfen:
+Entschieden:
 1. Kinder werden mit dem Elternteil gelöscht (der Editor warnt).
-2. Ein gesperrter Typ im Dokument bleibt als Daten erhalten und baut nichts (Warnung).
-3. Von Hand gesetzte Features ignorieren Bedingungen (Warnung statt Ablehnung).
-4. Die Auswertungsreihenfolge der Kinder ist die ID-Reihenfolge, bei Abhängigkeiten die Topologie.
-5. Zahlen zu Speicher (Abschnitt 12) und Untergrundauflösung (Abschnitt 14) sind Schätzungen.
+2. Die Sperrliste gehört zum Dokument und wird vor dem Backen festgelegt. Eine Änderung macht den gebackenen Plan ungültig (Prüfsumme), er muss neu gebacken werden. Instanzen gesperrter Typen werden beim Ändern der Liste nicht aus dem Dokument gelöscht, sie bauen nur nichts (Warnung im Log).
+3. Von Hand gesetzte Features ignorieren Bedingungen. Der Editor zeigt, welche Bedingungen nicht erfüllt sind.
+
+Vorschlag, noch nicht bestätigt:
+4. Reihenfolge der Kinder: Abhängigkeiten, dann Priorität pro Feature (Typ-Standard, je Instanz änderbar), dann ID (Abschnitte 5 und 7).
+5. Die Zahlen zu Speicher (Abschnitt 12) und Untergrundauflösung (Abschnitt 14) sind Schätzungen. Große Datensätze sind kein Problem, wenn sie in Kacheln liegen, indexiert sind und nur bei Bedarf geladen werden. Engpässe sind eher Rechenzeit und Arbeitsspeicher beim Backen, Plattenplatz bei Sicherungen und Server-Hosting sowie Algorithmen mit globalem Bedarf (Wasserfluss).
 
 Offen:
 - Dokumentformat im Detail (JSON, Binärformat oder beides) und Versionierung der Erweiterungen.
