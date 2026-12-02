@@ -105,7 +105,7 @@ Eine Bedingung liest nur. Etwas zu erzeugen ist eine Abhängigkeit:
 Der Kern sucht einen vorhandenen Markt im selben Elternteil. Fehlt er, versucht er, einen zu erzeugen (mit dessen eigenen Bedingungen). Gelingt das, wird das Feature mit der Abhängigkeit weiter geprüft und eventuell erzeugt. Gelingt es nicht, gibt es das Feature nicht, und die Begründung nennt den Grund ("Schmied: Markt konnte nicht erzeugt werden, kein freier Platz").
 - Der erzeugte Markt ist ein normales generiertes Kind.
 - Die Reihenfolge ergibt sich aus dem Abhängigkeitsgraph (zuerst Markt, dann Schmied). Zyklen sind ein Startfehler. Die Tiefe ist begrenzt.
-- Reihenfolge bei unabhängigen Kindern (Vorschlag, noch nicht bestätigt): erst nach Abhängigkeiten, dann nach **Priorität** (höher zuerst), bei Gleichstand nach ID. So bekommt ein wichtiger Schmied den letzten freien Platz vor dem Theater. Das Ergebnis hängt so nicht von der Berechnungsreihenfolge ab.
+- Reihenfolge bei unabhängigen Kindern: erst nach Abhängigkeiten, dann nach **Priorität** (höher zuerst), bei Gleichstand nach ID. So bekommt ein wichtiger Schmied den letzten freien Platz vor dem Theater. Das Ergebnis hängt so nicht von der Berechnungsreihenfolge ab.
 
 ## 8. Teile und Plätze
 
@@ -145,7 +145,9 @@ Von Hand gesetzte Features bleiben immer. Zu jedem `mustHave`-Feature gibt es im
 - Beim Erstellen der Welt wird der Plan **einmal gebacken** und im Weltordner gespeichert. Der Server liest ihn beim Start, er rechnet nicht neu.
 - Gespeichert werden Feature-Liste (mit den Ergebnissen der Bedingungen) und Feldschichten als **Kachelpyramide** (Kacheln von etwa 256×256 Zellen mit heruntergerechneten Stufen). Das ermöglicht Zoom im Editor, grobe Vorschau zuerst und Neuberechnung nur geänderter Kacheln.
 - Größenordnung (Schätzung, noch nicht gemessen): Welt 16384, 8 Blöcke je Zelle ergibt 2048² Zellen. Eine Schicht ist etwa 16 MB, mit etwa sechs Schichten etwa 100 MB roh, komprimiert weniger. 1 Block je Zelle über die ganze Welt wäre mit etwa 1 GB je Schicht zu groß, deshalb gibt es feinere Daten nicht flächendeckend.
-- Kacheln werden bei Bedarf geladen (Index, Zwischenspeicher mit Verdrängung), nur die Kacheln nahe der Spieler liegen im Speicher. Offene Frage: Auflösung pro Schicht und ob feine Kacheln nur dort gespeichert werden, wo Features wirken, und sonst grobe.
+- Kacheln werden bei Bedarf geladen (Index, Zwischenspeicher mit Verdrängung), nur die Kacheln nahe der Spieler liegen im Speicher. - **Grobe und feine Daten:** Es gibt überall eine grobe Schicht (etwa 8 Blöcke je Zelle). Feine Kacheln (feiner, bis 1 Block je Zelle) gibt es nur dort, wo Features wirken, also im Einflussbereich (`bounds`) plus Rand. Sie werden als **Abweichung** zur hochgerechneten groben Schicht gespeichert (fein minus grob). Am Ende des Einflussbereichs fällt sie auf null, deshalb gibt es keinen Sprung zwischen feinen und groben Bereichen. Außerhalb liefert das Chunk-Erzeugen das Feindetail aus Rauschen.
+- **Die Auflösung ist je Schicht einstellbar.** Ob so viel Detail sinnvoll ist, wird gemessen (Meilenstein 2 und 3), bevor wir es festschreiben.
+- **Schätzung vor dem Backen:** Aus Weltgröße, Auflösungen und Fläche der Feature-Bereiche (also ohne Backen) wird eine Größe auf Platte, Arbeitsspeicher und Dauer geschätzt (als Spanne). Der Benutzer muss sie bestätigen. Reichen die verfügbaren Ressourcen nicht, wird das Backen abgelehnt, mit dem Grund.
 - Das Feindetail entsteht beim Chunk-Erzeugen aus dem gespeicherten Plan, dem Seed und dem Zufallsstrom der Features.
 - Der Gesamtplan wird gegen die Dokument-Prüfsumme (Dokument, Erweiterungen und ihre Versionen) validiert. Passt sie nicht, gibt es einen Fehler.
 - Das Backen läuft asynchron und lässt sich abbrechen.
@@ -176,10 +178,11 @@ Entschieden:
 1. Kinder werden mit dem Elternteil gelöscht (der Editor warnt).
 2. Die Sperrliste gehört zum Dokument und wird vor dem Backen festgelegt. Eine Änderung macht den gebackenen Plan ungültig (Prüfsumme), er muss neu gebacken werden. Instanzen gesperrter Typen werden beim Ändern der Liste nicht aus dem Dokument gelöscht, sie bauen nur nichts (Warnung im Log).
 3. Von Hand gesetzte Features ignorieren Bedingungen. Der Editor zeigt, welche Bedingungen nicht erfüllt sind.
-
-Vorschlag, noch nicht bestätigt:
 4. Reihenfolge der Kinder: Abhängigkeiten, dann Priorität pro Feature (Typ-Standard, je Instanz änderbar), dann ID (Abschnitte 5 und 7).
-5. Die Zahlen zu Speicher (Abschnitt 12) und Untergrundauflösung (Abschnitt 14) sind Schätzungen. Große Datensätze sind kein Problem, wenn sie in Kacheln liegen, indexiert sind und nur bei Bedarf geladen werden. Engpässe sind eher Rechenzeit und Arbeitsspeicher beim Backen, Plattenplatz bei Sicherungen und Server-Hosting sowie Algorithmen mit globalem Bedarf (Wasserfluss).
+5. Feine Kacheln werden nur dort gespeichert, wo Features wirken, sonst gibt es grobe Daten (Abschnitt 12). Der Speicher ist kein Hindernis, solange vor dem Backen eine Schätzung angezeigt und bestätigt wird.
+
+Annahme:
+6. Die Zahlen zu Speicher (Abschnitt 12) und Untergrundauflösung (Abschnitt 14) sind Schätzungen. Große Datensätze sind kein Problem, wenn sie in Kacheln liegen, indexiert sind und nur bei Bedarf geladen werden. Engpässe sind eher Rechenzeit und Arbeitsspeicher beim Backen, Plattenplatz bei Sicherungen und Server-Hosting sowie Algorithmen mit globalem Bedarf (Wasserfluss).
 
 Offen:
 - Dokumentformat im Detail (JSON, Binärformat oder beides) und Versionierung der Erweiterungen.
