@@ -193,6 +193,7 @@ Entschieden:
 10. Änderungen am Dokument laufen intern als Änderungsobjekte. Eine UI im Spiel ist vorgesehen, nicht nur Befehle (Abschnitt 23).
 11. Kein Festlegen alter Algorithmen. Ein Wechsel der Version mitten im Durchgang wird nicht empfohlen, Unterversionen sind auf eigene Gefahr (Abschnitt 24).
 12. Modulstruktur `api`, `core`, `base`, `mod`, `editor` (Abschnitt 26).
+13. Wasserfluss in großen Welten: zuerst exakt im Speicher mit Kacheln und Regionen als Datenstruktur, für große Welten hierarchisch (grobes Flussnetz, regionale Verfeinerung). Exakte Auslagerung auf Platte nur bei ausdrücklichem Bedarf (Abschnitt 25).
 
 Annahme:
 6. Die Zahlen zu Speicher (Abschnitt 12) und Untergrundauflösung (Abschnitt 14) sind Schätzungen. Große Datensätze sind kein Problem, wenn sie in Kacheln liegen, indexiert sind und nur bei Bedarf geladen werden. Engpässe sind eher Rechenzeit und Arbeitsspeicher beim Backen, Plattenplatz bei Sicherungen und Server-Hosting sowie Algorithmen mit globalem Bedarf (Wasserfluss).
@@ -200,7 +201,7 @@ Annahme:
 Offen:
 - Verhalten bei Fehlern einer Erweiterung beim Chunk-Erzeugen (Abschnitt 25).
 - Was mit Fluss-Segmenten innerhalb eines `exklusiv`-Anspruchs geschieht (Abschnitt 22, Vorschlag: nicht bauen).
-- Sehr große Welten: Auflösung nach Weltgröße und regionale oder hierarchische Berechnung (Abschnitt 25).
+- Sehr große Welten: Auflösung in Abhängigkeit von der Weltgröße (Abschnitt 25).
 - Dokumentformat im Detail (JSON, Binärformat oder beides) und Versionierung der Erweiterungen.
 - Ob Erweiterungen reines Java sind oder auch datengetrieben (JSON) Features und Bedingungen definieren dürfen. Mein Vorschlag: zuerst Java, danach eine JSON-Schicht auf derselben Registry.
 - Wie genau Plätze (Abschnitt 8) für verschiedene Elternteil-Typen aussehen. Das hängt vom ersten Elternteil-Typ ab (Dorf) und wird dort festgelegt.
