@@ -1,6 +1,6 @@
 # Entwurf v2: Feature-Plan, Bedingungen, Erweiterungs-API
 
-Stand: 03.12.2026. Entwurf. Meilenstein 0 und 1 sind umgesetzt (Abschnitt 27). Er ersetzt den Aufbau von v1 (Branch `v1`, Stand 17ff3eb) und weicht an mehreren Stellen von `docs/spec/` ab (siehe Abschnitt 17).
+Stand: 03.12.2026. Entwurf. Meilenstein 0, 1 und 2 sind umgesetzt (Abschnitte 27 und 28). Er ersetzt den Aufbau von v1 (Branch `v1`, Stand 17ff3eb) und weicht an mehreren Stellen von `docs/spec/` ab (siehe Abschnitt 17).
 Alles hier stammt aus dem Gespräch mit dem Repo-Besitzer. Abschnitte 20 bis 26 kamen später dazu (Kompatibilität, Boxen, Kollisionen, Befehle und UI, Versionen, weitere Festlegungen, Module). Was ich ergänzt oder angenommen habe, steht unter "Annahmen und offene Fragen" (Abschnitt 16).
 
 ## 1. Ziel und Grenze
@@ -229,7 +229,7 @@ Offen:
 | --- | --- | --- |
 | 0 (erledigt, Spike 9) | Test: eigene Biome und eigener Chunk-Generator mit Vanilla-Client, Registry-Synchronisierung, Spawn. Testwelt und Checkliste für Distant Horizons und Shader (Test macht der Repo-Besitzer am eigenen Rechner) | Ja/Nein für Abschnitt 13 und 20, Spike-Bericht |
 | 1 (erledigt, Abschnitt 27) | Kern: Dokument laden und speichern, Feature-Modell, Registrierung, Raumindex, Felder, Stufen | Dokument rein, Felder raus, Tests |
-| 2 | Backen und Speichern (Kachelpyramide), Prüfsumme, Box-Bau-API mit Zerlegungstest, Chunk-Generator liest den Plan, Vorgenerieren | Spielbare einfache Landschaft ohne Features |
+| 2 (erledigt, Abschnitt 28) | Backen und Speichern (Kachelpyramide), Prüfsumme, Box-Bau-API mit Zerlegungstest, Chunk-Generator liest den Plan. Vorgenerieren entfällt (siehe Abschnitt 28) | Spielbare einfache Landschaft ohne Features |
 | 3 | Features: Gewässer und Straßen als erste Features, Beiträge zu Feldern, Ansprüche und Kollisionsregeln | Gelände um Gewässer und Straßen |
 | 4 | Bedingungen, Abhängigkeiten, Teile und Plätze (erster Elternteil: einfaches Dorf) | Schmied-Beispiel läuft |
 | 5 | Zufallsmodus (Generator) als Erweiterung | Seed erzeugt ein Dokument |
@@ -332,3 +332,33 @@ Neue Module neben dem v1-Code (`planner-core` und `mod` bleiben unverändert): `
 **Bewusst nicht in Meilenstein 1:** Kachelpyramide und Speichern der Felder (Meilenstein 2), Bedingungen und Abhängigkeiten (4), Änderungsobjekte und Neuberechnung nur geänderter Bereiche, Sprachdateien (es gibt nur die Schlüssel), Ansprüche und Kollisionen (3).
 
 **Bekannte Grenzen:** Die Grenzen einer Linie sind ihr umschließendes Rechteck (grob, aber nie zu klein). `nextInt` hat einen vernachlässigbaren Modulo-Fehler. Der Index wird für das ganze Dokument neu gebaut.
+
+## 28. Umsetzungsstand Meilenstein 2 (Backen, Gelände, Chunk-Generator)
+
+**Gelände aus dem Kern** (`core/terrain`, ohne Minecraft)
+- `TerrainSampler.column(x, z)` ist eine reine Funktion von Block, Feldern und Seed. Höhe aus dem bilinear interpolierten Feld plus feinem Rauschen (auf Land stärker). Temperatur und Feuchte werden vor der Biomwahl mit feinem Rauschen verschoben, der Strand ist ein Band aus Höhe, Hangneigung und Rauschen. Damit folgen Übergänge weder dem Raster noch den Chunk-Grenzen (Anforderung aus Abschnitt 13). Der Test zählt Biomgrenzen je Restklasse mod 16 und mod 8 und verlangt Gleichverteilung.
+- `TerrainBuilder` baut beliebige Boxen und gibt die Blöcke spaltenweise als Läufe an ein `ColumnSink` aus. Der **Zerlegungstest** baut dieselbe Box ganz und in zufällige Teile (x, z und y geschnitten, fünf Runden) und verlangt gleiche Blöcke, jeder Block genau einmal.
+- Das tiefe Gestein hängt nur von y ab (`deepBlock`), dadurch kann der Adapter ganze Abschnitte auf einmal füllen. Bedrock nur an der Unterkante, Tiefenschiefer unter y = 0.
+- `base` liefert jetzt drei Felder: `height`, `moisture`, `temperature` (Temperatur sinkt mit der Höhe, Stufe `climate` läuft nach `base_fields`). Neue Erweiterungsversion 0.2.0. `PlanDocument` hat `Dimensions` (min_y, Höhe, Meeresspiegel; Vielfache von 16, Meeresspiegel innerhalb), im Binärformat als optionales Feld, nur gespeichert, wenn nicht Standard.
+- `Spawn.find`: nächstes trockenes Land in Ringen um die Weltmitte.
+
+**Backen und Speichern** (`core`)
+- Ordner `<Welt>/plannedworld/plan`: `manifest.bin` (Prüfsummen von Dokument und Feldern, Dateiliste, CRC-32), `document.pwpd` (das Plan-Dokument, Abschnitt 3) und je Feld `fields/<id>.pwfd`.
+- Feld-Datei: Kopf, deflate-gepackte Kacheln, Index (Stufe, Kachel, Ort, Länge), Fußzeile mit Indexort, Index-CRC und Endkennung. Eine abgeschnittene oder beschädigte Datei wird beim Öffnen erkannt.
+- **Kachelpyramide:** Stufe 0 ist das Feld, jede weitere fasst 2 × 2 Zellen zum Mittelwert zusammen, bis die Seite in eine Kachel (256 Zellen) passt. Für die Karte im Editor.
+- `BakedPlan` öffnet und prüft (Verzeichnis-CRC, Dokument gegen die Prüfsumme im Verzeichnis, Dateikopf gegen Dokument), liest Kacheln bei Bedarf mit LRU-Zwischenspeicher, thread-sicher. `verifyDeep` vergleicht die Feld-Prüfsumme aller Kacheln (für Tests und ein späteres Prüfwerkzeug).
+- **Failsafe** (`PlanBaker`): vorher Schätzung von Speicher und Platz, bei zu wenig Heap (Standard: 60 % des maximalen Heaps) oder Platz wird **vor dem Start abgelehnt** (`BakeRejectedException`, nichts verändert). Gebacken wird in `<plan>.baking`, danach Austausch in zwei Verschiebungen (alter Plan nach `.old`, neuer an die Stelle, erst dann löschen). Bei Fehler, Abbruch, Out-of-Memory oder ungültigem Dokument wird der Nachbarordner gelöscht, ein vorhandener Plan bleibt unverändert. Ein nach einem Absturz liegengebliebener Zustand wird beim nächsten Start aufgeräumt (`.old` wird zum Plan, wenn das Ziel fehlt).
+- **Grenze:** Die Felder entstehen vollständig im Speicher. Sehr große Welten werden deshalb durch die Schätzung abgelehnt. Ein streamendes Backen kommt mit dem Editor-Meilenstein.
+
+**Mod** (nur noch der Adapter)
+- `PlanProvider` lädt `<Welt>/plannedworld/plan` oder backt dort einen Standard-Plan aus dem Welt-Seed (Weltverzeichnis über `SERVER_STARTING`). Ein vorhandener, aber nicht lesbarer Plan wird **nie** stillschweigend ersetzt: die Welt startet nicht, Log und Meldung nennen Ursache und Ordner. Fehlt eine Erweiterung des Dokuments, steht ihr Name in der Meldung.
+- `PlannedChunkGenerator` baut mit dem `TerrainBuilder`, ohne Vanilla-Noise, Carver, Dekoration (`applyBiomeDecoration` ist leer) und Strukturen (keine Struktursets). Ganze tiefe Abschnitte werden aus einem vorgebauten Behälter kopiert. Heightmaps `OCEAN_FLOOR_WG` und `WORLD_SURFACE_WG` aus der Spalte. `getBaseHeight`/`getBaseColumn` aus derselben Spalte.
+- `PlanBiomeSource` fragt das Biom je Viertelblock-Spalte aus dem Kern ab, mit kleinem Zwischenspeicher je Thread (Minecraft fragt dieselbe Spalte für jede Höhenstufe ab, im hohen Preset mehr als tausendmal je Chunk). Die Liste im Preset muss alle Biome von `BiomeRules.ALL` enthalten, sonst bricht der Start mit der Liste der fehlenden Biome ab.
+- Entfernt: v1-Planer im Mod (`PlanHolder`, Dorf-Strukturplatzierung, Struktur-Set `villages`, Testbiom `test_meadow`). `planner-core` bleibt im Repo, wird vom Mod nicht mehr benutzt. Der Mod bündelt `api`, `core` und `base` als Jar-in-Jar.
+
+**Tests**
+- `core`: 80+ Tests (Dokument, Registrierung, Stufen, Felder, Speicher, Gelände). Pyramide, Rundreise Speichern/Laden (Werte und Prüfsummen gleich), Abbruch, ungültiges Dokument, zu große Welt, liegengebliebene Ordner, abgeschnittene und beschädigte Dateien, fremdes Dokument, parallele Lesezugriffe mit kleinem Zwischenspeicher.
+- Referenzwerte für Felder **und Gelände** (Spalten-Prüfsumme) laufen zusätzlich im Interpreter, mit C1 und mit einem Kern.
+- Dedicated Server (Container, kein Grafik-Client): Welt wird gebacken (16384 Blöcke, rund 3 s), 1024 Chunks erzeugt, Draufsicht zeigt glatte Küste ohne Chunk-Raster. Neustart lädt den Plan ohne neu zu backen (gleiche Prüfsumme, gleicher Spawn). Der Vanilla-Protokoll-Client tritt bei und erhält Chunks. Hohes Preset erzeugt 256 Chunks ohne Fehler.
+
+**Bewusst nicht in Meilenstein 2:** Vorgenerieren (ohne Features nichts zu tun, bleibt Sache von Distant Horizons und `forceload`), Gewässer und Straßen (3), Tests mit echtem Client, Shadern und Distant Horizons für das neue Gelände (macht der Repo-Besitzer), Gelände in der Höhe des hohen Presets skaliert noch nicht mit der Höhe.

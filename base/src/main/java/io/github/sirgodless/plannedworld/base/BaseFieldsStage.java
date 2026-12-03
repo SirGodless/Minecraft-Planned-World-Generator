@@ -23,7 +23,17 @@ final class BaseFieldsStage implements Stage {
 	@Override
 	public void run(StageContext ctx) {
 		long seed = ctx.seed();
-		ctx.field(BaseExtension.HEIGHT).fill((x, z) -> 40 + 80 * ValueNoise.fbm(seed, 1, x / 3000.0, z / 3000.0, 5));
-		ctx.field(BaseExtension.MOISTURE).fill((x, z) -> ValueNoise.fbm(seed, 2, x / 1500.0, z / 1500.0, 4));
+		long sea = ctx.document().dimensions().seaLevel();
+		ctx.field(BaseExtension.HEIGHT).fill((x, z) -> {
+			// Rauschen liegt meist zwischen 0,25 und 0,75: um 0,5 gedehnt. Unter Null flach abfallend (Meer),
+			// darueber steiler und bei grossen Werten mit zusaetzlichem Anstieg (Gebirge).
+			double e = ValueNoise.fbm(seed, 1, x / 3000.0, z / 3000.0, 5) - 0.5;
+			double rise = Math.max(0, e - 0.08);
+			return sea + (e < 0 ? 260 * e : 200 * e + 900 * rise * rise);
+		});
+		ctx.field(BaseExtension.MOISTURE).fill((x, z) -> {
+			double v = (ValueNoise.fbm(seed, 2, x / 1500.0, z / 1500.0, 4) - 0.5) * 2.4 + 0.5;
+			return Math.min(1, Math.max(0, v));
+		});
 	}
 }

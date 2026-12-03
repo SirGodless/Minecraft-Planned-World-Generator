@@ -33,7 +33,7 @@ class PlanRunnerTest {
 	@Test
 	void aWorldWithoutFeaturesWorks() {
 		PlanResult r = PlanRunner.run(emptyWorld(4096, 1), registry(), 1);
-		assertEquals(List.of(Id.parse("plannedworld:base_fields")), r.stageOrder());
+		assertEquals(List.of(Id.parse("plannedworld:base_fields"), Id.parse("plannedworld:climate")), r.stageOrder());
 		double h = r.fields().get(BaseExtension.HEIGHT).sample(0, 0);
 		assertTrue(h >= 40 && h <= 120, "Hoehe " + h);
 		double m = r.fields().get(BaseExtension.MOISTURE).sample(0, 0);
@@ -60,7 +60,7 @@ class PlanRunnerTest {
 	@Test
 	void referenceWorldChecksumStaysFixed() {
 		// Aendert sich dieser Wert, hat sich die Basislandschaft geaendert (Erweiterungsversion anheben).
-		assertEquals("c68eef66d7317f2f38a29da7a7f4da0bbfbe222ea327e1a62f2fb4f3188785e5", PlanRunner.run(emptyWorld(4096, 12345), registry(), 4).fieldsChecksum());
+		assertEquals("f42d326be2ea35c4481a0408e50d8ed82aca0e41b308714da0091fbc4f14ada7", PlanRunner.run(emptyWorld(4096, 12345), registry(), 4).fieldsChecksum());
 	}
 
 	@Test

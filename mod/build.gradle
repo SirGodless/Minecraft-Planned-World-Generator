@@ -24,9 +24,13 @@ dependencies {
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-	// Planer-Kern: normale Abhaengigkeit und als Jar-in-Jar in die Mod-Jar gepackt
-	implementation project(':planner-core')
-	include project(':planner-core')
+	// Kern ohne Minecraft: normale Abhaengigkeiten und als Jar-in-Jar in die Mod-Jar gepackt
+	implementation project(':api')
+	implementation project(':core')
+	implementation project(':base')
+	include project(':api')
+	include project(':core')
+	include project(':base')
 }
 
 processResources {

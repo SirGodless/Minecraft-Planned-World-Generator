@@ -29,8 +29,7 @@
 						"minecraft:warm_ocean",
 						"minecraft:windswept_hills",
 						"minecraft:river",
-						"minecraft:frozen_river",
-						"plannedworld:test_meadow"
+						"minecraft:frozen_river"
 					]
 				},
 				"min_y": -2032,

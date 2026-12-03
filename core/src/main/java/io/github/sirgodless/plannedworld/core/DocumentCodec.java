@@ -35,6 +35,7 @@ public final class DocumentCodec {
 	private static final int D_EXTENSION = 3;
 	private static final int D_BLOCKED = 4;
 	private static final int D_FEATURE = 5;
+	private static final int D_DIMENSIONS = 6;
 
 	// Feature
 	private static final int F_ID = 1;
@@ -66,6 +67,13 @@ public final class DocumentCodec {
 		p = new Bin.Writer();
 		p.i64(doc.seed());
 		w.field(D_SEED, p.toBytes());
+		if (!doc.dimensions().equals(PlanDocument.Dimensions.DEFAULT)) {
+			p = new Bin.Writer();
+			p.zigzag(doc.dimensions().minY());
+			p.zigzag(doc.dimensions().height());
+			p.zigzag(doc.dimensions().seaLevel());
+			w.field(D_DIMENSIONS, p.toBytes());
+		}
 		for (PlanDocument.ExtensionRef e : doc.extensions()) {
 			p = new Bin.Writer();
 			p.string(e.id().toString());
@@ -86,14 +94,7 @@ public final class DocumentCodec {
 
 	/** Haengt die CRC-32 ueber alle bisherigen Bytes an. Sie erkennt abgeschnittene und beschaedigte Dateien. */
 	static byte[] withTrailer(byte[] body) {
-		java.util.zip.CRC32 crc = new java.util.zip.CRC32();
-		crc.update(body);
-		byte[] out = java.util.Arrays.copyOf(body, body.length + 4);
-		long v = crc.getValue();
-		for (int i = 0; i < 4; i++) {
-			out[body.length + i] = (byte) (v >>> (24 - 8 * i));
-		}
-		return out;
+		return Crc.append(body);
 	}
 
 	public static PlanDocument decode(byte[] bytes) {
@@ -126,18 +127,13 @@ public final class DocumentCodec {
 		if (version != FORMAT_VERSION) {
 			throw new DocumentFormatException("Formatversion " + version + " wird nicht unterstuetzt (erwartet " + FORMAT_VERSION + ")");
 		}
-		java.util.zip.CRC32 crc = new java.util.zip.CRC32();
-		crc.update(bytes, 0, bytes.length - 4);
-		long stored = 0;
-		for (int i = 0; i < 4; i++) {
-			stored = (stored << 8) | (bytes[bytes.length - 4 + i] & 0xFF);
-		}
-		if (stored != crc.getValue()) {
+		if (!Crc.verify(bytes)) {
 			throw new DocumentFormatException("Pruefsumme stimmt nicht: Datei ist beschaedigt oder abgeschnitten");
 		}
 		Bin.Reader r = new Bin.Reader(bytes, 6, bytes.length - 4);
 		Long worldSize = null;
 		Long seed = null;
+		PlanDocument.Dimensions dimensions = PlanDocument.Dimensions.DEFAULT;
 		List<PlanDocument.ExtensionRef> extensions = new ArrayList<>();
 		List<String> blocked = new ArrayList<>();
 		List<Feature> features = new ArrayList<>();
@@ -150,6 +146,7 @@ public final class DocumentCodec {
 			switch (tag) {
 				case D_WORLD_SIZE -> worldSize = f.i64();
 				case D_SEED -> seed = f.i64();
+				case D_DIMENSIONS -> dimensions = new PlanDocument.Dimensions((int) f.zigzag(), (int) f.zigzag(), (int) f.zigzag());
 				case D_EXTENSION -> extensions.add(new PlanDocument.ExtensionRef(Id.parse(f.string()), f.string()));
 				case D_BLOCKED -> blocked.add(f.string());
 				case D_FEATURE -> features.add(decodeFeature(payload, 0));
@@ -159,7 +156,7 @@ public final class DocumentCodec {
 		if (worldSize == null || seed == null) {
 			throw new DocumentFormatException("Weltgroesse oder Seed fehlt");
 		}
-		return new PlanDocument(worldSize, seed, extensions, new java.util.TreeSet<>(blocked), features, unknown);
+		return new PlanDocument(worldSize, seed, dimensions, extensions, new java.util.TreeSet<>(blocked), features, unknown);
 	}
 
 	// ---- Feature ----

@@ -170,6 +170,24 @@ public final class TiledField implements FieldGrid {
 		}
 	}
 
+	/** Kachelschluessel aufsteigend. */
+	long[] sortedTileKeys() {
+		return tiles.keySet().stream().mapToLong(Long::longValue).sorted().toArray();
+	}
+
+	float[] tileData(long key) {
+		return tiles.get(key);
+	}
+
+	/** Setzt eine ganze Kachel (beim Laden). */
+	void putTile(long key, float[] data) {
+		tiles.put(key, data);
+	}
+
+	static long tileKey(int tx, int tz) {
+		return key(tx, tz);
+	}
+
 	/** SHA-256 ueber Kachelschluessel (aufsteigend) und Werte. Kacheln, die es nicht gibt, zaehlen nicht. */
 	public String checksum() {
 		try {

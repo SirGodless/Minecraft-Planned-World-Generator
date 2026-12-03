@@ -1,0 +1,40 @@
+package io.github.sirgodless.plannedworld.base;
+
+import io.github.sirgodless.plannedworld.api.FieldGrid;
+import io.github.sirgodless.plannedworld.api.Id;
+import io.github.sirgodless.plannedworld.api.Stage;
+import io.github.sirgodless.plannedworld.api.StageContext;
+import java.util.Set;
+
+/** Temperatur aus Rauschen, nach oben kaelter. Liest die Hoehe und folgt deshalb auf die Grundfelder. */
+final class ClimateStage implements Stage {
+
+	private static final Id ID = new Id("plannedworld", "climate");
+
+	@Override
+	public Id id() {
+		return ID;
+	}
+
+	@Override
+	public Set<Id> readsFields() {
+		return Set.of(BaseExtension.HEIGHT);
+	}
+
+	@Override
+	public Set<Id> writesFields() {
+		return Set.of(BaseExtension.TEMPERATURE);
+	}
+
+	@Override
+	public void run(StageContext ctx) {
+		long seed = ctx.seed();
+		double sea = ctx.document().dimensions().seaLevel();
+		FieldGrid height = ctx.field(BaseExtension.HEIGHT);
+		ctx.field(BaseExtension.TEMPERATURE).fill((x, z) -> {
+			double v = (ValueNoise.fbm(seed, 3, x / 5000.0, z / 5000.0, 3) - 0.5) * 2.6 + 0.55;
+			v -= 0.006 * Math.max(0, height.sample(x, z) - sea);
+			return Math.min(1, Math.max(0, v));
+		});
+	}
+}
