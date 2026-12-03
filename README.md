@@ -1,6 +1,6 @@
 # Planned World Generator
 
-Fabric mod for Minecraft Java 26.x. It replaces the world generator with one that plans features (rivers, lakes, roads, later settlements) first and shapes the terrain around them afterwards. Details: [docs/entwurf-v2.md](docs/entwurf-v2.md) (design document, German).
+Fabric mod for Minecraft Java 26.x. It replaces the world generator with one that plans features (rivers, lakes, roads, later settlements) first and shapes the terrain around them afterwards. Details: [docs/entwurf-v2.md](docs/entwurf-v2.md) (design document, German); open points and the plan for the next milestone: [docs/open-points.md](docs/open-points.md).
 
 **Status:** milestones 0 to 3 are done: core, bake and storage, terrain from the plan, hills, lakes, springs, rivers and roads. The world is built from a plan document that is baked once. There is no editor yet; a text file `<world>/plannedworld/plan.txt` serves as a developer tool (see [docs/example-plan.txt](docs/example-plan.txt)).
 
@@ -12,8 +12,8 @@ Fabric mod for Minecraft Java 26.x. It replaces the world generator with one tha
 | `core` | Implementation: plan document, registry, stages, baking and storage, terrain sampler. Pure Java, no Minecraft. |
 | `base` | The built-in extension (base landscape and the feature types). Only uses `api`. |
 | `mod` | The Fabric mod. Adapter to Minecraft (chunk generator, biome source); bundles `api`, `core` and `base`. |
-| `planner-core` | The v1 planner. Not used by the mod anymore. |
-| `docs` | Design document, spike results, decisions. |
+| `docs` | Design document, open points, decisions; `docs/archive` holds the old phase 0/1 documents. |
+| `tools` | Helper scripts (top view of a generated world, vanilla protocol probe). |
 
 ## Build
 

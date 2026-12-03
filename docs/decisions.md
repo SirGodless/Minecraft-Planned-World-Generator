@@ -19,7 +19,7 @@ Die Weltgenerierung wird so weit wie möglich von Vanilla getrennt, und was Vani
 
 ## Phase 1: Startwerte und Entscheidungen
 
-- **Startwerte** für die offene Entscheidung der Spec (Breite von Flüssen und Straßen, Brückentypen, Dorfabstand, Gebirgshöhe) stehen in `docs/phase-1-planer.md` und in `PlanConfig.defaults`.
+- **Startwerte** für die offene Entscheidung der Spec (Breite von Flüssen und Straßen, Brückentypen, Dorfabstand, Gebirgshöhe) stehen in `docs/archive/phase-1-planer.md` und in `PlanConfig.defaults`.
 - **Siedlungen:** Standardabstand 2.500 Blöcke (auf Wunsch des Repo-Besitzers, sehr dünn besiedelt), über `settlementSpacingBlocks` und `--spacing` einstellbar. 640 Blöcke gäbe etwa ein Viertel der Siedlungen von 400. Die Planer-Tests nutzen einen festen Abstand von 640, damit sie unabhängig vom Standardwert viele Siedlungen, Straßen und Querungen prüfen. Planformat 8 (danach 9, siehe unten).
 - **Wassermenge einstellbar (Planformat 9):** `lakeAmount` (Standard 0,4, 0 = keine Seen) und `riverDensity` (Standard 1,0, 0 = keine Flüsse). Der Standard hat weniger als halb so viele Seen, weil Seen den größten Teil des Binnenwassers ausmachten.
 - **Straßen und Wasser (Planformat 9):** feste Kosten je Querung (200) plus Mindestabstand zwischen Querungen (200 Blöcke) mit Neuplanung (höchstens drei Durchläufe). Straßen queren weniger und seltener direkt hintereinander, der Zusammenhang der Siedlungen bleibt (Test).
@@ -48,24 +48,24 @@ das in der Entwicklungsumgebung gesperrt war. Die Distribution ist deshalb nicht
 
 ## Projektstruktur
 
-- `planner-core`: reines Java, keine Minecraft-Abhängigkeit (Spec, Prinzip 7).
+- `planner-core` (v1-Planer, entfernt, siehe `docs/archive/README.md`), jetzt `api`, `core`, `base`: reines Java, keine Minecraft-Abhängigkeit (Spec, Prinzip 7).
 - `mod`: Fabric-Mod mit getrennten Quellsets `main` (Server) und `client`, damit kein Client-Code in Plan und Generator gerät.
 - Package-Basis `io.github.sirgodless.plannedworld`, Mod-ID `plannedworld`.
 
 ## Ergebnisse aus Spikes, die die Spec ändern
 
 - **Zellgrößen (Spike 6):** `size_horizontal` und `size_vertical` gibt es in 26.3 nicht mehr. Die Zellgröße steht an der `interpolated`-Funktion
-  (Hauptgelände 4 × 4 × 8 Blöcke). Siehe `docs/spikes/spike-06-zellgroessen.md`.
-- **DensityFunction-API (Spike 1):** komplett neu (kompilierte Sampler). Siehe `docs/spikes/spike-01-densityfunction-api.md`.
+  (Hauptgelände 4 × 4 × 8 Blöcke). Siehe `docs/archive/spikes/spike-06-zellgroessen.md`.
+- **DensityFunction-API (Spike 1):** komplett neu (kompilierte Sampler). Siehe `docs/archive/spikes/spike-01-densityfunction-api.md`.
 
 - **Wasser (Spike 3):** Vanillas Fluid-Picker ist fest verdrahtet. Wasser pro Spalte geht nur über einen Mixin, der im Vanilla-`NoiseBasedChunkGenerator`
   den Picker ersetzt. Ein eigener ChunkGenerator bleibt unnötig (Prinzip 3 gilt), aber "Logik in Java" heißt hier: ein kleiner Mixin auf einen Vanilla-Typ.
-  Siehe `docs/spikes/spike-03-wasser.md`.
-- **Strukturen (Spike 4):** Eigener Placement-Typ plus zwei kleine Mixins (Vanilla-Dörfer abschalten, Drehung vom Plan). Siehe `docs/spikes/spike-04-strukturplatzierung.md`.
-- **Biome (Spike 2):** Eigene `BiomeSource` im Vanilla-Noise-Generator, kein Mixin nötig. Sie ist der saubere Ort, um "Planwelt" zu erkennen. Siehe `docs/spikes/spike-02-biome.md`.
-- **Multiplayer (Spike 8):** Auf Protokollebene können Clients ohne Fabric beitreten, solange nichts in einer von Fabric synchronisierten Registry (block, item, entity_type, fluid, mob_effect, potion, sound_event, particle_type) landet. Siehe `docs/spikes/spike-08-vanilla-clients.md`. Neu in 26.3: `white-list=true` als Standard.
-- **Höhe (Spike 7):** Chunk-Zeit wächst etwa proportional zur Höhe (4.064 statt 384 Blöcke: grob 6- bis 12-fach). Höhe bleibt konfigurierbar, Standard Vanilla. Siehe `docs/spikes/spike-07-hoehe.md`.
-- **Backen (Spike 5):** Stellvertreter-Last bei 8192² braucht rund 1 GB Heap und etwa 5 s, bei 16384² rund 3,4 GB und 23 s (13 Byte Arbeitsspeicher pro Zelle). Siehe `docs/spikes/spike-05-backen.md`.
+  Siehe `docs/archive/spikes/spike-03-wasser.md`.
+- **Strukturen (Spike 4):** Eigener Placement-Typ plus zwei kleine Mixins (Vanilla-Dörfer abschalten, Drehung vom Plan). Siehe `docs/archive/spikes/spike-04-strukturplatzierung.md`.
+- **Biome (Spike 2):** Eigene `BiomeSource` im Vanilla-Noise-Generator, kein Mixin nötig. Sie ist der saubere Ort, um "Planwelt" zu erkennen. Siehe `docs/archive/spikes/spike-02-biome.md`.
+- **Multiplayer (Spike 8):** Auf Protokollebene können Clients ohne Fabric beitreten, solange nichts in einer von Fabric synchronisierten Registry (block, item, entity_type, fluid, mob_effect, potion, sound_event, particle_type) landet. Siehe `docs/archive/spikes/spike-08-vanilla-clients.md`. Neu in 26.3: `white-list=true` als Standard.
+- **Höhe (Spike 7):** Chunk-Zeit wächst etwa proportional zur Höhe (4.064 statt 384 Blöcke: grob 6- bis 12-fach). Höhe bleibt konfigurierbar, Standard Vanilla. Siehe `docs/archive/spikes/spike-07-hoehe.md`.
+- **Backen (Spike 5):** Stellvertreter-Last bei 8192² braucht rund 1 GB Heap und etwa 5 s, bei 16384² rund 3,4 GB und 23 s (13 Byte Arbeitsspeicher pro Zelle). Siehe `docs/archive/spikes/spike-05-backen.md`.
 - **Höhlen vorerst aus:** Vanillas Carver (Höhlen, Schluchten) sind in Planwelten abgeschaltet (Mixin auf `generateCarvers`), die Noise-Höhlen fehlen in unserer Dichtefunktion ohnehin. Eigene Höhlen kommen in Phase 7.
 - **Biom-Quelle (26.3):** `BiomeSource` arbeitet jetzt mit `createResolver(Climate.Sampler)` und `BiomeResolver`, nicht mehr mit `getNoiseBiome(x, y, z, sampler)`.
 - **Chunk-Stufen (26.3):** `NOISE` gibt es nicht mehr. Dichte, Oberfläche und Carver laufen in `TERRAIN`.

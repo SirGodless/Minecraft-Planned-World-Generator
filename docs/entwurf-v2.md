@@ -312,7 +312,7 @@ Offen:
 
 ## 27. Umsetzungsstand Meilenstein 1 (Kern)
 
-Neue Module neben dem v1-Code (`planner-core` und `mod` bleiben unverändert): `api` (Schnittstellen und Datentypen), `core` (Umsetzung), `base` (unsere Basislandschaft als Erweiterung, hängt nur von `api`). Kein Minecraft im Kern.
+Neue Module neben dem v1-Code (`planner-core`, inzwischen entfernt, und `mod` blieben zunächst unverändert): `api` (Schnittstellen und Datentypen), `core` (Umsetzung), `base` (unsere Basislandschaft als Erweiterung, hängt nur von `api`). Kein Minecraft im Kern.
 
 **Umgesetzt**
 - Datentypen: `Feature` (alle Felder aus Abschnitt 4, Kinder und Verweise in kanonischer Reihenfolge), `PlanDocument`, `Geometry` (Punkt, Linie mit Attributen je Punkt, Polygon), `ParamValue`, `FeatureType` mit Parameter-Schema und harten Grenzen, `FieldDef`, `Stage`, `Extension`, `Registry`, Meldungen als Übersetzungsschlüssel mit Parametern und Herkunft (Erweiterung).
@@ -354,7 +354,7 @@ Neue Module neben dem v1-Code (`planner-core` und `mod` bleiben unverändert): `
 - `PlanProvider` lädt `<Welt>/plannedworld/plan` oder backt dort einen Standard-Plan aus dem Welt-Seed (Weltverzeichnis über `SERVER_STARTING`). Ein vorhandener, aber nicht lesbarer Plan wird **nie** stillschweigend ersetzt: die Welt startet nicht, Log und Meldung nennen Ursache und Ordner. Fehlt eine Erweiterung des Dokuments, steht ihr Name in der Meldung.
 - `PlannedChunkGenerator` baut mit dem `TerrainBuilder`, ohne Vanilla-Noise, Carver, Dekoration (`applyBiomeDecoration` ist leer) und Strukturen (keine Struktursets). Ganze tiefe Abschnitte werden aus einem vorgebauten Behälter kopiert. Heightmaps `OCEAN_FLOOR_WG` und `WORLD_SURFACE_WG` aus der Spalte. `getBaseHeight`/`getBaseColumn` aus derselben Spalte.
 - `PlanBiomeSource` fragt das Biom je Viertelblock-Spalte aus dem Kern ab, mit kleinem Zwischenspeicher je Thread (Minecraft fragt dieselbe Spalte für jede Höhenstufe ab, im hohen Preset mehr als tausendmal je Chunk). Die Liste im Preset muss alle Biome von `BiomeRules.ALL` enthalten, sonst bricht der Start mit der Liste der fehlenden Biome ab.
-- Entfernt: v1-Planer im Mod (`PlanHolder`, Dorf-Strukturplatzierung, Struktur-Set `villages`, Testbiom `test_meadow`). `planner-core` bleibt im Repo, wird vom Mod nicht mehr benutzt. Der Mod bündelt `api`, `core` und `base` als Jar-in-Jar.
+- Entfernt: v1-Planer im Mod (`PlanHolder`, Dorf-Strukturplatzierung, Struktur-Set `villages`, Testbiom `test_meadow`). `planner-core` wurde danach aus dem Repo entfernt (letzter Stand: siehe `docs/archive/README.md`). Der Mod bündelt `api`, `core` und `base` als Jar-in-Jar.
 
 **Tests**
 - `core`: 80+ Tests (Dokument, Registrierung, Stufen, Felder, Speicher, Gelände). Pyramide, Rundreise Speichern/Laden (Werte und Prüfsummen gleich), Abbruch, ungültiges Dokument, zu große Welt, liegengebliebene Ordner, abgeschnittene und beschädigte Dateien, fremdes Dokument, parallele Lesezugriffe mit kleinem Zwischenspeicher.

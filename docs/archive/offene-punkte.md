@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Stand: 01.12.2026. Die beiden vorgemerkten Punkte (Wassermenge einstellbar, Straßen meiden Wasser) sind umgesetzt, siehe `docs/phase-1-planer.md`, Abschnitt "Wassermenge und Querungen" (Planformat 9).
+Stand: 01.12.2026. Die beiden vorgemerkten Punkte (Wassermenge einstellbar, Straßen meiden Wasser) sind umgesetzt, siehe `docs/archive/phase-1-planer.md`, Abschnitt "Wassermenge und Querungen" (Planformat 9).
 
 Restpunkt: Straßen können in seltenen Fällen weiter zwei Querungen dicht hintereinander haben, wenn der Fluss sich um die Straße schlängelt. Eine Straße am Ufer entlangzuführen, bis eine Querung reicht, wäre der nächste Schritt.
 

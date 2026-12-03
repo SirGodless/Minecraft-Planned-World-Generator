@@ -16,7 +16,5 @@ include 'api'
 include 'core'
 include 'base'
 
-// planner-core: v1 planner, pure Java, no Minecraft dependency (spec, rule 7); not used by the mod anymore
-include 'planner-core'
 // mod: Fabric mod, bundles api, core and base
 include 'mod'

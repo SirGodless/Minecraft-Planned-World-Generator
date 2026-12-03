@@ -3,7 +3,7 @@
 build/
 !gradle/wrapper/gradle-wrapper.jar
 
-# Loom / Minecraft-Laufzeit
+# Loom / Minecraft runtime
 run/
 mod/run/
 *.log
@@ -21,5 +21,5 @@ out/
 .DS_Store
 Thumbs.db
 
-# Lokale Spike-Arbeitsdaten (grosse Dumps, nicht einchecken)
-spikes/**/work/
+# Local scratch data (large dumps, do not commit)
+docs/archive/spikes/**/work/
