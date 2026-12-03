@@ -23,7 +23,7 @@ public final class BakedPlan implements FieldSource, AutoCloseable {
 	private record CacheKey(int field, int level, long tile) {
 	}
 
-	private record Open(FieldFile.Reader reader, int cellBlocks, double defaultValue, int levels) {
+	private record Open(FieldFile.Reader reader, int cellBlocks, double defaultValue, int levels, int tileCells) {
 	}
 
 	private final Path dir;
@@ -64,7 +64,7 @@ public final class BakedPlan implements FieldSource, AutoCloseable {
 					r.close();
 					throw new BakeException(LocalizedText.of("bake.error.mismatch", dir.toString()));
 				}
-				plan.files.add(new Open(r, r.meta.cellBlocks(), r.meta.defaultValue(), r.meta.levels()));
+				plan.files.add(new Open(r, r.meta.cellBlocks(), r.meta.defaultValue(), r.meta.levels(), r.meta.tileCells()));
 				plan.fieldIndex.put(id, i);
 			}
 			return plan;
@@ -140,14 +140,27 @@ public final class BakedPlan implements FieldSource, AutoCloseable {
 		return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
 	}
 
+	/** Wert der Zelle an einer Weltposition ohne Interpolation (Stufe 0). */
+	@Override
+	public double nearest(Id field, double x, double z) {
+		int fi = index(field);
+		int cb = files.get(fi).cellBlocks();
+		return cell(fi, 0, (int) Math.floor((x + worldSize / 2.0) / cb), (int) Math.floor((z + worldSize / 2.0) / cb), cb);
+	}
+
 	private double cell(int fi, int level, int cx, int cz, int cellBlocks) {
 		long side = (worldSize + cellBlocks - 1) / cellBlocks;
 		Open o = files.get(fi);
 		if (cx < 0 || cz < 0 || cx >= side || cz >= side) {
 			return o.defaultValue();
 		}
-		float[] t = tile(fi, level, TiledField.tileKey(cx / TiledField.TILE, cz / TiledField.TILE));
-		return t == null ? o.defaultValue() : t[(cz % TiledField.TILE) * TiledField.TILE + (cx % TiledField.TILE)];
+		int tc = o.tileCells();
+		long key = TiledField.tileKey(cx / tc, cz / tc);
+		if (!o.reader().has(level, key)) {
+			return o.defaultValue(); // Kachel gibt es nicht: ohne Sperre und ohne Zwischenspeicher
+		}
+		float[] t = tile(fi, level, key);
+		return t == null ? o.defaultValue() : t[(cz % tc) * tc + (cx % tc)];
 	}
 
 	private float[] tile(int fi, int level, long key) {

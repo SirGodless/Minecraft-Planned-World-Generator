@@ -35,17 +35,53 @@ public final class PlanBaker {
 	private PlanBaker() {
 	}
 
-	/** Schaetzt den Bedarf aus Weltgroesse und Feldern, ohne etwas zu rechnen. */
+	/**
+	 * Schaetzt den Bedarf aus Weltgroesse, Feldern und Flaeche der Feature-Bereiche, ohne etwas zu rechnen.
+	 * Duenne Felder zaehlen nur die Flaeche der Bereiche, auf Kachelgroesse aufgerundet.
+	 */
 	public static BakeEstimate estimate(PlanDocument doc, ExtensionRegistry reg) {
+		long worldCells = 0;
+		long sparseFields = 0;
 		long cells = 0;
+		long withPyramid = 0;
+		long overhead = 0;
 		for (FieldDef def : reg.fields()) {
 			long side = (doc.worldSize() + def.cellBlocks() - 1) / def.cellBlocks();
-			cells += side * side;
+			if (def.sparse()) {
+				sparseFields++;
+			} else {
+				cells += side * side;
+				long raw = side * side * 4;
+				withPyramid += raw + raw / 3 + 1;
+				overhead += (long) FieldDef.DENSE_TILE * FieldDef.DENSE_TILE * 8; // Kacheln am Rand
+				worldCells += side * side;
+			}
 		}
-		long raw = cells * 4;
-		long withPyramid = raw + raw / 3 + 1;
-		long overhead = (long) reg.fields().size() * TiledField.TILE * TiledField.TILE * 8; // Kacheln am Rand
+		if (sparseFields > 0) {
+			long area = featureArea(doc, reg);
+			// je Seite eine Kachel Rand, und nie mehr als die ganze Welt
+			long cellsPerFine = Math.min(doc.worldSize() * doc.worldSize(), area);
+			long tile = FieldDef.SPARSE_TILE;
+			long rounded = cellsPerFine + (long) (4 * Math.sqrt((double) cellsPerFine) * tile) + 4 * tile * tile;
+			rounded = Math.min(rounded, doc.worldSize() * doc.worldSize() + 4 * tile * tile);
+			cells += rounded * sparseFields;
+			withPyramid += rounded * sparseFields * 4;
+		}
 		return new BakeEstimate(doc.worldSize(), reg.fields().size(), cells, withPyramid + overhead, withPyramid);
+	}
+
+	/** Summe der Flaechen der Feature-Grenzen (mit Einflussradius), grob und nach oben gerundet. */
+	private static long featureArea(PlanDocument doc, ExtensionRegistry reg) {
+		long area = 0;
+		try {
+			for (io.github.sirgodless.plannedworld.api.PlacedFeature f : GridIndex.build(doc, reg).all()) {
+				io.github.sirgodless.plannedworld.api.Box b = f.bounds();
+				area += (long) Math.ceil((b.maxX() - b.minX()) * (b.maxZ() - b.minZ()));
+			}
+		} catch (RuntimeException e) {
+			return doc.worldSize() * doc.worldSize(); // ungueltiges Dokument: Schaetzung ohne Index, schlimmster Fall
+		}
+		return area;
 	}
 
 	public static BakeResult bake(PlanDocument doc, ExtensionRegistry reg, Path target, BakeOptions opt) {

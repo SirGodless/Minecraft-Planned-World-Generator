@@ -39,12 +39,12 @@ public final class PlanRunner {
 		List<Id> order = new ArrayList<>();
 		for (Stage stage : reg.stagesInOrder()) {
 			order.add(stage.id());
-			stage.run(new Context(doc, index, fields, stage, messages));
+			stage.run(new Context(doc, index, fields, stage, messages, reg));
 		}
 		return new PlanResult(fields, messages, order, index, DocumentCodec.checksum(doc));
 	}
 
-	private record Context(PlanDocument doc, GridIndex index, TreeMap<Id, TiledField> fields, Stage stage, List<Message> out)
+	private record Context(PlanDocument doc, GridIndex index, TreeMap<Id, TiledField> fields, Stage stage, List<Message> out, ExtensionRegistry reg)
 			implements StageContext {
 
 		@Override
@@ -85,6 +85,11 @@ public final class PlanRunner {
 		@Override
 		public Rng randomForStage() {
 			return SplitMixRng.forStage(doc.seed(), stage.id().toString());
+		}
+
+		@Override
+		public java.util.Optional<io.github.sirgodless.plannedworld.api.FeatureType> featureType(Id id) {
+			return reg.type(id);
 		}
 
 		@Override

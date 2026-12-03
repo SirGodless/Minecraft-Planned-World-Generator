@@ -18,7 +18,12 @@ public record FeatureType(
 		Binding binding,
 		int maxPerParent,
 		String category,
-		int priority) {
+		int priority,
+		TerrainShaper shaper,
+		List<ClaimSpec> claims,
+		java.util.SortedMap<String, ClaimResponse> responses,
+		String influenceParam,
+		double influenceFactor) {
 
 	public enum GeometryKind { POINT, POLYLINE, POLYGON }
 
@@ -62,6 +67,8 @@ public record FeatureType(
 		tags = Collections.unmodifiableSortedSet(new TreeSet<>(tags));
 		params = List.copyOf(params);
 		attachesTo = Collections.unmodifiableSortedSet(new TreeSet<>(attachesTo));
+		claims = List.copyOf(claims);
+		responses = Collections.unmodifiableSortedMap(new java.util.TreeMap<>(responses));
 		if (maxPerParent < 0) {
 			throw new IllegalArgumentException("maxPerParent darf nicht negativ sein");
 		}
@@ -87,6 +94,11 @@ public record FeatureType(
 		private int maxPerParent;
 		private String category = "misc";
 		private int priority;
+		private TerrainShaper shaper;
+		private final List<ClaimSpec> claims = new ArrayList<>();
+		private final java.util.TreeMap<String, ClaimResponse> responses = new java.util.TreeMap<>();
+		private String influenceParam;
+		private double influenceFactor;
 
 		private Builder(Id id, GeometryKind geometry) {
 			this.id = id;
@@ -95,6 +107,13 @@ public record FeatureType(
 
 		public Builder influenceRadius(double r) {
 			this.influenceRadius = r;
+			return this;
+		}
+
+		/** Der Einflussradius waechst um {@code factor * Parameter(name)} (zum Beispiel der Radius eines Huegels). */
+		public Builder influenceFromParam(String name, double factor) {
+			this.influenceParam = name;
+			this.influenceFactor = factor;
 			return this;
 		}
 
@@ -133,8 +152,27 @@ public record FeatureType(
 			return this;
 		}
 
+		/** Formt das Gelaende fuer Features dieses Typs. */
+		public Builder shaper(TerrainShaper s) {
+			this.shaper = s;
+			return this;
+		}
+
+		/** Raumanspruch dieses Typs (Entwurf, Abschnitt 22). */
+		public Builder claim(ClaimSpec c) {
+			claims.add(c);
+			return this;
+		}
+
+		/** Wie dieser Typ reagiert, wenn ein Anspruch ihn betrifft, der {@code repelsTag} nennt. */
+		public Builder onClaim(String repelsTag, ClaimResponse r) {
+			responses.put(repelsTag, r);
+			return this;
+		}
+
 		public FeatureType build() {
-			return new FeatureType(id, geometry, influenceRadius, tags, params, attachesTo, binding, maxPerParent, category, priority);
+			return new FeatureType(id, geometry, influenceRadius, tags, params, attachesTo, binding, maxPerParent, category, priority,
+					shaper, claims, responses, influenceParam, influenceFactor);
 		}
 	}
 
@@ -149,6 +187,50 @@ public record FeatureType(
 			}
 		}
 		return false;
+	}
+
+	/** Einflussradius dieses Features: fester Teil plus Anteil eines Parameters. */
+	public double influence(Feature f) {
+		return influenceParam == null ? influenceRadius : influenceRadius + influenceFactor * numberParam(f, influenceParam);
+	}
+
+	/** Antwort auf einen Anspruch mit diesem Tag, Standard {@code WARN}. */
+	public ClaimResponse responseTo(String repelsTag) {
+		return responses.getOrDefault(repelsTag, ClaimResponse.WARN);
+	}
+
+	/** Wert eines Zahlenparameters aus dem Feature, sonst der Standardwert aus dem Schema. */
+	public double numberParam(Feature f, String name) {
+		ParamValue v = f.params().get(name);
+		if (v == null) {
+			for (ParamSpec p : params) {
+				if (p.name().equals(name)) {
+					v = p.defaultValue();
+				}
+			}
+		}
+		return switch (v) {
+			case ParamValue.Num n -> n.value();
+			case ParamValue.Int i -> (double) i.value();
+			case null -> throw new IllegalArgumentException("Parameter fehlt: " + name);
+			default -> throw new IllegalArgumentException("Parameter ist keine Zahl: " + name);
+		};
+	}
+
+	/** Wert eines Auswahlparameters aus dem Feature, sonst der Standardwert aus dem Schema. */
+	public String choiceParam(Feature f, String name) {
+		ParamValue v = f.params().get(name);
+		if (v == null) {
+			for (ParamSpec p : params) {
+				if (p.name().equals(name)) {
+					v = p.defaultValue();
+				}
+			}
+		}
+		if (v instanceof ParamValue.Choice c) {
+			return c.value();
+		}
+		throw new IllegalArgumentException("Parameter ist keine Auswahl: " + name);
 	}
 
 	public static Collection<String> emptyTags() {

@@ -27,7 +27,7 @@ final class FieldFile {
 
 	private static final byte[] HEAD = {'P', 'W', 'F', 'D'};
 	private static final byte[] TAIL = {'P', 'W', 'F', 'E'};
-	private static final int VERSION = 1;
+	private static final int VERSION = 2;
 	private static final int FOOTER = 8 + 4 + 4 + 4;
 
 	private FieldFile() {
@@ -37,7 +37,11 @@ final class FieldFile {
 	record Entry(long offset, int length) {
 	}
 
-	record Meta(Id id, int cellBlocks, long worldSize, double defaultValue, int levels) {
+	record Meta(Id id, int cellBlocks, long worldSize, double defaultValue, int levels, boolean sparse) {
+
+		int tileCells() {
+			return sparse ? FieldDef.SPARSE_TILE : FieldDef.DENSE_TILE;
+		}
 	}
 
 	/** Schluessel aus Stufe und Kachelschluessel. */
@@ -56,6 +60,7 @@ final class FieldFile {
 		head.i64(worldSize);
 		head.f64(def.defaultValue());
 		head.u8(levels.size());
+		head.u8(def.sparse() ? 1 : 0);
 		byte[] headBytes = head.toBytes();
 
 		Bin.Writer index = new Bin.Writer();
@@ -164,11 +169,15 @@ final class FieldFile {
 					throw new IOException("Feld-Datei hat Version " + version + ", erwartet " + VERSION);
 				}
 				Id id = Id.parse(h.string());
-				meta = new Meta(id, (int) h.varint(), h.i64(), h.f64(), h.u8());
+				meta = new Meta(id, (int) h.varint(), h.i64(), h.f64(), h.u8(), h.u8() == 1);
 			} catch (IOException | RuntimeException e) {
 				raf.close();
 				throw e instanceof IOException io ? io : new IOException("Feld-Datei ungueltig: " + file + ": " + e.getMessage(), e);
 			}
+		}
+
+		boolean has(int level, long key) {
+			return index.containsKey(new Key(level, key));
 		}
 
 		synchronized float[] readTile(int level, long key) throws IOException {
@@ -176,18 +185,19 @@ final class FieldFile {
 			if (e == null) {
 				return null;
 			}
+			int cells = meta.tileCells();
 			byte[] packed = new byte[e.length()];
 			raf.seek(e.offset());
 			raf.readFully(packed);
 			Inflater inf = new Inflater();
 			try {
 				inf.setInput(packed);
-				byte[] raw = new byte[TiledField.TILE * TiledField.TILE * 4];
+				byte[] raw = new byte[cells * cells * 4];
 				int n = inf.inflate(raw);
 				if (n != raw.length) {
 					throw new IOException("Kachel ist zu kurz");
 				}
-				float[] tile = new float[TiledField.TILE * TiledField.TILE];
+				float[] tile = new float[cells * cells];
 				ByteBuffer.wrap(raw).asFloatBuffer().get(tile);
 				return tile;
 			} catch (DataFormatException ex) {

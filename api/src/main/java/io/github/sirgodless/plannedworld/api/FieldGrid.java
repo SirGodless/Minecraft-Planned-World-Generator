@@ -19,6 +19,9 @@ public interface FieldGrid {
 	/** Bilineare Abfrage an einer Weltposition (Zellmitten als Stuetzstellen). */
 	double sample(double x, double z);
 
+	/** Wert der Zelle, in der die Weltposition liegt (keine Interpolation). Ausserhalb der Welt der Standardwert. */
+	double nearest(double x, double z);
+
 	/** Setzt jede Zelle aus ihrer Mittelpunktposition. Ergebnis haengt nicht von der Threadzahl ab. */
 	void fill(CellFunction f);
 }

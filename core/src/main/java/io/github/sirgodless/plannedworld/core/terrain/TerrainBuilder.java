@@ -1,5 +1,6 @@
 package io.github.sirgodless.plannedworld.core.terrain;
 
+import io.github.sirgodless.plannedworld.api.Blocks;
 import io.github.sirgodless.plannedworld.api.PlanDocument;
 
 /**

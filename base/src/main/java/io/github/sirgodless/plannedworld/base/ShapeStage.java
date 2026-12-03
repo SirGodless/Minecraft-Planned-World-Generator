@@ -1,0 +1,130 @@
+package io.github.sirgodless.plannedworld.base;
+
+import io.github.sirgodless.plannedworld.api.Box;
+import io.github.sirgodless.plannedworld.api.ClaimResponse;
+import io.github.sirgodless.plannedworld.api.ClaimSpec;
+import io.github.sirgodless.plannedworld.api.Feature;
+import io.github.sirgodless.plannedworld.api.FeatureType;
+import io.github.sirgodless.plannedworld.api.GeometryMath;
+import io.github.sirgodless.plannedworld.api.Id;
+import io.github.sirgodless.plannedworld.api.LocalizedText;
+import io.github.sirgodless.plannedworld.api.Message;
+import io.github.sirgodless.plannedworld.api.PlacedFeature;
+import io.github.sirgodless.plannedworld.api.Stage;
+import io.github.sirgodless.plannedworld.api.StageContext;
+import io.github.sirgodless.plannedworld.api.StandardFields;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Formt das Gelaende nach den Features (Entwurf, Abschnitte 10 und 22). Features werden von hoher zu
+ * niedriger Prioritaet abgearbeitet, bei Gleichstand nach ID. Jeder Feature-Typ bringt seinen eigenen
+ * {@code TerrainShaper} mit. Davor werden die Ansprueche geprueft. Scheitert ein Shaper, wird das Feature
+ * uebersprungen und gemeldet.
+ */
+final class ShapeStage implements Stage {
+
+	static final Id ID = new Id("plannedworld", "shape");
+
+	@Override
+	public Id id() {
+		return ID;
+	}
+
+	@Override
+	public Set<Id> readsFields() {
+		return Set.of(StandardFields.HEIGHT);
+	}
+
+	@Override
+	public Set<Id> writesFields() {
+		return Set.of(StandardFields.TERRAIN_TARGET, StandardFields.TERRAIN_WEIGHT, StandardFields.TERRAIN_PROTECT,
+				StandardFields.WATER_LEVEL, StandardFields.SURFACE);
+	}
+
+	private record Entry(PlacedFeature placed, FeatureType type) {
+	}
+
+	@Override
+	public void run(StageContext ctx) {
+		String source = BaseExtension.ID.toString();
+		List<Entry> entries = new ArrayList<>();
+		for (PlacedFeature pf : ctx.features().all()) {
+			ctx.featureType(pf.feature().type()).ifPresent(t -> {
+				if (t.shaper() != null && !blocked(ctx, t)) {
+					entries.add(new Entry(pf, t));
+				}
+			});
+		}
+		entries.sort(Comparator.<Entry>comparingInt(e -> -e.type().priority()).thenComparing(e -> e.placed().feature().id()));
+
+		Set<String> skipped = checkClaims(ctx, entries, source);
+
+		ShapeContextImpl shape = new ShapeContextImpl(ctx);
+		for (Entry e : entries) {
+			Feature f = e.placed().feature();
+			if (skipped.contains(f.id())) {
+				continue;
+			}
+			shape.begin(f.id());
+			try {
+				e.type().shaper().shape(shape, e.placed());
+				shape.commit();
+			} catch (RuntimeException ex) {
+				shape.discard();
+				ctx.messages().add(new Message(Message.Severity.NOT_GENERATED, f.id(), e.type().id().namespace(),
+						LocalizedText.of("shape.failed", e.type().id().toString(), f.id(), String.valueOf(ex.getMessage()))));
+			}
+		}
+	}
+
+	private static boolean blocked(StageContext ctx, FeatureType t) {
+		return ctx.document().blocked().contains(t.id().toString()) || ctx.document().blocked().contains(t.id().namespace());
+	}
+
+	/** Prueft Ansprueche. Gibt die IDs der Features zurueck, die wegen {@code SKIP} nicht gebaut werden. */
+	private static Set<String> checkClaims(StageContext ctx, List<Entry> entries, String source) {
+		Set<String> skipped = new HashSet<>();
+		Set<String> reported = new HashSet<>();
+		for (Entry claimer : entries) {
+			for (ClaimSpec spec : claimer.type().claims()) {
+				double limit = spec.distance() + (spec.distanceParam() == null ? 0
+						: spec.distanceFactor() * claimer.type().numberParam(claimer.placed().feature(), spec.distanceParam()));
+				Box area = claimer.placed().bounds().expand(limit);
+				for (PlacedFeature other : ctx.features().query(area)) {
+					if (other.feature().id().equals(claimer.placed().feature().id())) {
+						continue;
+					}
+					FeatureType otherType = ctx.featureType(other.feature().type()).orElse(null);
+					if (otherType == null || !otherType.tags().contains(spec.repelsTag())) {
+						continue;
+					}
+					double d = GeometryMath.distance(claimer.placed().geometry(), other.geometry());
+					if (d >= limit) {
+						continue;
+					}
+					String pair = other.feature().id() + "|" + claimer.placed().feature().id();
+					if (!reported.add(pair)) {
+						continue;
+					}
+					ClaimResponse response = otherType.responseTo(spec.repelsTag());
+					boolean generated = other.feature().origin().kind() == Feature.OriginKind.GENERATED;
+					if (response == ClaimResponse.SKIP && generated) {
+						skipped.add(other.feature().id());
+						ctx.messages().add(new Message(Message.Severity.NOT_GENERATED, other.feature().id(), source,
+								LocalizedText.of("claim.skipped", other.feature().id(), claimer.placed().feature().id(), spec.repelsTag(),
+										Long.toString(Math.round(d)))));
+					} else {
+						ctx.messages().add(new Message(Message.Severity.WARNING, other.feature().id(), source,
+								LocalizedText.of("claim.violation", other.feature().id(), claimer.placed().feature().id(), spec.repelsTag(),
+										Long.toString(Math.round(d)), Long.toString(Math.round(limit)))));
+					}
+				}
+			}
+		}
+		return skipped;
+	}
+}

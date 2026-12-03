@@ -47,7 +47,7 @@ public final class GridIndex implements FeatureIndex {
 	/** Gibt die Grenzen des Teilbaums zurueck. */
 	private Box place(Feature f, String parentId, double dx, double dz, ExtensionRegistry reg) {
 		Geometry abs = f.geometry().translated(dx, dz);
-		double radius = reg.type(f.type()).map(FeatureType::influenceRadius).orElse(0.0);
+		double radius = reg.type(f.type()).map(t -> t.influence(f)).orElse(0.0);
 		Box bounds = abs.bounds().expand(radius);
 		for (Feature c : f.children()) {
 			bounds = bounds.union(place(c, f.id(), abs.anchorX(), abs.anchorZ(), reg));

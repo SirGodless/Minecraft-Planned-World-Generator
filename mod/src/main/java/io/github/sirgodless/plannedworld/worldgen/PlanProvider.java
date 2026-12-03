@@ -8,6 +8,7 @@ import io.github.sirgodless.plannedworld.core.BakeException;
 import io.github.sirgodless.plannedworld.core.BakeOptions;
 import io.github.sirgodless.plannedworld.core.BakeResult;
 import io.github.sirgodless.plannedworld.core.BakedPlan;
+import io.github.sirgodless.plannedworld.core.DocumentText;
 import io.github.sirgodless.plannedworld.core.ExtensionRegistry;
 import io.github.sirgodless.plannedworld.core.PlanBaker;
 import io.github.sirgodless.plannedworld.core.terrain.Spawn;
@@ -116,11 +117,40 @@ public final class PlanProvider {
 		}
 	}
 
+	/**
+	 * Dokument fuer den ersten Bake: {@code <Welt>/plannedworld/plan.txt}, falls vorhanden (Entwicklerwerkzeug bis
+	 * zum Editor, siehe Entwurf Abschnitt 29), sonst ein leeres Standard-Dokument. Fehler im Text brechen den Start
+	 * mit Zeilennummer ab und nehmen nie stillschweigend den Standard.
+	 */
+	private static PlanDocument documentFromText(Key key, ExtensionRegistry reg) {
+		Path text = key.dir().resolveSibling("plan.txt");
+		PlanDocument empty = PlanDocument.empty(key.worldSize(), key.seed()).withDimensions(key.dims()).withExtensions(reg.extensions());
+		if (!Files.isRegularFile(text)) {
+			return empty;
+		}
+		try {
+			String content = Files.readString(text);
+			PlanDocument doc = DocumentText.parse(content, key.seed(), reg);
+			boolean hasWorldLine = content.lines().anyMatch(l -> l.strip().startsWith("world"));
+			if (!hasWorldLine) {
+				doc = new PlanDocument(key.worldSize(), key.seed(), key.dims(), doc.extensions(), doc.blocked(), doc.features(), doc.unknown());
+			}
+			if (doc.extensions().isEmpty()) {
+				doc = doc.withExtensions(reg.extensions());
+			}
+			PlannedWorldMod.LOGGER.info("Plan aus {} gelesen: {} Features", text, doc.features().size());
+			return doc;
+		} catch (IOException | RuntimeException e) {
+			PlannedWorldMod.LOGGER.error("plan.txt ({}) nicht lesbar: {}", text, e.getMessage());
+			throw new IllegalStateException("plan.txt nicht lesbar (" + text + "): " + e.getMessage(), e);
+		}
+	}
+
 	private static BakedPlan bakeDefault(Key key, ExtensionRegistry reg) {
-		PlanDocument doc = PlanDocument.empty(key.worldSize(), key.seed()).withDimensions(key.dims()).withExtensions(reg.extensions());
+		PlanDocument doc = documentFromText(key, reg);
 		int threads = Math.max(1, Runtime.getRuntime().availableProcessors() - 1);
 		long start = System.nanoTime();
-		PlannedWorldMod.LOGGER.info("Kein gebackener Plan in {}, backe Standard-Plan (Welt {} Bloecke, Seed {})", key.dir(), doc.worldSize(), doc.seed());
+		PlannedWorldMod.LOGGER.info("Kein gebackener Plan in {}, backe Plan (Welt {} Bloecke, Seed {})", key.dir(), doc.worldSize(), doc.seed());
 		BakeOptions opts = BakeOptions.defaults(threads).withProgress(
 				(step, f) -> PlannedWorldMod.LOGGER.info("Backen: {} {}%", step, Math.round(f * 100)));
 		try {

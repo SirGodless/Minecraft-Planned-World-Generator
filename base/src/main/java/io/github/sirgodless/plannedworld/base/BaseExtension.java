@@ -27,7 +27,7 @@ public final class BaseExtension implements Extension {
 
 	@Override
 	public String version() {
-		return "0.2.0";
+		return "0.3.0";
 	}
 
 	@Override
@@ -35,7 +35,19 @@ public final class BaseExtension implements Extension {
 		registry.field(new FieldDef(HEIGHT, CELL_BLOCKS, 0));
 		registry.field(new FieldDef(MOISTURE, CELL_BLOCKS, 0.5));
 		registry.field(new FieldDef(TEMPERATURE, CELL_BLOCKS, 0.5));
+		// Feine Schichten der Features: eine Zelle je Block, nur dort Kacheln, wo Features wirken
+		registry.field(new FieldDef(StandardFields.TERRAIN_TARGET, 1, 0, true));
+		registry.field(new FieldDef(StandardFields.TERRAIN_WEIGHT, 1, 0, true));
+		registry.field(new FieldDef(StandardFields.TERRAIN_PROTECT, 1, 0, true));
+		registry.field(new FieldDef(StandardFields.WATER_LEVEL, 1, StandardFields.NO_WATER, true));
+		registry.field(new FieldDef(StandardFields.SURFACE, 1, 0, true));
+		registry.featureType(BaseFeatures.hill());
+		registry.featureType(BaseFeatures.lake());
+		registry.featureType(BaseFeatures.spring());
+		registry.featureType(BaseFeatures.river());
+		registry.featureType(BaseFeatures.road());
 		registry.stage(new BaseFieldsStage());
 		registry.stage(new ClimateStage());
+		registry.stage(new ShapeStage());
 	}
 }

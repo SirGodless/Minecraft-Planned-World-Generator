@@ -22,11 +22,13 @@ import java.util.concurrent.Future;
  */
 public final class TiledField implements FieldGrid {
 
-	public static final int TILE = 256;
+	/** Kachelkante dichter Felder in Zellen (siehe {@link FieldDef#tileCells()}). */
+	public static final int TILE = FieldDef.DENSE_TILE;
 
 	private final FieldDef def;
 	private final long worldSize;
 	private final int cellsPerSide;
+	private final int tile;
 	private final int tilesPerSide;
 	private final int threads;
 	private final ConcurrentHashMap<Long, float[]> tiles = new ConcurrentHashMap<>();
@@ -39,7 +41,8 @@ public final class TiledField implements FieldGrid {
 			throw new IllegalArgumentException("Zu viele Zellen je Seite: " + cells);
 		}
 		this.cellsPerSide = (int) cells;
-		this.tilesPerSide = (cellsPerSide + TILE - 1) / TILE;
+		this.tile = def.tileCells();
+		this.tilesPerSide = (cellsPerSide + tile - 1) / tile;
 		this.threads = Math.max(1, threads);
 	}
 
@@ -56,6 +59,14 @@ public final class TiledField implements FieldGrid {
 	@Override
 	public int cellsPerSide() {
 		return cellsPerSide;
+	}
+
+	public int tileCells() {
+		return tile;
+	}
+
+	public FieldDef def() {
+		return def;
 	}
 
 	public int tileCount() {
@@ -75,8 +86,8 @@ public final class TiledField implements FieldGrid {
 		if (!inside(cx, cz)) {
 			return def.defaultValue();
 		}
-		float[] t = tiles.get(key(cx / TILE, cz / TILE));
-		return t == null ? def.defaultValue() : t[(cz % TILE) * TILE + (cx % TILE)];
+		float[] t = tiles.get(key(cx / tile, cz / tile));
+		return t == null ? def.defaultValue() : t[(cz % tile) * tile + (cx % tile)];
 	}
 
 	@Override
@@ -84,12 +95,12 @@ public final class TiledField implements FieldGrid {
 		if (!inside(cx, cz)) {
 			throw new IndexOutOfBoundsException("Zelle ausserhalb der Welt: " + cx + ", " + cz);
 		}
-		tile(cx / TILE, cz / TILE)[(cz % TILE) * TILE + (cx % TILE)] = (float) value;
+		tile(cx / tile, cz / tile)[(cz % tile) * tile + (cx % tile)] = (float) value;
 	}
 
 	private float[] tile(int tx, int tz) {
 		return tiles.computeIfAbsent(key(tx, tz), k -> {
-			float[] t = new float[TILE * TILE];
+			float[] t = new float[tile * tile];
 			java.util.Arrays.fill(t, (float) def.defaultValue());
 			return t;
 		});
@@ -109,6 +120,11 @@ public final class TiledField implements FieldGrid {
 		double c = get(x0, z0 + 1);
 		double d = get(x0 + 1, z0 + 1);
 		return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
+	}
+
+	@Override
+	public double nearest(double x, double z) {
+		return get((int) Math.floor((x + worldSize / 2.0) / def.cellBlocks()), (int) Math.floor((z + worldSize / 2.0) / def.cellBlocks()));
 	}
 
 	/** Mittelpunkt der Zelle in Weltkoordinaten. */
@@ -155,17 +171,17 @@ public final class TiledField implements FieldGrid {
 		int tx = index % tilesPerSide;
 		int tz = index / tilesPerSide;
 		float[] t = tile(tx, tz);
-		for (int lz = 0; lz < TILE; lz++) {
-			int cz = tz * TILE + lz;
+		for (int lz = 0; lz < tile; lz++) {
+			int cz = tz * tile + lz;
 			if (cz >= cellsPerSide) {
 				break;
 			}
-			for (int lx = 0; lx < TILE; lx++) {
-				int cx = tx * TILE + lx;
+			for (int lx = 0; lx < tile; lx++) {
+				int cx = tx * tile + lx;
 				if (cx >= cellsPerSide) {
 					break;
 				}
-				t[lz * TILE + lx] = (float) f.apply(centerX(cx), centerX(cz));
+				t[lz * tile + lx] = (float) f.apply(centerX(cx), centerX(cz));
 			}
 		}
 	}
@@ -195,7 +211,7 @@ public final class TiledField implements FieldGrid {
 			md.update(def.id().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
 			List<Long> keys = new ArrayList<>(tiles.keySet());
 			java.util.Collections.sort(keys);
-			java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocate(8 + TILE * TILE * 4);
+			java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocate(8 + tile * tile * 4);
 			for (long k : keys) {
 				buf.clear();
 				buf.putLong(k);

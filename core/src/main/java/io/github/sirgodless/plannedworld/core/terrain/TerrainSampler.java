@@ -1,5 +1,6 @@
 package io.github.sirgodless.plannedworld.core.terrain;
 
+import io.github.sirgodless.plannedworld.api.Blocks;
 import io.github.sirgodless.plannedworld.api.PlanDocument;
 import io.github.sirgodless.plannedworld.api.StandardFields;
 
@@ -33,13 +34,24 @@ public final class TerrainSampler {
 		double px = x + 0.5;
 		double pz = z + 0.5;
 		double base = fields.sample(StandardFields.HEIGHT, px, pz);
-		double above = Math.max(0, base - seaLevel);
+		// Feine Schichten der Features: Zielhoehe mit Gewicht, Schutz vor Feindetail, Wasserspiegel, Belag
+		double w = fields.nearest(StandardFields.TERRAIN_WEIGHT, px, pz);
+		double protect = 0;
+		double ground = base;
+		if (w > 0) {
+			ground = base * (1 - w) + fields.nearest(StandardFields.TERRAIN_TARGET, px, pz) * w;
+			protect = fields.nearest(StandardFields.TERRAIN_PROTECT, px, pz);
+		}
+		double above = Math.max(0, ground - seaLevel);
 		// Feindetail: Mittelwert null, auf Land staerker (Huegel), im Wasser schwach
-		double amp = base < seaLevel ? 1.5 : 2.0 + 0.05 * above;
+		double amp = ground < seaLevel ? 1.5 : 2.0 + 0.05 * above;
 		double detail = amp * 2 * (Noise.fbm(seed, 100, px / 40.0, pz / 40.0, 3) - 0.5);
-		double h = base + detail;
+		double h = ground + detail * (1 - protect);
 		int top = (int) Math.floor(h);
 		top = Math.min(Math.max(top, minY + 1), maxY - 2);
+		double wl = fields.nearest(StandardFields.WATER_LEVEL, px, pz);
+		int water = wl == StandardFields.NO_WATER ? seaLevel : Math.max(seaLevel, (int) wl);
+		int pathBlock = (int) fields.nearest(StandardFields.SURFACE, px, pz);
 
 		// Klimawerte, mit Rauschen verschoben, damit Biomgrenzen unregelmaessig verlaufen
 		double t = fields.sample(StandardFields.TEMPERATURE, px, pz) + 0.07 * 2 * (Noise.fbm(seed, 101, px / 28.0, pz / 28.0, 2) - 0.5);
@@ -50,9 +62,12 @@ public final class TerrainSampler {
 		double slope = Math.sqrt(dx * dx + dz * dz) / 8.0;
 
 		String biome = BiomeRules.choose(top - seaLevel + 0.5, band, slope, t, m);
+		if (water > seaLevel && top < water) {
+			biome = t < 0.18 ? "minecraft:frozen_river" : "minecraft:river";
+		}
 		int surface;
 		int filler;
-		if (top < seaLevel) {
+		if (top < water) {
 			boolean gravel = biome.equals("minecraft:deep_ocean") || biome.equals("minecraft:frozen_ocean");
 			surface = gravel ? Blocks.GRAVEL : Blocks.SAND;
 			filler = surface;
@@ -76,7 +91,10 @@ public final class TerrainSampler {
 				}
 			}
 		}
-		return new Column(top, seaLevel, surface, filler, biome);
+		if (pathBlock != 0 && top >= water) {
+			surface = pathBlock;
+		}
+		return new Column(top, water, surface, filler, biome);
 	}
 
 	/** Nur das Biom, fuer die Biom-Quelle. */

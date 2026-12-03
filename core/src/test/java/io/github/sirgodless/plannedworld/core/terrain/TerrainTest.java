@@ -1,5 +1,6 @@
 package io.github.sirgodless.plannedworld.core.terrain;
 
+import io.github.sirgodless.plannedworld.api.Blocks;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -29,7 +30,7 @@ class TerrainTest {
 	@BeforeAll
 	static void bake() {
 		PlanResult r = PlanRunner.run(DOC, ExtensionRegistry.of(List.of(new BaseExtension())), 2);
-		FieldSource src = (id, x, z) -> r.fields().get(id).sample(x, z);
+		FieldSource src = FieldSource.of(r.fields());
 		sampler = new TerrainSampler(src, SEED, DOC.dimensions());
 		builder = new TerrainBuilder(sampler, DOC.dimensions());
 	}
@@ -231,7 +232,7 @@ class TerrainTest {
 		MessageDigest ref = digest(sampler);
 		for (int threads : new int[] {1, 5}) {
 			PlanResult r = PlanRunner.run(DOC, ExtensionRegistry.of(List.of(new BaseExtension())), threads);
-			FieldSource src = (id, x, z) -> r.fields().get(id).sample(x, z);
+			FieldSource src = FieldSource.of(r.fields());
 			assertEquals(java.util.HexFormat.of().formatHex(ref.digest()),
 					java.util.HexFormat.of().formatHex(digest(new TerrainSampler(src, SEED, DOC.dimensions())).digest()), "Threads " + threads);
 			ref = digest(sampler);

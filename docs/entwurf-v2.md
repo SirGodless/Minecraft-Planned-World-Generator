@@ -230,7 +230,7 @@ Offen:
 | 0 (erledigt, Spike 9) | Test: eigene Biome und eigener Chunk-Generator mit Vanilla-Client, Registry-Synchronisierung, Spawn. Testwelt und Checkliste für Distant Horizons und Shader (Test macht der Repo-Besitzer am eigenen Rechner) | Ja/Nein für Abschnitt 13 und 20, Spike-Bericht |
 | 1 (erledigt, Abschnitt 27) | Kern: Dokument laden und speichern, Feature-Modell, Registrierung, Raumindex, Felder, Stufen | Dokument rein, Felder raus, Tests |
 | 2 (erledigt, Abschnitt 28) | Backen und Speichern (Kachelpyramide), Prüfsumme, Box-Bau-API mit Zerlegungstest, Chunk-Generator liest den Plan. Vorgenerieren entfällt (siehe Abschnitt 28) | Spielbare einfache Landschaft ohne Features |
-| 3 | Features: Gewässer und Straßen als erste Features, Beiträge zu Feldern, Ansprüche und Kollisionsregeln | Gelände um Gewässer und Straßen |
+| 3 (erledigt, Abschnitt 29) | Features: Gewässer und Straßen als erste Features, Beiträge zu Feldern, Ansprüche und Kollisionsregeln | Gelände um Gewässer und Straßen |
 | 4 | Bedingungen, Abhängigkeiten, Teile und Plätze (erster Elternteil: einfaches Dorf) | Schmied-Beispiel läuft |
 | 5 | Zufallsmodus (Generator) als Erweiterung | Seed erzeugt ein Dokument |
 | 6 | Editor außerhalb von Minecraft, 2D mit Zoom | Features setzen und einstellen |
@@ -362,3 +362,48 @@ Neue Module neben dem v1-Code (`planner-core` und `mod` bleiben unverändert): `
 - Dedicated Server (Container, kein Grafik-Client): Welt wird gebacken (16384 Blöcke, rund 3 s), 1024 Chunks erzeugt, Draufsicht zeigt glatte Küste ohne Chunk-Raster. Neustart lädt den Plan ohne neu zu backen (gleiche Prüfsumme, gleicher Spawn). Der Vanilla-Protokoll-Client tritt bei und erhält Chunks. Hohes Preset erzeugt 256 Chunks ohne Fehler.
 
 **Bewusst nicht in Meilenstein 2:** Vorgenerieren (ohne Features nichts zu tun, bleibt Sache von Distant Horizons und `forceload`), Gewässer und Straßen (3), Tests mit echtem Client, Shadern und Distant Horizons für das neue Gelände (macht der Repo-Besitzer), Gelände in der Höhe des hohen Presets skaliert noch nicht mit der Höhe.
+
+## 29. Umsetzungsstand Meilenstein 3 (Features: Hügel, Gewässer, Straßen)
+
+**Erweiterungs-Schnittstelle (`api`)**
+- `FeatureType` bekommt einen `TerrainShaper` (Formfunktion), Ansprüche (`ClaimSpec`: Tag, Abstand fest oder aus einem Parameter) und Antworten darauf (`ClaimResponse` `WARN` oder `SKIP`, Abschnitt 16 Punkt 15), dazu die Wirkweite (`influence`, fest oder aus einem Parameter), die den Raumindex bestimmt.
+- Ein Shaper sieht `ShapeContext`: Grundhöhe und bisherige Geländehöhe, `contribute(x, z, Contribution)`, `setWater`, `setSurface`, Schutz einer Zelle, Wasserspiegel, Attribute anderer Features (z. B. `level` eines Sees), Zufall je Feature, Meldungen. Beiträge sind `REPLACE`, `ADD`, `MAX` oder `MIN` mit Gewicht und **Härte**.
+- Alle Schreibzugriffe eines Features landen zuerst in einem Puffer und werden **nur bei Erfolg** übernommen. Wirft der Shaper, ist das Feature gar nicht im Gelände, die Meldung `shape.failed` nennt Erweiterung, Typ und ID (Abschnitt 16 Punkt 14).
+- `Blocks` wanderte von `core` nach `api` (Belag der Straße). `FieldDef` hat `sparse`.
+
+**Feine Schichten (Felder)**
+Fünf Felder mit **einer Zelle je Block**, nur dort in Kacheln gespeichert, wo Features wirken (`sparse`, Kachel 64 × 64, Standardwert sonst): `terrain_target`, `terrain_weight`, `terrain_protect`, `water_level`, `surface`. Die Dateien haben Format 2 (Byte `sparse` im Kopf), gebacken wird mit Schätzung nach Fläche der Feature-Grenzen. Eine Zelle je Block war nötig, weil Uferkamm und Wasserrand auf den Block genau sitzen müssen (Wasser läuft sonst über).
+
+**Reihenfolge und Mischung (`ShapeStage`)**
+- Features in Reihenfolge **Priorität absteigend, dann ID**. Jedes Feature malt über das bisherige Gelände: `Gelände' = Gelände · (1 − w) + Ziel · w`.
+- **Schutz** (`terrain_protect`) hält spätere Beiträge ab. Ein weicher Beitrag (Härte < 1) wird um den Schutz der Zelle geschwächt, ein harter (Wasserrinne, Uferkamm; Härte 1) setzt sich gegen weichen Schutz durch und wird nur von vollem Schutz (1) abgewiesen. Damit kann ein Fluss durch den weichen Rand eines Sees laufen, aber niemand baut in dessen Rinne oder Kamm.
+- Der Sampler skaliert das Feindetail mit `1 − Schutz`: Wasserrinnen, Kämme und Fahrbahnen sind glatt.
+- **Ansprüche** werden vor dem Formen geprüft (Abstand der Geometrien). `WARN` meldet `claim.violation`, `SKIP` lässt ein **generiertes** Feature weg (`NOT_GENERATED`, `claim.skipped`), von Hand gesetzte werden nur gemeldet.
+
+**Feature-Typen der Erweiterung `plannedworld:base` 0.3.0**
+| Typ | Geometrie | Wichtige Parameter (Standard) | Tags | Priorität |
+| --- | --- | --- | --- | --- |
+| `hill` | Punkt | `radius` 10–600 (150), `height` −150–300 (40) | `landform`, Anspruch auf `water` im Abstand 0,6 × Radius | 40 |
+| `lake` | Punkt | `radius` (40), `depth` (6), `bank_width` (8), `irregularity` (0,25) | `water`, `water_source`, `water_sink` | 30 |
+| `spring` | Punkt | `radius` (3), `depth` (2), `bank_width` (5) | `water`, `water_source` | 30 |
+| `river` | Linie | `width` (8), `depth` (3), `bank_width` (6), `max_gradient` (0,12), `max_fill` (6), `max_cut` (30), `anchor_distance` (30) | `water` | 20 |
+| `road` | Linie | `width` (4), `surface` (`dirt_path`, `gravel`, `cobblestone`), `max_grade` (0,3), `bank_width` (5) | `road` | 10 |
+
+- **See und Quelle** (`PoolShaper`): Becken mit unregelmäßigem Rand (drei Oberschwingungen, Zufallsstrom des Features, `StrictMath`). Der **Wasserspiegel ist der niedrigste Punkt des Randes**, Wasser kann dort nicht überlaufen. Er steht als Attribut `level` für Flüsse bereit.
+- **Fluss** (`RiverShaper`, Abschnitt 16 Punkte 19 und 20): Anfang und Ende brauchen Anschlüsse (`water_source`/`water_sink` im `anchor_distance`, oder das Meer am Ende), sonst Warnung (`river.no_start_anchor`, `river.no_end_anchor`). Der Spiegel **fällt nur**, höchstens `max_gradient` je Block (Stufen von einem Block werden akzeptiert). Folgt das Gelände nicht, wird eingeschnitten (Meldung `river.deep_cut` ab `max_cut`) oder der Damm auf höchstens `max_fill` begrenzt und das Wasser fällt steiler (`river.steep`). Liegt das Ende höher als der Anfang, meldet `river.uphill` und der Fluss fällt nicht unter den Anfang. Im Randbereich des Ziel-Gewässers liegt der Fluss auf dessen Spiegel (der Spiegel davor fällt mit dem erlaubten Gefälle darauf zu).
+- **Kein Überlaufen (hartes Prinzip):** Der Kamm liegt auf `Spiegel − 1`, direkt neben dem Wasser. Am Rand einer Spiegelstufe nimmt das Ufer den höchsten Spiegel der Nachbarschaft. Der Test `noDryColumnNextToWaterIsLowerThanTheWaterSurface` prüft über mehrere Seeds, dass **keine trockene Spalte neben Wasser niedriger als die Wasseroberfläche** liegt (das war der Fehler von v1: dort liefen Flüsse über und waren einen Block tief).
+- **Straße** (`RoadShaper`): folgt dem Gelände mit begrenzter Steigung (Vorwärts- und Rückwärtsdurchlauf), Fahrbahn quer eben, Böschung weich. Wasser hat Vorrang: Wo eine Straße einen Fluss kreuzt, bleibt das Wasser, die Straße setzt dort keinen Belag in die Rinne (Furt). Brücken sind Sache einer späteren Erweiterung.
+- **Hügel**: Beitrag `ADD` mit glockenförmigem Gewicht. Negative Höhe gibt eine Senke.
+
+**Sampler und Biome**
+- `TerrainSampler` liest die fünf Schichten (nächste Zelle ohne Interpolation), mischt Zielhöhe mit der Grundhöhe, nimmt den Wasserspiegel aus `water_level` (nie unter dem Meeresspiegel) und den Belag aus `surface`. Spalten unter einem Binnenwasserspiegel bekommen `minecraft:river` (`minecraft:frozen_river` bei Kälte) und Sand oder Kies als Grund. Seen haben ebenfalls das Biom Fluss (ein eigenes See-Biom kommt später).
+- Spawn meidet Wasser.
+
+**Textformat (Entwicklerwerkzeug bis zum Editor)**
+`DocumentText` (`core`) liest und schreibt das Dokument als Text (siehe `docs/beispiel-plan.txt`). Der Mod liest `<Welt>/plannedworld/plan.txt`, **wenn noch kein gebackener Plan existiert**, sonst gilt der gebackene Plan. Fehler im Text brechen den Start mit Zeilennummer ab, es wird nie stillschweigend der Standard genommen. Ohne `world`-Zeile gelten Größe, Höhen und Seed der Welt, ohne `extension`-Zeilen alle geladenen Erweiterungen.
+
+**Tests**
+- `ShapeTest`: Überlaufprinzip (sieben Seeds), Spiegel fällt entlang des Flusses, Warnung ohne Anschlüsse, Anspruch von Hügeln auf Wasser, Straßenbelag und Steigung, Wasser bleibt an der Furt, Prüfsumme der geformten Welt (fest, auch im Interpreter, mit C1 und mit einem Kern), gleiche Felder bei beliebiger Threadzahl, Backen und Wiederöffnen liefern dieselben Spalten, Textformat Rundreise.
+- Dedicated Server (Container): Plan aus `plan.txt` gebacken, 512 Chunks erzeugt, Draufsicht zeigt See mit unregelmäßigem Rand, Fluss in den See mündend, Straße mit Belag und Furt.
+
+**Bewusst nicht in Meilenstein 3:** automatisches Umleiten von Flüssen, Brücken, Wasserfälle als eigene Form (Stufen nur über das Gefälle-Limit samt Warnung), Zufallserzeugung (5), Lokalisierungsdateien für die Meldungsschlüssel (die Schlüssel stehen im Code, Texte kommen mit der Oberfläche), Strände und Sumpf an Ufern, Test mit echtem Client.

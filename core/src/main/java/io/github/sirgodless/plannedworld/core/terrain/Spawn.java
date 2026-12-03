@@ -20,7 +20,7 @@ public final class Spawn {
 					int x = i * 32;
 					int z = j * 32;
 					Column c = sampler.column(x, z);
-					if (c.top() >= sea + 2 && c.top() <= sea + 40 && isPlain(c.biome())) {
+					if (!c.underwater() && c.top() >= sea + 2 && c.top() <= sea + 40 && isPlain(c.biome())) {
 						return new int[] {x, z};
 					}
 				}

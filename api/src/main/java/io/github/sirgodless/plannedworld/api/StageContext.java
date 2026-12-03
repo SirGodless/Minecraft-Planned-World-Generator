@@ -20,5 +20,8 @@ public interface StageContext {
 	/** Zufallsstrom aus Seed und Stufen-ID. */
 	Rng randomForStage();
 
+	/** Registrierter Typ zu einer ID, damit Stufen Tags, Parameter und Anspruechen anderer Features nachschlagen koennen. */
+	java.util.Optional<FeatureType> featureType(Id id);
+
 	MessageSink messages();
 }

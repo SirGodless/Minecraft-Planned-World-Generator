@@ -1,6 +1,6 @@
 package io.github.sirgodless.plannedworld.worldgen;
 
-import io.github.sirgodless.plannedworld.core.terrain.Blocks;
+import io.github.sirgodless.plannedworld.api.Blocks;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;

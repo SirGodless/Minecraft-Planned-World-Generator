@@ -18,7 +18,8 @@ public final class BiomeRules {
 			"minecraft:plains", "minecraft:forest", "minecraft:dark_forest", "minecraft:swamp",
 			"minecraft:taiga", "minecraft:snowy_taiga", "minecraft:snowy_plains",
 			"minecraft:desert", "minecraft:savanna", "minecraft:jungle",
-			"minecraft:windswept_hills", "minecraft:snowy_slopes", "minecraft:stony_peaks", "minecraft:frozen_peaks");
+			"minecraft:windswept_hills", "minecraft:snowy_slopes", "minecraft:stony_peaks", "minecraft:frozen_peaks",
+			"minecraft:river", "minecraft:frozen_river");
 
 	/**
 	 * @param depth Hoehe ueber dem Meeresspiegel (negativ unter Wasser)

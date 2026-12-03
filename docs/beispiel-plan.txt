@@ -1,0 +1,33 @@
+# Beispielplan fuer Meilenstein 3. Datei als <Welt>/plannedworld/plan.txt ablegen, bevor die Welt
+# zum ersten Mal startet (es darf noch kein Ordner <Welt>/plannedworld/plan existieren).
+# Ohne "world"-Zeile gelten Weltgroesse, Hoehen und Seed des Welt-Presets. Koordinaten in Bloecken, Mitte = 0, 0.
+#
+# Quelle am hoeheren Ende, See am tieferen: Wasser fliesst nur bergab. Bei Seed 11 liegt die
+# Quelle bei 480 300 hoeher als der See bei -400 -200.
+
+feature quelle plannedworld:spring
+  at 480 300
+
+feature see plannedworld:lake
+  param radius=60
+  at -400 -200
+
+feature bach plannedworld:river
+  param width=8
+  line
+  v 480 300
+  v 100 100
+  v -200 -100
+  v -380 -200
+
+feature huegel plannedworld:hill
+  param radius=200
+  param height=80
+  at -100 300
+
+feature weg plannedworld:road
+  param surface=dirt_path
+  line
+  v -600 0
+  v 0 -50
+  v 600 -100

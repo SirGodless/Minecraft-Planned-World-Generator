@@ -28,6 +28,9 @@ public final class Pyramid {
 	public static List<TiledField> build(TiledField base, FieldDef def, long worldSize) {
 		List<TiledField> levels = new ArrayList<>();
 		levels.add(base);
+		if (def.sparse()) {
+			return levels; // duenne Felder haben nur die feine Stufe
+		}
 		TiledField current = base;
 		int count = levelsFor(base.cellsPerSide());
 		for (int level = 1; level < count; level++) {

@@ -40,6 +40,8 @@ tasks.named('test') {
 			includeTestsMatching '*PlanRunnerTest.sameDocumentGivesIdenticalFields'
 			includeTestsMatching '*TiledFieldTest'
 			includeTestsMatching '*TerrainTest.referenceTerrainStaysFixed'
+			includeTestsMatching '*ShapeTest.shapedWorldChecksumStaysFixed'
+			includeTestsMatching '*ShapeTest.sameDocumentGivesTheSameShapeForAnyThreadCount'
 		}
 	}
 	tasks.named('check') { dependsOn "test${name}" }
