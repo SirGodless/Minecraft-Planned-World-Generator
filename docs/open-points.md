@@ -6,10 +6,9 @@ State: after milestone 3 (see `docs/entwurf-v2.md`, sections 18 and 29). The des
 - **License:** decide the final license before any publication (README currently names PolyForm Noncommercial 1.0.0 with additional permissions, written without legal review).
 - **Distant Horizons and shaders with the new terrain:** retest after deleting the old DH data of the world. The vertical streaks in the sky seen in the milestone 2 test are unexplained (suspected stale DH data). The seed of the tested world is needed to reproduce coordinates (log line `Plan ready: ... seed N`).
 - **Singleplayer with the mod:** only the dedicated server and the vanilla protocol probe were tested (`tools/vanilla-probe`). Singleplayer is checked together with the editor.
-- **`/locate biome minecraft:river`:** untested.
 
 ## Known limitations of milestone 3
-- Lakes and springs get the biome `minecraft:river` (own lake biome later).
+- Lakes, springs and rivers get the biome `minecraft:river`, or `minecraft:frozen_river` where it is cold (so `/locate biome` has to name the right one). Verified: `/locate biome` finds both. Own lake biome later.
 - The tall preset does not scale the terrain with the height (maximum terrain height about 230).
 - Rivers: no rerouting, no waterfalls as a shape of their own (steps only through the gradient limit and a warning), no automatic anchors, no bridges. Roads cross rivers as a ford.
 - No in-game commands yet (design document, section 23). Features can only be found by their coordinates in the plan file.
