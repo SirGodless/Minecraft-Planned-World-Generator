@@ -35,7 +35,14 @@ Die Chunks mit `minecraft:plains` in den Regionsdateien sind unfertige Rand-Chun
 | C: Iris 1.11.7 + Sodium 0.9.2 + Shader-Paket Complementary Reimagined r5.10 (Fabric Loader 0.20.1) | **✓** Welt lädt, rosa Ebenen sichtbar, kein Absturz |
 | B: Distant Horizons, **nur auf dem Client** | **✓** laut Repo-Besitzer. Version nicht notiert, der Screenshot zeigt es nicht |
 
-Nicht getestet: Distant Horizons auch auf dem Server (Fernerzeugung durch unseren Generator), Wasser im eigenen Biom, Singleplayer mit Mod, Neustart und Wiederladen der Welt, `planned_tall`, `/locate biome`.
+| Neustart, Welt wieder laden | **✓** sieht gleich aus (Repo-Besitzer) |
+| Wasser im eigenen Biom | **✓** magenta (Repo-Besitzer) |
+| `planned_tall` (Höhe 4064, `min_y` -2032) mit Iris | **✓** Beitritt, Teleport auf Y 2032, Block gesetzt bei Y 2019, Himmel und Shader normal. Weltordner unter 50 MB |
+| Distant Horizons 3.3.4 **auf dem Server** (`SERVER_ONLY`) | **Läuft an, Wirkung offen.** Warnung im Log: `Unknown Chunk Generator detected: PlannedChunkGenerator, Distant Generation May Fail!` (Hinweis: bei Absturz Fernerzeugung abschalten oder `PRE_EXISTING_ONLY`). Die Erzeugungswarteschlange wird angelegt, es gab keinen Absturz. Ob DH über unseren Generator LODs erzeugt, ist nicht belegt: DH ist noch nicht eingestellt |
+
+Nicht getestet: Singleplayer mit Mod, `/locate biome`. Das Log des Repo-Besitzers zeigt Fabric API 0.168.0+26.3 (die Mod baut gegen 0.167.0). Vermutlich liegt eine Jar in `mod/run/mods`. Beides notieren, wenn Fehler auftreten.
+
+Befunde am echten Client (v1, im Entwurf als Anforderungen übernommen): Biom- und Strandgrenzen sind eckig (nächste Rasterzelle), Flüsse sind flach und Wasser läuft an Stufen über.
 
 ## Echter Client in der Entwicklungsumgebung: nicht möglich
 
@@ -79,4 +86,4 @@ Rückmeldung: pro Zeile ✓ oder ✗, bei ✗ der Log-Auszug oder ein Screenshot
 ## Folge für den Entwurf
 
 - Abschnitt 13 (eigene Biome per Datendatei): **bestätigt** (Server, Vanilla-Client).
-- Abschnitt 20: Vanilla-Chunk-Format und eigene Biome sind auf Protokoll- und Dateiebene tragfähig. Shader (Iris) und Distant Horizons (nur Client) laufen. Distant Horizons mit Server-Fernerzeugung ist offen.
+- Abschnitt 20: Vanilla-Chunk-Format und eigene Biome sind auf Protokoll- und Dateiebene tragfähig. Shader (Iris), Distant Horizons (Client) und das hohe Preset laufen. Distant Horizons mit Server-Fernerzeugung ist offen (Warnung: unbekannter Generator).

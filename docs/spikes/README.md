@@ -12,7 +12,7 @@ Stand: 30.11.2026, Minecraft 26.3. Jeder Bericht nennt Methode, Ergebnis und Gre
 | 6 | Zellgrößen der Noise Settings | **Spec überholt.** Zellgröße steht an der `interpolated`-Funktion, Gelände 4 × 4 × 8 | [spike-06](spike-06-zellgroessen.md) |
 | 7 | Chunk-Zeit bei 4064 statt 384 Höhe | **Etwa proportional zur Höhe**, grob 6- bis 12-fach | [spike-07](spike-07-hoehe.md) |
 | 8 | Vanilla-Clients können beitreten | **Protokollebene ja**, mit Positivkontrolle. Echter Client nicht getestet | [spike-08](spike-08-vanilla-clients.md) |
-| 9 | Eigene Biome per Datenpaket, Vanilla-Client, Checkliste DH/Shader (Meilenstein 0) | **Ja.** Biom in Registry-Paket und Chunks, Vanilla-Client, Iris-Shader und Distant Horizons (Client) laufen. Offen: Distant Horizons auf dem Server | [spike-09](spike-09-eigene-biome-clientcheck.md) |
+| 9 | Eigene Biome per Datenpaket, Vanilla-Client, Checkliste DH/Shader (Meilenstein 0) | **Ja.** Biom in Registry-Paket und Chunks, Vanilla-Client, Iris-Shader und Distant Horizons (Client) laufen. Hohes Preset läuft. Offen: Wirkung von Distant Horizons auf dem Server (läuft an, Warnung "unbekannter Generator") | [spike-09](spike-09-eigene-biome-clientcheck.md) |
 
 ## Mixins
 
