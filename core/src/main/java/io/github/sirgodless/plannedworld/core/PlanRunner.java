@@ -7,9 +7,11 @@ import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.Message;
 import io.github.sirgodless.plannedworld.api.MessageSink;
 import io.github.sirgodless.plannedworld.api.PlanDocument;
+import io.github.sirgodless.plannedworld.api.ResolvedPlan;
 import io.github.sirgodless.plannedworld.api.Rng;
 import io.github.sirgodless.plannedworld.api.Stage;
 import io.github.sirgodless.plannedworld.api.StageContext;
+import io.github.sirgodless.plannedworld.api.StandardStages;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -37,15 +39,21 @@ public final class PlanRunner {
 			fields.put(def.id(), new TiledField(def, doc.worldSize(), threads));
 		}
 		List<Id> order = new ArrayList<>();
+		ResolvedPlan[] resolved = new ResolvedPlan[1];
 		for (Stage stage : reg.stagesInOrder()) {
 			order.add(stage.id());
-			stage.run(new Context(doc, index, fields, stage, messages, reg));
+			Context context = new Context(doc, index, fields, stage, messages, reg, resolved);
+			if (stage instanceof ResolveStage resolveStage) {
+				resolved[0] = resolveStage.resolve(context, index);
+			} else {
+				stage.run(context);
+			}
 		}
-		return new PlanResult(fields, messages, order, index, DocumentCodec.checksum(doc));
+		return new PlanResult(fields, messages, order, index, DocumentCodec.checksum(doc), resolved[0]);
 	}
 
-	private record Context(PlanDocument doc, GridIndex index, TreeMap<Id, TiledField> fields, Stage stage, List<Message> out, ExtensionRegistry reg)
-			implements StageContext {
+	private record Context(PlanDocument doc, GridIndex index, TreeMap<Id, TiledField> fields, Stage stage, List<Message> out, ExtensionRegistry reg,
+			ResolvedPlan[] resolvedBox) implements StageContext {
 
 		@Override
 		public long seed() {
@@ -71,6 +79,7 @@ public final class PlanRunner {
 		public FieldGrid field(Id id) {
 			Set<Id> allowed = new TreeSet<>(stage.readsFields());
 			allowed.addAll(stage.writesFields());
+			allowed.addAll(stage.observesFields());
 			if (!allowed.contains(id)) {
 				throw new IllegalStateException("Stage " + stage.id() + " accesses the undeclared field " + id);
 			}
@@ -90,6 +99,15 @@ public final class PlanRunner {
 		@Override
 		public java.util.Optional<io.github.sirgodless.plannedworld.api.FeatureType> featureType(Id id) {
 			return reg.type(id);
+		}
+
+		@Override
+		public ResolvedPlan resolved() {
+			if (resolvedBox[0] == null) {
+				throw new IllegalStateException("Stage " + stage.id() + " asks for the resolution before " + StandardStages.RESOLVE
+						+ " has run (add it to runsAfter)");
+			}
+			return resolvedBox[0];
 		}
 
 		@Override

@@ -1,14 +1,17 @@
 package io.github.sirgodless.plannedworld.base;
 
+import io.github.sirgodless.plannedworld.api.Blocks;
 import io.github.sirgodless.plannedworld.api.ClaimResponse;
 import io.github.sirgodless.plannedworld.api.ClaimSpec;
 import io.github.sirgodless.plannedworld.api.FeatureType;
 import io.github.sirgodless.plannedworld.api.FeatureType.GeometryKind;
 import io.github.sirgodless.plannedworld.api.FeatureType.ParamSpec;
 import io.github.sirgodless.plannedworld.api.Id;
+import io.github.sirgodless.plannedworld.api.NeedSpec;
+import io.github.sirgodless.plannedworld.api.PlotSpec;
 import java.util.List;
 
-/** The feature types of the base extension: hill, lake, spring, river and road. */
+/** The feature types of the base extension: hill, lake, spring, river, road and the first settlement (village, market, smith). */
 final class BaseFeatures {
 
 	static final Id HILL = new Id("plannedworld", "hill");
@@ -16,6 +19,9 @@ final class BaseFeatures {
 	static final Id SPRING = new Id("plannedworld", "spring");
 	static final Id RIVER = new Id("plannedworld", "river");
 	static final Id ROAD = new Id("plannedworld", "road");
+	static final Id VILLAGE = new Id("plannedworld", "village");
+	static final Id MARKET = new Id("plannedworld", "market");
+	static final Id SMITH = new Id("plannedworld", "smith");
 
 	private BaseFeatures() {
 	}
@@ -80,6 +86,35 @@ final class BaseFeatures {
 				.param(ParamSpec.number("max_grade", 0.05, 1, 0.3))
 				.param(ParamSpec.number("bank_width", 1, 60, 5))
 				.shaper(new RoadShaper())
+				.build();
+	}
+
+	/** Simple village: a point with a radius. It provides the plots for its parts (design doc, section 8). */
+	static FeatureType village() {
+		return FeatureType.builder(VILLAGE, GeometryKind.POINT)
+				.influenceFromParam("radius", 1)
+				.tags("settlement").category("settlement").priority(50)
+				.param(ParamSpec.number("radius", 20, 400, 80))
+				.plots(new VillagePlots())
+				.build();
+	}
+
+	/** Market square in the middle of a village. */
+	static FeatureType market() {
+		return FeatureType.builder(MARKET, GeometryKind.POINT)
+				.influenceRadius(0).tags("market").category("settlement").priority(40)
+				.binding(FeatureType.Binding.BOUND).attachesTo("tag:settlement").maxPerParent(1)
+				.plot(PlotSpec.of("center", 9, 4, Blocks.COBBLESTONE))
+				.build();
+	}
+
+	/** Smith: needs a market in the same village and creates it if it is missing (design doc, section 7). */
+	static FeatureType smith() {
+		return FeatureType.builder(SMITH, GeometryKind.POINT)
+				.influenceRadius(0).tags("craft").category("settlement").priority(30)
+				.binding(FeatureType.Binding.BOUND).attachesTo("tag:settlement").maxPerParent(1)
+				.need(NeedSpec.createIfMissing(MARKET))
+				.plot(PlotSpec.of("inner", 6, 4, Blocks.GRAVEL))
 				.build();
 	}
 }

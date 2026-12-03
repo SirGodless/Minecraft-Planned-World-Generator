@@ -8,7 +8,8 @@ import io.github.sirgodless.plannedworld.api.StandardFields;
 
 /**
  * Our own base landscape as an extension. It only uses the public API (design doc, principle 6).
- * Very simple for now: height and moisture from noise. A world may do without any features.
+ * Very simple for now: height and moisture from noise, then hills, water, roads and a first village. A world may do
+ * without any features.
  */
 public final class BaseExtension implements Extension {
 
@@ -27,7 +28,7 @@ public final class BaseExtension implements Extension {
 
 	@Override
 	public String version() {
-		return "0.3.0";
+		return "0.4.0";
 	}
 
 	@Override
@@ -41,13 +42,22 @@ public final class BaseExtension implements Extension {
 		registry.field(new FieldDef(StandardFields.TERRAIN_PROTECT, 1, 0, true));
 		registry.field(new FieldDef(StandardFields.WATER_LEVEL, 1, StandardFields.NO_WATER, true));
 		registry.field(new FieldDef(StandardFields.SURFACE, 1, 0, true));
+		registry.field(new FieldDef(StandardFields.WATER_BODY_AREA, CELL_BLOCKS, 0));
 		registry.featureType(BaseFeatures.hill());
 		registry.featureType(BaseFeatures.lake());
 		registry.featureType(BaseFeatures.spring());
 		registry.featureType(BaseFeatures.river());
 		registry.featureType(BaseFeatures.road());
+		registry.featureType(BaseFeatures.village());
+		registry.featureType(BaseFeatures.market());
+		registry.featureType(BaseFeatures.smith());
+		for (var condition : BaseConditions.all()) {
+			registry.condition(condition);
+		}
 		registry.stage(new BaseFieldsStage());
 		registry.stage(new ClimateStage());
 		registry.stage(new ShapeStage());
+		registry.stage(new WaterBodiesStage());
+		registry.stage(new PlotStage());
 	}
 }

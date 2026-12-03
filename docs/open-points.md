@@ -1,6 +1,6 @@
 # Open points
 
-State: after milestone 3 (see `docs/entwurf-v2.md`, sections 18 and 29). The design document is German, this list is English.
+State: after milestone 4 (see `docs/milestone-4.md`, and `docs/entwurf-v2.md`, sections 18, 29 and 30). The design document is German, this list is English.
 
 ## Needs the project owner (tests on a real client or decisions)
 - **License:** decide the final license before any publication (README currently names PolyForm Noncommercial 1.0.0 with additional permissions, written without legal review).
@@ -16,17 +16,19 @@ State: after milestone 3 (see `docs/entwurf-v2.md`, sections 18 and 29). The des
 - Baking holds all fields in memory. Very large worlds are rejected beforehand; streaming bake comes with the editor milestone.
 - `plan.txt` is a developer tool and is only read while no baked plan exists. Delete `<world>/plannedworld/plan` to bake again.
 
+## Known limitations of milestone 4
+See `docs/milestone-4.md`, section "Not in milestone 4". Short: no houses yet (plots only level and mark the ground), villages only from the plan file, conditions cannot remove features that shape terrain themselves, no biome condition, plot kinds `center`, `inner`, `outskirts` only, the resolution is not stored in the baked plan, no per-instance priority.
+- **Test on a real client:** `docs/example-village.txt` (seed 7) shows a lake, a village with a market square (cobblestone) and a smith plot (gravel), and a generated village that does not exist. Not seen on a client yet.
+
 ## Housekeeping
 - The design document `docs/entwurf-v2.md`, `docs/decisions.md` and the spec are German (translation on request). New documents are English.
 - No CI yet. A workflow running `./gradlew check` (JDK 25) is the obvious next addition.
 - Nether and End stay vanilla (decided); nothing to do.
 
-## Milestone 4 (conditions, dependencies, parts and plots)
-Design: sections 6 (conditions), 7 (`needs`), 8 (parts and plots) of the design document. Goal: the smith example runs (a village with a market, a smith that needs the market).
-
-To decide before starting:
-1. **First parent type:** a simple village as a point feature with plots, or start with the plain mechanism (conditions and `needs`) on test fixtures and add the village afterwards?
-2. **Which conditions first:** suggestion: near water (uses the water bodies of milestone 3), height range, biome choice, other feature present.
-3. **Where conditions read data:** a stage has to publish the data (for example "connected water area with size"). Suggestion: an analysis stage `water_bodies` in `base`.
-4. **Plots in the terrain:** do plots flatten the terrain through the same contribution mechanism as roads (suggestion: yes, hard contribution with a bounded `terrain change`)?
-5. **Messages:** warning, error, not generated (design document, section 9). The core already carries the three severities; the editor display comes later.
+## Milestone 5 (random mode: a seed produces a document)
+Design: section 18, row 5, and the generator side of sections 6 to 8. To decide before starting:
+1. **First generator:** which feature types does the generator place first (hills, lakes and rivers on the base landscape, then villages)? Suggestion: terrain features first, so the plan from a seed can be checked in the dev server before villages are placed.
+2. **Weights:** conditions already return weights (`ResolvedFeature.weight`). Decide how weights turn into probabilities and counts (for example expected villages per area, rejection sampling with the weight).
+3. **Where generated documents live:** the generator writes a normal document (origin `generated`, generator ID) that is baked like any other. Does the generated document replace `plan.txt` or sit beside it for inspection?
+4. **Biome conditions:** publish the biome (or a coarse biome field) from a stage so that conditions can read it.
+5. **Richer layouts:** plot kinds such as "near the market", rectangular plots, rotation. Needed before houses.

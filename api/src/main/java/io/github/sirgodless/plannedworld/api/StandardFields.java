@@ -33,5 +33,11 @@ public final class StandardFields {
 	/** Surface block from {@link Blocks} (fine field), 0 if the block follows from the biome. */
 	public static final Id SURFACE = new Id("plannedworld", "surface");
 
+	/**
+	 * Area in square blocks of the connected body of water that the cell belongs to (coarse field, 0 without
+	 * water). Rivers, lakes and the sea count as water. Published for conditions such as "near water".
+	 */
+	public static final Id WATER_BODY_AREA = new Id("plannedworld", "water_body_area");
+
 	public static final double NO_WATER = -32768;
 }

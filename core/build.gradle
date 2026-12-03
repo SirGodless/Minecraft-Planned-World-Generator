@@ -42,6 +42,9 @@ tasks.named('test') {
 			includeTestsMatching '*TerrainTest.referenceTerrainStaysFixed'
 			includeTestsMatching '*ShapeTest.shapedWorldChecksumStaysFixed'
 			includeTestsMatching '*ShapeTest.sameDocumentGivesTheSameShapeForAnyThreadCount'
+			includeTestsMatching '*VillageTest.aVillageReferenceChecksumStaysFixed'
+			includeTestsMatching '*VillageTest.theResultIsTheSameForAnyThreadCount'
+			includeTestsMatching '*ResolveTest.theResultIsTheSameForAnyThreadCountAndExtensionOrder'
 		}
 	}
 	tasks.named('check') { dependsOn "test${name}" }

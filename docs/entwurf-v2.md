@@ -231,7 +231,7 @@ Offen:
 | 1 (erledigt, Abschnitt 27) | Kern: Dokument laden und speichern, Feature-Modell, Registrierung, Raumindex, Felder, Stufen | Dokument rein, Felder raus, Tests |
 | 2 (erledigt, Abschnitt 28) | Backen und Speichern (Kachelpyramide), Prüfsumme, Box-Bau-API mit Zerlegungstest, Chunk-Generator liest den Plan. Vorgenerieren entfällt (siehe Abschnitt 28) | Spielbare einfache Landschaft ohne Features |
 | 3 (erledigt, Abschnitt 29) | Features: Gewässer und Straßen als erste Features, Beiträge zu Feldern, Ansprüche und Kollisionsregeln | Gelände um Gewässer und Straßen |
-| 4 | Bedingungen, Abhängigkeiten, Teile und Plätze (erster Elternteil: einfaches Dorf) | Schmied-Beispiel läuft |
+| 4 (erledigt, Abschnitt 30) | Bedingungen, Abhängigkeiten, Teile und Plätze (erster Elternteil: einfaches Dorf) | Schmied-Beispiel läuft |
 | 5 | Zufallsmodus (Generator) als Erweiterung | Seed erzeugt ein Dokument |
 | 6 | Editor außerhalb von Minecraft, 2D mit Zoom | Features setzen und einstellen |
 | später | Untergrund, Bäume, Erze, Dörfer mit Stilen, Hub im Spiel | |
@@ -407,3 +407,7 @@ Fünf Felder mit **einer Zelle je Block**, nur dort in Kacheln gespeichert, wo F
 - Dedicated Server (Container): Plan aus `plan.txt` gebacken, 512 Chunks erzeugt, Draufsicht zeigt See mit unregelmäßigem Rand, Fluss in den See mündend, Straße mit Belag und Furt.
 
 **Bewusst nicht in Meilenstein 3:** automatisches Umleiten von Flüssen, Brücken, Wasserfälle als eigene Form (Stufen nur über das Gefälle-Limit samt Warnung), Zufallserzeugung (5), Lokalisierungsdateien für die Meldungsschlüssel (die Schlüssel stehen im Code, Texte kommen mit der Oberfläche), Strände und Sumpf an Ufern, Test mit echtem Client.
+
+## 30. Umsetzungsstand Meilenstein 4 (Bedingungen, Abhängigkeiten, Teile und Plätze)
+
+Der Stand steht in der englischen Datei `docs/milestone-4.md` (neue Dokumente sind englisch, siehe `CLAUDE.md`). Kurz: Bedingungen (`Condition`, mit `all`, `any`, `not`), Abhängigkeiten (`needs`, Erzeugen wenn fehlt) und Plätze (Elternteil legt sie aus, Kind braucht eine Parzelle) laufen in der Kernstufe `plannedworld:resolve`. Erstes Beispiel: Dorf, Markt und Schmied in der Erweiterung `plannedworld:base` 0.4.0. Abweichungen vom Entwurf: Bedingungen sehen das Eingabedokument (ohne erzeugte Features), Plätze sind Kreise, `Stage.observesFields()` ist neu (Stufen lesen einen Zustand an ihrer Stelle, ohne auf alle Schreiber zu warten), die Auflösung wird noch nicht mit dem gebackenen Plan gespeichert.

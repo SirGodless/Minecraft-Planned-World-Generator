@@ -206,7 +206,7 @@ public final class BakedPlan implements FieldSource, AutoCloseable {
 		} catch (IOException ex) {
 			return false;
 		}
-		PlanResult pr = new PlanResult(fields, List.of(), List.of(), null, manifest.documentChecksum());
+		PlanResult pr = new PlanResult(fields, List.of(), List.of(), null, manifest.documentChecksum(), null);
 		return pr.fieldsChecksum().equals(manifest.fieldsChecksum());
 	}
 

@@ -157,7 +157,8 @@ public final class PlanProvider {
 		try {
 			BakeResult res = PlanBaker.bake(doc, reg, key.dir(), opts);
 			for (Message m : res.messages()) {
-				PlannedWorldMod.LOGGER.warn("Plan message ({}): {} {}", m.source(), m.text().key(), m.text().args());
+				PlannedWorldMod.LOGGER.warn("Plan message [{}] feature {} ({}): {} {}", m.severity(), m.featureId(), m.source(), m.text().key(),
+						m.text().args());
 			}
 			PlannedWorldMod.LOGGER.info("Baking finished in {} ms, field checksum {}", (System.nanoTime() - start) / 1_000_000L, res.fieldsChecksum().substring(0, 12));
 		} catch (BakeException e) {

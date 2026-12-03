@@ -24,6 +24,7 @@ public record Feature(
 		SortedSet<String> tags,
 		Origin origin,
 		boolean mustHave,
+		List<ConditionSpec> conditions,
 		List<Feature> children,
 		List<Relation> relations,
 		List<RawField> unknown) {
@@ -59,6 +60,7 @@ public record Feature(
 		List<Feature> sortedChildren = new ArrayList<>(children);
 		sortedChildren.sort(Comparator.comparing(Feature::id));
 		children = List.copyOf(sortedChildren);
+		conditions = List.copyOf(conditions);
 		List<Relation> sortedRelations = new ArrayList<>(relations);
 		sortedRelations.sort(Comparator.comparing(Relation::role).thenComparing(Relation::targetId));
 		relations = List.copyOf(sortedRelations);
@@ -67,11 +69,11 @@ public record Feature(
 
 	public static Feature create(String id, Id type, Geometry geometry) {
 		return new Feature(id, type, geometry, Vertical.SURFACE, new TreeMap<>(), new TreeMap<>(), new TreeSet<>(), Origin.MANUAL,
-				false, List.of(), List.of(), List.of());
+				false, List.of(), List.of(), List.of(), List.of());
 	}
 
 	public Feature withParams(Map<String, ParamValue> p) {
-		return new Feature(id, type, geometry, vertical, immutable(p), attributes, tags, origin, mustHave, children, relations, unknown);
+		return new Feature(id, type, geometry, vertical, immutable(p), attributes, tags, origin, mustHave, conditions, children, relations, unknown);
 	}
 
 	public Feature withParam(String name, ParamValue value) {
@@ -81,35 +83,40 @@ public record Feature(
 	}
 
 	public Feature withAttributes(Map<String, ParamValue> a) {
-		return new Feature(id, type, geometry, vertical, params, immutable(a), tags, origin, mustHave, children, relations, unknown);
+		return new Feature(id, type, geometry, vertical, params, immutable(a), tags, origin, mustHave, conditions, children, relations, unknown);
 	}
 
 	public Feature withTags(java.util.Collection<String> t) {
-		return new Feature(id, type, geometry, vertical, params, attributes, new TreeSet<>(t), origin, mustHave, children, relations, unknown);
+		return new Feature(id, type, geometry, vertical, params, attributes, new TreeSet<>(t), origin, mustHave, conditions, children, relations, unknown);
 	}
 
 	public Feature withGeometry(Geometry g) {
-		return new Feature(id, type, g, vertical, params, attributes, tags, origin, mustHave, children, relations, unknown);
+		return new Feature(id, type, g, vertical, params, attributes, tags, origin, mustHave, conditions, children, relations, unknown);
 	}
 
 	public Feature withOrigin(Origin o) {
-		return new Feature(id, type, geometry, vertical, params, attributes, tags, o, mustHave, children, relations, unknown);
+		return new Feature(id, type, geometry, vertical, params, attributes, tags, o, mustHave, conditions, children, relations, unknown);
 	}
 
 	public Feature withMustHave(boolean m) {
-		return new Feature(id, type, geometry, vertical, params, attributes, tags, origin, m, children, relations, unknown);
+		return new Feature(id, type, geometry, vertical, params, attributes, tags, origin, m, conditions, children, relations, unknown);
+	}
+
+	/** Conditions of this feature. If empty, the defaults of the type apply. */
+	public Feature withConditions(List<ConditionSpec> c) {
+		return new Feature(id, type, geometry, vertical, params, attributes, tags, origin, mustHave, c, children, relations, unknown);
 	}
 
 	public Feature withChildren(List<Feature> c) {
-		return new Feature(id, type, geometry, vertical, params, attributes, tags, origin, mustHave, c, relations, unknown);
+		return new Feature(id, type, geometry, vertical, params, attributes, tags, origin, mustHave, conditions, c, relations, unknown);
 	}
 
 	public Feature withRelations(List<Relation> r) {
-		return new Feature(id, type, geometry, vertical, params, attributes, tags, origin, mustHave, children, r, unknown);
+		return new Feature(id, type, geometry, vertical, params, attributes, tags, origin, mustHave, conditions, children, r, unknown);
 	}
 
 	public Feature withUnknown(List<RawField> u) {
-		return new Feature(id, type, geometry, vertical, params, attributes, tags, origin, mustHave, children, relations, u);
+		return new Feature(id, type, geometry, vertical, params, attributes, tags, origin, mustHave, conditions, children, relations, u);
 	}
 
 	private static SortedMap<String, ParamValue> immutable(Map<String, ParamValue> m) {

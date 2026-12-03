@@ -23,7 +23,11 @@ public record FeatureType(
 		List<ClaimSpec> claims,
 		java.util.SortedMap<String, ClaimResponse> responses,
 		String influenceParam,
-		double influenceFactor) {
+		double influenceFactor,
+		List<ConditionSpec> conditions,
+		List<NeedSpec> needs,
+		PlotSpec plot,
+		PlotProvider plots) {
 
 	public enum GeometryKind { POINT, POLYLINE, POLYGON }
 
@@ -69,9 +73,16 @@ public record FeatureType(
 		attachesTo = Collections.unmodifiableSortedSet(new TreeSet<>(attachesTo));
 		claims = List.copyOf(claims);
 		responses = Collections.unmodifiableSortedMap(new java.util.TreeMap<>(responses));
+		conditions = List.copyOf(conditions);
+		needs = List.copyOf(needs);
 		if (maxPerParent < 0) {
 			throw new IllegalArgumentException("maxPerParent must not be negative");
 		}
+	}
+
+	/** Conditions that apply to a feature: its own, otherwise the defaults of the type. */
+	public List<ConditionSpec> conditionsOf(Feature f) {
+		return f.conditions().isEmpty() ? conditions : f.conditions();
 	}
 
 	/** Key for texts (localization): {@code feature.namespace.name}. */
@@ -99,6 +110,10 @@ public record FeatureType(
 		private final java.util.TreeMap<String, ClaimResponse> responses = new java.util.TreeMap<>();
 		private String influenceParam;
 		private double influenceFactor;
+		private final List<ConditionSpec> conditions = new ArrayList<>();
+		private final List<NeedSpec> needs = new ArrayList<>();
+		private PlotSpec plot;
+		private PlotProvider plots;
 
 		private Builder(Id id, GeometryKind geometry) {
 			this.id = id;
@@ -170,9 +185,33 @@ public record FeatureType(
 			return this;
 		}
 
+		/** Condition that applies to features of this type if they name no conditions of their own (design doc, section 6). */
+		public Builder condition(ConditionSpec c) {
+			conditions.add(c);
+			return this;
+		}
+
+		/** Dependency on a sibling feature (design doc, section 7). */
+		public Builder need(NeedSpec n) {
+			needs.add(n);
+			return this;
+		}
+
+		/** Plot this type needs in its parent (design doc, section 8). */
+		public Builder plot(PlotSpec p) {
+			this.plot = p;
+			return this;
+		}
+
+		/** This type provides plots for its children. */
+		public Builder plots(PlotProvider p) {
+			this.plots = p;
+			return this;
+		}
+
 		public FeatureType build() {
 			return new FeatureType(id, geometry, influenceRadius, tags, params, attachesTo, binding, maxPerParent, category, priority,
-					shaper, claims, responses, influenceParam, influenceFactor);
+					shaper, claims, responses, influenceParam, influenceFactor, conditions, needs, plot, plots);
 		}
 	}
 

@@ -23,5 +23,11 @@ public interface StageContext {
 	/** Registered type for an ID, so that stages can look up tags, parameters and claims of other features. */
 	java.util.Optional<FeatureType> featureType(Id id);
 
+	/**
+	 * Result of the resolution of conditions and dependencies. Only for stages that run after
+	 * {@link StandardStages#RESOLVE}; otherwise {@link IllegalStateException}.
+	 */
+	ResolvedPlan resolved();
+
 	MessageSink messages();
 }

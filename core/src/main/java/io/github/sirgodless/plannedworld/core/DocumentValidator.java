@@ -1,5 +1,6 @@
 package io.github.sirgodless.plannedworld.core;
 
+import io.github.sirgodless.plannedworld.api.ConditionSpec;
 import io.github.sirgodless.plannedworld.api.Feature;
 import io.github.sirgodless.plannedworld.api.FeatureType;
 import io.github.sirgodless.plannedworld.api.Geometry;
@@ -77,6 +78,11 @@ public final class DocumentValidator {
 			out.add(Message.error(f.id(), src, LocalizedText.of("validation.geometry_kind", f.id(), type.geometry().name())));
 		}
 		checkParams(f, type, src, out);
+		for (ConditionSpec c : f.conditions()) {
+			for (LocalizedText problem : ConditionChecks.check(c, reg, f.id())) {
+				out.add(Message.error(f.id(), src, problem));
+			}
+		}
 		if (parent == null) {
 			if (type.binding() == FeatureType.Binding.BOUND) {
 				out.add(Message.error(f.id(), src, LocalizedText.of("validation.bound_without_parent", f.id(), type.id().toString())));

@@ -1,0 +1,27 @@
+# Example plan for the dev server: a lake, a village near it with a smith, and villages that are not generated.
+# Copy to <world>/plannedworld/plan.txt (only read while no baked plan exists).
+# In the first village the smith is placed by hand and needs a market: the core creates it ("v1/market").
+# Positions of children are relative to the parent.
+
+world size=16384 seed=7
+
+feature lake1 plannedworld:lake
+  param radius=45
+  at 150 150
+
+feature v1 plannedworld:village
+  param radius=90
+  at 300 150
+  condition plannedworld:near_water max_distance=200
+
+feature v1/smithy plannedworld:smith in=v1
+  at 30 40
+
+# Generated and too far from water: does not exist (see the message "resolve.not_generated" in the log of the plan run)
+feature v2 plannedworld:village generated=example
+  param radius=70
+  at -900 700
+  condition plannedworld:near_water max_distance=60
+
+feature v2/smithy plannedworld:smith in=v2 generated=example
+  at 20 20

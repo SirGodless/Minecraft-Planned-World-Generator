@@ -1,5 +1,6 @@
 package io.github.sirgodless.plannedworld.core;
 
+import io.github.sirgodless.plannedworld.api.ConditionSpec;
 import io.github.sirgodless.plannedworld.api.Feature;
 import io.github.sirgodless.plannedworld.api.Geometry;
 import io.github.sirgodless.plannedworld.api.Id;
@@ -49,6 +50,7 @@ public final class DocumentCodec {
 	private static final int F_MUST_HAVE = 9;
 	private static final int F_CHILD = 10;
 	private static final int F_RELATION = 11;
+	private static final int F_CONDITION = 12;
 
 	private DocumentCodec() {
 	}
@@ -197,6 +199,9 @@ public final class DocumentCodec {
 		if (f.mustHave()) {
 			field(w, F_MUST_HAVE, s -> s.u8(1));
 		}
+		for (ConditionSpec c : f.conditions()) {
+			w.field(F_CONDITION, encodeCondition(c, 0));
+		}
 		for (Feature c : f.children()) {
 			w.field(F_CHILD, encodeFeature(c));
 		}
@@ -225,6 +230,7 @@ public final class DocumentCodec {
 		Feature.Origin origin = Feature.Origin.MANUAL;
 		boolean mustHave = false;
 		List<Feature> children = new ArrayList<>();
+		List<ConditionSpec> conditions = new ArrayList<>();
 		List<Feature.Relation> relations = new ArrayList<>();
 		List<RawField> unknown = new ArrayList<>();
 		while (r.hasMore()) {
@@ -256,6 +262,7 @@ public final class DocumentCodec {
 					origin = new Feature.Origin(kinds[kind], f.string());
 				}
 				case F_MUST_HAVE -> mustHave = f.u8() != 0;
+				case F_CONDITION -> conditions.add(decodeCondition(f, 0));
 				case F_CHILD -> children.add(decodeFeature(payload, depth + 1));
 				case F_RELATION -> relations.add(new Feature.Relation(f.string(), f.string()));
 				default -> unknown.add(new RawField(tag, payload));
@@ -265,7 +272,46 @@ public final class DocumentCodec {
 			throw new DocumentFormatException("Feature without ID, type or geometry");
 		}
 		return new Feature(id, type, geometry, vertical, new TreeMap<>(params), new TreeMap<>(attributes),
-				new java.util.TreeSet<>(tags), origin, mustHave, children, relations, unknown);
+				new java.util.TreeSet<>(tags), origin, mustHave, conditions, children, relations, unknown);
+	}
+
+	// ---- conditions ----
+
+	private static void writeCondition(Bin.Writer w, ConditionSpec c, int depth) {
+		w.string(c.type().toString());
+		w.varint(c.params().size());
+		for (Map.Entry<String, ParamValue> e : c.params().entrySet()) {
+			w.string(e.getKey());
+			writeValue(w, e.getValue());
+		}
+		w.varint(c.children().size());
+		for (ConditionSpec child : c.children()) {
+			writeCondition(w, child, depth + 1);
+		}
+	}
+
+	private static byte[] encodeCondition(ConditionSpec c, int depth) {
+		Bin.Writer w = new Bin.Writer();
+		writeCondition(w, c, depth);
+		return w.toBytes();
+	}
+
+	private static ConditionSpec decodeCondition(Bin.Reader r, int depth) {
+		if (depth > MAX_DEPTH) {
+			throw new DocumentFormatException("Conditions nested deeper than " + MAX_DEPTH);
+		}
+		Id type = Id.parse(r.string());
+		int np = r.count(2);
+		Map<String, ParamValue> params = new TreeMap<>();
+		for (int i = 0; i < np; i++) {
+			params.put(r.string(), readValue(r));
+		}
+		int nc = r.count(2);
+		List<ConditionSpec> children = new ArrayList<>(nc);
+		for (int i = 0; i < nc; i++) {
+			children.add(decodeCondition(r, depth + 1));
+		}
+		return new ConditionSpec(type, new TreeMap<>(params), children);
 	}
 
 	// ---- geometry ----

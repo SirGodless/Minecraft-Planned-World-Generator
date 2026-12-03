@@ -7,4 +7,6 @@ public interface Registry {
 	void field(FieldDef field);
 
 	void stage(Stage stage);
+
+	void condition(Condition condition);
 }

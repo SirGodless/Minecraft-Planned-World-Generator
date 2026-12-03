@@ -18,6 +18,15 @@ public interface Stage {
 		return Set.of();
 	}
 
+	/**
+	 * Fields that the stage reads at its own place in the order. Unlike {@link #readsFields()} they do not
+	 * make the stage wait for every writer: stages that run after it by {@code runsAfter} are not waited for.
+	 * The stage needs a {@code runsAfter} for the stages whose result it wants to see.
+	 */
+	default Set<Id> observesFields() {
+		return Set.of();
+	}
+
 	/** Additional ordering, if it does not follow from fields. */
 	default Set<Id> runsAfter() {
 		return Set.of();

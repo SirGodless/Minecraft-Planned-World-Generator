@@ -1,12 +1,17 @@
 package io.github.sirgodless.plannedworld.core;
 
+import io.github.sirgodless.plannedworld.api.Condition;
+import io.github.sirgodless.plannedworld.api.ConditionSpec;
 import io.github.sirgodless.plannedworld.api.Extension;
 import io.github.sirgodless.plannedworld.api.FeatureType;
 import io.github.sirgodless.plannedworld.api.FieldDef;
 import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.ParamValue;
 import io.github.sirgodless.plannedworld.api.PlanDocument;
+import io.github.sirgodless.plannedworld.api.NeedSpec;
 import io.github.sirgodless.plannedworld.api.Registry;
+import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.api.StandardStages;
 import io.github.sirgodless.plannedworld.api.Stage;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -32,6 +37,8 @@ public final class ExtensionRegistry {
 	private final TreeMap<Id, String> typeSource = new TreeMap<>();
 	private final TreeMap<Id, FieldDef> fields = new TreeMap<>();
 	private final TreeMap<Id, String> fieldSource = new TreeMap<>();
+	private final TreeMap<Id, Condition> conditions = new TreeMap<>();
+	private final TreeMap<Id, String> conditionSource = new TreeMap<>();
 	private final TreeMap<Id, Stage> stages = new TreeMap<>();
 	private final TreeMap<Id, String> stageSource = new TreeMap<>();
 	private List<Stage> order = List.of();
@@ -52,6 +59,9 @@ public final class ExtensionRegistry {
 			refs.add(new PlanDocument.ExtensionRef(e.id(), e.version()));
 		}
 		ExtensionRegistry reg = new ExtensionRegistry(List.copyOf(refs));
+		for (Condition c : CoreConditions.all()) {
+			reg.addCondition("core", c);
+		}
 		for (Extension e : sorted) {
 			String source = e.id().toString();
 			e.register(new Registry() {
@@ -69,8 +79,14 @@ public final class ExtensionRegistry {
 				public void stage(Stage stage) {
 					reg.addStage(source, stage);
 				}
+
+				@Override
+				public void condition(Condition condition) {
+					reg.addCondition(source, condition);
+				}
 			});
 		}
+		reg.addResolveStage();
 		reg.checkConsistency();
 		reg.order = reg.computeOrder();
 		return reg;
@@ -88,6 +104,14 @@ public final class ExtensionRegistry {
 
 	public List<FeatureType> types() {
 		return List.copyOf(types.values());
+	}
+
+	public Optional<Condition> condition(Id id) {
+		return Optional.ofNullable(conditions.get(id));
+	}
+
+	public List<Condition> conditions() {
+		return List.copyOf(conditions.values());
 	}
 
 	public Optional<FieldDef> field(Id id) {
@@ -147,7 +171,7 @@ public final class ExtensionRegistry {
 			if (!names.add(p.name())) {
 				throw new RegistryException(source, "Type " + t.id() + ": duplicate parameter " + p.name());
 			}
-			checkSpec(source, t, p);
+			checkSpec(source, "Type " + t.id(), p);
 		}
 		if (t.binding() == FeatureType.Binding.BOUND && t.attachesTo().isEmpty()) {
 			throw new RegistryException(source, "Type " + t.id() + " is 'bound' but names no parent (attachesTo)");
@@ -156,8 +180,8 @@ public final class ExtensionRegistry {
 		typeSource.put(t.id(), source);
 	}
 
-	private void checkSpec(String source, FeatureType t, FeatureType.ParamSpec p) {
-		String where = "Type " + t.id() + ", parameter " + p.name() + ": ";
+	private void checkSpec(String source, String owner, FeatureType.ParamSpec p) {
+		String where = owner + ", parameter " + p.name() + ": ";
 		if (p.min() != null && p.max() != null && p.min() > p.max()) {
 			throw new RegistryException(source, where + "minimum is greater than maximum");
 		}
@@ -176,6 +200,21 @@ public final class ExtensionRegistry {
 				throw new RegistryException(source, where + "choice is empty or default value is not in the choice");
 			}
 		}
+	}
+
+	private void addCondition(String source, Condition c) {
+		if (conditions.containsKey(c.id())) {
+			throw new RegistryException(source, "Condition " + c.id() + " is already registered by " + conditionSource.get(c.id()));
+		}
+		Set<String> names = new HashSet<>();
+		for (FeatureType.ParamSpec p : c.params()) {
+			if (!names.add(p.name())) {
+				throw new RegistryException(source, "Condition " + c.id() + ": duplicate parameter " + p.name());
+			}
+			checkSpec(source, "Condition " + c.id(), p);
+		}
+		conditions.put(c.id(), c);
+		conditionSource.put(c.id(), source);
 	}
 
 	private void addField(String source, FieldDef f) {
@@ -202,9 +241,20 @@ public final class ExtensionRegistry {
 				}
 			}
 		}
+		for (Condition c : conditions.values()) {
+			for (Id f : c.readsFields()) {
+				if (!fields.containsKey(f)) {
+					throw new RegistryException(conditionSource.get(c.id()), "Condition " + c.id() + " names unknown field " + f);
+				}
+			}
+		}
+		for (FeatureType t : types.values()) {
+			checkConditionsAndNeeds(t);
+		}
+		checkNeedCycles();
 		for (Stage s : stages.values()) {
 			String source = stageSource.get(s.id());
-			for (Id f : union(s.readsFields(), s.writesFields())) {
+			for (Id f : union(union(s.readsFields(), s.writesFields()), s.observesFields())) {
 				if (!fields.containsKey(f)) {
 					throw new RegistryException(source, "Stage " + s.id() + " names unknown field " + f);
 				}
@@ -217,6 +267,95 @@ public final class ExtensionRegistry {
 		}
 	}
 
+	private void checkConditionsAndNeeds(FeatureType t) {
+		String source = typeSource.get(t.id());
+		for (ConditionSpec c : t.conditions()) {
+			for (io.github.sirgodless.plannedworld.api.LocalizedText problem : ConditionChecks.check(c, this, t.id().toString())) {
+				throw new RegistryException(source, "Type " + t.id() + ", default condition: " + problem.key() + " " + problem.args());
+			}
+		}
+		for (NeedSpec n : t.needs()) {
+			FeatureType needed = types.get(n.type());
+			if (needed == null) {
+				throw new RegistryException(source, "Type " + t.id() + ": needs unknown type " + n.type());
+			}
+		}
+	}
+
+	/** Dependencies must not form a cycle (design doc, section 7). */
+	private void checkNeedCycles() {
+		Set<Id> done = new HashSet<>();
+		for (FeatureType t : types.values()) {
+			walkNeeds(t.id(), new ArrayList<>(), done);
+		}
+	}
+
+	private void walkNeeds(Id id, List<Id> path, Set<Id> done) {
+		if (done.contains(id)) {
+			return;
+		}
+		if (path.contains(id)) {
+			List<String> cycle = new ArrayList<>();
+			for (Id p : path.subList(path.indexOf(id), path.size())) {
+				cycle.add(p.toString());
+			}
+			cycle.add(id.toString());
+			throw new RegistryException(typeSource.get(id), "Cycle between dependencies: " + String.join(" -> ", cycle));
+		}
+		path.add(id);
+		for (NeedSpec n : types.get(id).needs()) {
+			walkNeeds(n.type(), path, done);
+		}
+		path.remove(path.size() - 1);
+		done.add(id);
+	}
+
+	/** Adds the resolution stage of the core. It reads the terrain and everything that conditions and plot providers read. */
+	private void addResolveStage() {
+		if (stages.containsKey(StandardStages.RESOLVE)) {
+			throw new RegistryException(stageSource.get(StandardStages.RESOLVE), "The stage " + StandardStages.RESOLVE + " belongs to the core");
+		}
+		Set<Id> reads = new TreeSet<>();
+		for (Id f : List.of(StandardFields.HEIGHT, StandardFields.TERRAIN_TARGET, StandardFields.TERRAIN_WEIGHT, StandardFields.WATER_LEVEL)) {
+			if (fields.containsKey(f)) {
+				reads.add(f);
+			}
+		}
+		for (Condition c : conditions.values()) {
+			reads.addAll(c.readsFields());
+		}
+		for (FeatureType t : types.values()) {
+			if (t.plots() != null) {
+				reads.addAll(t.plots().readsFields());
+			}
+		}
+		for (Id f : reads) {
+			if (!fields.containsKey(f)) {
+				throw new RegistryException("core", "A plot provider names unknown field " + f);
+			}
+		}
+		addStage("core", new ResolveStage(this, reads));
+	}
+
+	/** Whether {@code first} has to run before {@code second} (transitively) according to the edges. */
+	private static boolean precedes(Map<Id, Set<Id>> after, Id first, Id second) {
+		Set<Id> seen = new HashSet<>();
+		java.util.ArrayDeque<Id> todo = new java.util.ArrayDeque<>();
+		todo.add(second);
+		while (!todo.isEmpty()) {
+			Id x = todo.poll();
+			for (Id p : after.get(x)) {
+				if (p.equals(first)) {
+					return true;
+				}
+				if (seen.add(p)) {
+					todo.add(p);
+				}
+			}
+		}
+		return false;
+	}
+
 	private static Set<Id> union(Set<Id> a, Set<Id> b) {
 		Set<Id> r = new TreeSet<>(a);
 		r.addAll(b);
@@ -224,14 +363,24 @@ public final class ExtensionRegistry {
 	}
 
 	/**
-	 * Order of the stages: B after A if A writes a field that B reads or writes (with two
-	 * writers the stage ID decides), or if B names A in {@code runsAfter}. Ties are broken by ID.
+	 * Order of the stages. Hard: B after A if B names A in {@code runsAfter}. Soft: B after A if A writes a field that
+	 * B reads (a soft edge that contradicts a hard one is dropped: the stage then sees the state before the later
+	 * one), and with two writers the stage ID decides unless the order is already fixed. Ties are broken by ID.
 	 */
 	private List<Stage> computeOrder() {
 		List<Id> ids = new ArrayList<>(stages.keySet());
 		Map<Id, Set<Id>> after = new HashMap<>();
 		for (Id id : ids) {
 			after.put(id, new TreeSet<>());
+		}
+		for (Id b : ids) {
+			for (Id a : stages.get(b).runsAfter()) {
+				after.get(b).add(a);
+			}
+		}
+		Map<Id, Set<Id>> hard = new HashMap<>();
+		for (Id id : ids) {
+			hard.put(id, new TreeSet<>(after.get(id)));
 		}
 		for (Id a : ids) {
 			for (Id b : ids) {
@@ -245,14 +394,26 @@ public final class ExtensionRegistry {
 					if (sb.readsFields().contains(f)) {
 						edge = true;
 					}
-					if (sb.writesFields().contains(f) && a.compareTo(b) < 0) {
+				}
+				if (edge && !precedes(hard, b, a)) {
+					after.get(b).add(a);
+				}
+			}
+		}
+		for (Id a : ids) {
+			for (Id b : ids) {
+				if (a.compareTo(b) >= 0) {
+					continue;
+				}
+				Stage sa = stages.get(a);
+				Stage sb = stages.get(b);
+				boolean edge = false;
+				for (Id f : sa.writesFields()) {
+					if (sb.writesFields().contains(f)) {
 						edge = true;
 					}
 				}
-				if (sb.runsAfter().contains(a)) {
-					edge = true;
-				}
-				if (edge) {
+				if (edge && !precedes(after, b, a)) {
 					after.get(b).add(a);
 				}
 			}

@@ -61,7 +61,7 @@ class RegistryTest {
 	void stagesFollowFieldDependenciesThenIds() {
 		ExtensionRegistry reg = ExtensionRegistry.of(List.of(fieldsAndStages()));
 		List<String> order = reg.stagesInOrder().stream().map(s -> s.id().toString()).toList();
-		assertEquals(List.of("test:s1", "test:s2", "test:s3", "test:s0"), order);
+		assertEquals(List.of("plannedworld:resolve", "test:s1", "test:s2", "test:s3", "test:s0"), order);
 	}
 
 	@Test
