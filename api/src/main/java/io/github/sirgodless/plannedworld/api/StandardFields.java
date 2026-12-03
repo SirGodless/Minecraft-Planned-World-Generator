@@ -1,36 +1,36 @@
 package io.github.sirgodless.plannedworld.api;
 
 /**
- * Felder, die die Basislandschaft liefert und das Gelaende liest. Weitere Erweiterungen duerfen sie
- * lesen und mit ihren Beitraegen veraendern (Entwurf, Abschnitt 10).
+ * Fields that the base landscape provides and the terrain reads. Other extensions may
+ * read them and change them with their contributions (design doc, section 10).
  */
 public final class StandardFields {
 
 	private StandardFields() {
 	}
 
-	/** Gelaendehoehe in Bloecken (ohne Feindetail). */
+	/** Terrain height in blocks (without fine detail). */
 	public static final Id HEIGHT = new Id("plannedworld", "height");
 
-	/** Feuchte von 0 bis 1. */
+	/** Moisture from 0 to 1. */
 	public static final Id MOISTURE = new Id("plannedworld", "moisture");
 
-	/** Temperatur von 0 (kalt) bis 1 (heiss). */
+	/** Temperature from 0 (cold) to 1 (hot). */
 	public static final Id TEMPERATURE = new Id("plannedworld", "temperature");
 
-	/** Zielhoehe der Features (feines Feld, eine Zelle je Block). Gilt dort, wo {@link #TERRAIN_WEIGHT} groesser 0 ist. */
+	/** Target height of the features (fine field, one cell per block). Applies where {@link #TERRAIN_WEIGHT} is greater than 0. */
 	public static final Id TERRAIN_TARGET = new Id("plannedworld", "terrain_target");
 
-	/** Wie stark die Zielhoehe wirkt (0 bis 1, feines Feld). */
+	/** How strongly the target height applies (0 to 1, fine field). */
 	public static final Id TERRAIN_WEIGHT = new Id("plannedworld", "terrain_weight");
 
-	/** Schutz vor Beitraegen niedrigerer Prioritaet (0 bis 1, feines Feld, nur beim Backen noetig). */
+	/** Protection against contributions of lower priority (0 to 1, fine field, only needed while baking). */
 	public static final Id TERRAIN_PROTECT = new Id("plannedworld", "terrain_protect");
 
-	/** Wasserspiegel von Fluessen und Seen (feines Feld). {@link #NO_WATER}, wo keiner gesetzt ist. */
+	/** Water level of rivers and lakes (fine field). {@link #NO_WATER} where none is set. */
 	public static final Id WATER_LEVEL = new Id("plannedworld", "water_level");
 
-	/** Oberflaechenblock aus {@link Blocks} (feines Feld), 0 wenn der Block aus dem Biom folgt. */
+	/** Surface block from {@link Blocks} (fine field), 0 if the block follows from the biome. */
 	public static final Id SURFACE = new Id("plannedworld", "surface");
 
 	public static final double NO_WATER = -32768;

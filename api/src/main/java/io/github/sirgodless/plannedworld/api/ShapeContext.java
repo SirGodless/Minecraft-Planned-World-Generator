@@ -3,12 +3,12 @@ package io.github.sirgodless.plannedworld.api;
 import java.util.OptionalDouble;
 
 /**
- * Was ein {@link TerrainShaper} sieht und schreiben darf. Koordinaten sind Bloecke der Welt; die feinen
- * Schichten haben eine Zelle je Block. Features werden von hoher zu niedriger Prioritaet geformt, ein Shaper
- * sieht also das Gelaende der Features mit hoeherer Prioritaet.
+ * What a {@link TerrainShaper} sees and may write. Coordinates are world blocks; the fine
+ * layers have one cell per block. Features are shaped from high to low priority, so a shaper
+ * sees the terrain of features with higher priority.
  *
- * <p>Fuer Mathematik mit Winkeln und Potenzen {@code StrictMath} benutzen: {@code Math} darf je nach JIT-Stufe
- * um ein Bit abweichen und wuerde das Ergebnis vom Rechner abhaengig machen.
+ * <p>Use {@code StrictMath} for math with angles and powers: {@code Math} may differ by one bit depending
+ * on the JIT tier and would make the result depend on the machine.
  */
 public interface ShapeContext {
 
@@ -18,31 +18,31 @@ public interface ShapeContext {
 
 	FeatureIndex features();
 
-	/** Hoehe der Basislandschaft, ohne Features und ohne Feindetail. */
+	/** Height of the base landscape, without features and without fine detail. */
 	double baseHeight(double x, double z);
 
-	/** Hoehe nach den bisher geformten Features, ohne Feindetail. */
+	/** Height after the features shaped so far, without fine detail. */
 	double groundHeight(double x, double z);
 
-	/** Beitrag zur Hoehe der Zelle. Ausserhalb der Welt wirkungslos. Die Prioritaet kommt vom Feature. */
+	/** Contribution to the height of the cell. No effect outside the world. The priority comes from the feature. */
 	void contribute(int x, int z, Contribution c);
 
-	/** Setzt den Wasserspiegel der Zelle: Wasser fuellt alle Bloecke bis {@code level - 1}. Wirkt nur, wenn noch keiner gesetzt ist. */
+	/** Sets the water level of the cell: water fills all blocks up to {@code level - 1}. Only takes effect if none is set yet. */
 	void setWater(int x, int z, int level);
 
-	/** Setzt den Oberflaechenblock der Zelle (Nummer aus {@link Blocks}). Wirkt nur, wenn noch keiner gesetzt ist. */
+	/** Sets the surface block of the cell (number from {@link Blocks}). Only takes effect if none is set yet. */
 	void setSurface(int x, int z, int block);
 
-	/** Wie stark die Zelle schon durch Features mit hoeherer Prioritaet geschuetzt ist (0 bis 1). */
+	/** How strongly the cell is already protected by features of higher priority (0 to 1). */
 	double protection(int x, int z);
 
-	/** Registrierter Typ zu einer ID. */
+	/** Registered type for an ID. */
 	java.util.Optional<FeatureType> featureType(Id id);
 
-	/** Wasserspiegel der Zelle oder leer. */
+	/** Water level of the cell or empty. */
 	OptionalDouble waterLevel(int x, int z);
 
-	/** Vom Shaper berechnete Werte eines Features, lesbar fuer Features mit niedrigerer Prioritaet. */
+	/** Values computed by the shaper of a feature, readable for features of lower priority. */
 	void setAttribute(String featureId, String key, double value);
 
 	OptionalDouble attribute(String featureId, String key);

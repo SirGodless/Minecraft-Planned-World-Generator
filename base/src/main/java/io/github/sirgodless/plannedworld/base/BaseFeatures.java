@@ -8,7 +8,7 @@ import io.github.sirgodless.plannedworld.api.FeatureType.ParamSpec;
 import io.github.sirgodless.plannedworld.api.Id;
 import java.util.List;
 
-/** Die Feature-Typen der Basis-Erweiterung: Huegel, See, Quelle, Fluss und Strasse. */
+/** The feature types of the base extension: hill, lake, spring, river and road. */
 final class BaseFeatures {
 
 	static final Id HILL = new Id("plannedworld", "hill");

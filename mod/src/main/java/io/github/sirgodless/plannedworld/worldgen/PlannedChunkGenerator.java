@@ -40,9 +40,9 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Eigener Chunk-Generator, ohne Vanillas Noise-Generator, Carver, Dekoration und Strukturen. Das Gelaende
- * kommt aus dem gebackenen Plan ueber den Kern ({@code TerrainBuilder}); der Generator kennt nur die
- * Abbildung auf Chunks (Entwurf, Abschnitt 21).
+ * Own chunk generator, without vanilla's noise generator, carvers, decoration and structures. The terrain
+ * comes from the baked plan via the core ({@code TerrainBuilder}); the generator only knows the
+ * mapping onto chunks (design doc, section 21).
  */
 public final class PlannedChunkGenerator extends ChunkGenerator {
 
@@ -54,7 +54,7 @@ public final class PlannedChunkGenerator extends ChunkGenerator {
 			com.mojang.serialization.Codec.INT.optionalFieldOf("world_size", 16384).forGetter(g -> g.worldSize)
 	).apply(instance, instance.stable(PlannedChunkGenerator::new)));
 
-	/** Abschnitte aus einem einzigen Block, einmal gebaut und pro Verwendung kopiert (Kopie ist billig). */
+	/** Sections made of a single block, built once and copied per use (the copy is cheap). */
 	private static final PalettedContainer<BlockState>[] UNIFORM = newUniformArray();
 
 	@SuppressWarnings("unchecked")
@@ -81,7 +81,7 @@ public final class PlannedChunkGenerator extends ChunkGenerator {
 		return CODEC;
 	}
 
-	/** Laedt oder backt den Plan. Es gibt keine Struktursets: Strukturen kommen spaeter aus dem Plan. */
+	/** Loads or bakes the plan. There are no structure sets: structures come from the plan later. */
 	@Override
 	public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> structureSets, RandomState randomState, long levelSeed) {
 		PlanProvider.Entry entry = PlanProvider.obtain(levelSeed, this.worldSize, new PlanDocument.Dimensions(this.minY, this.height, this.seaLevel));
@@ -92,14 +92,14 @@ public final class PlannedChunkGenerator extends ChunkGenerator {
 		return ChunkGeneratorStructureState.createForFlat(randomState, levelSeed, this.getOrigin(randomState), this.biomeSource, Stream.<Holder<StructureSet>>empty());
 	}
 
-	/** Spawn-Bereich: Minecraft sucht den Weltspawn um diesen Chunk. */
+	/** Spawn area: Minecraft searches for the world spawn around this chunk. */
 	@Override
 	public ChunkPos getOrigin(RandomState randomState) {
 		PlanProvider.Entry entry = this.plan;
 		return entry == null ? ChunkPos.ZERO : new ChunkPos(entry.spawnChunkX(), entry.spawnChunkZ());
 	}
 
-	/** Keine Vanilla-Dekoration: Baeume, Erze, Blumen und Co. kommen spaeter als Plan-Features. */
+	/** No vanilla decoration: trees, ores, flowers and so on come later as plan features. */
 	@Override
 	public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
 	}
@@ -107,12 +107,12 @@ public final class PlannedChunkGenerator extends ChunkGenerator {
 	private PlanProvider.Entry requirePlan() {
 		PlanProvider.Entry entry = this.plan;
 		if (entry == null) {
-			throw new IllegalStateException("Chunk-Generator wurde vor createState abgefragt: kein Plan geladen");
+			throw new IllegalStateException("Chunk generator was queried before createState: no plan loaded");
 		}
 		return entry;
 	}
 
-	// ---- Gelaende ----
+	// ---- terrain ----
 
 	@Override
 	public CompletableFuture<ChunkAccess> buildTerrain(
@@ -141,8 +141,8 @@ public final class PlannedChunkGenerator extends ChunkGenerator {
 			}
 		}
 
-		// Abschnitte ueber dem untersten, die ganz im tiefen Gestein liegen, werden auf einmal gefuellt.
-		// Der unterste Abschnitt enthaelt die Grundgestein-Schicht und wird immer einzeln gebaut.
+		// Sections above the lowest one that lie entirely in deep rock are filled at once.
+		// The lowest section contains the bedrock layer and is always built on its own.
 		LevelChunkSection[] sections = chunk.getSections();
 		int firstOpen = 1;
 		while (firstOpen < sections.length) {
@@ -162,7 +162,7 @@ public final class PlannedChunkGenerator extends ChunkGenerator {
 				int z = baseZ + dz;
 				io.github.sirgodless.plannedworld.core.terrain.ColumnSink sink = (sx, sz, y0, y1, block) -> {
 					if (block == Blocks.AIR) {
-						return; // neue Abschnitte sind schon Luft
+						return; // new sections are already air
 					}
 					BlockState state = BlockPalette.state(block);
 					for (int y = y0; y < y1; y++) {
@@ -213,7 +213,7 @@ public final class PlannedChunkGenerator extends ChunkGenerator {
 		return proto;
 	}
 
-	// ---- Abfragen ohne Chunk ----
+	// ---- queries without a chunk ----
 
 	@Override
 	public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor accessor, RandomState randomState) {

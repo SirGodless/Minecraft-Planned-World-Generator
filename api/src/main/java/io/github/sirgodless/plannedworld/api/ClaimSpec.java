@@ -1,19 +1,19 @@
 package io.github.sirgodless.plannedworld.api;
 
 /**
- * Raumanspruch eines Feature-Typs (Entwurf, Abschnitt 22): Features mit dem Tag {@code repelsTag} sollen
- * mindestens {@code distance + distanceFactor * Parameter(distanceParam)} Bloecke von der Geometrie
- * des Anspruchsinhabers entfernt bleiben. Wie das betroffene Feature ausweicht, legt sein eigener Typ fest
+ * Space claim of a feature type (design doc, section 22): features with the tag {@code repelsTag} should stay
+ * at least {@code distance + distanceFactor * parameter(distanceParam)} blocks away from the geometry
+ * of the claim holder. How the affected feature gives way is defined by its own type
  * ({@link ClaimResponse}).
  */
 public record ClaimSpec(String repelsTag, double distance, String distanceParam, double distanceFactor) {
 
 	public ClaimSpec {
 		if (repelsTag == null || repelsTag.isBlank()) {
-			throw new IllegalArgumentException("Tag fehlt");
+			throw new IllegalArgumentException("Tag missing");
 		}
 		if (!(distance >= 0) || !Double.isFinite(distance) || !Double.isFinite(distanceFactor)) {
-			throw new IllegalArgumentException("Abstand ungueltig");
+			throw new IllegalArgumentException("Invalid distance");
 		}
 	}
 

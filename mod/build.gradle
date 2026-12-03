@@ -7,8 +7,8 @@ base {
 }
 
 loom {
-	// Getrennte Quellsets: src/main (Server, auch im Singleplayer) und src/client.
-	// Plan und Generator duerfen keinen Client-Code enthalten (Spec: Multiplayer-Kompatibilitaet).
+	// Separate source sets: src/main (server, also in singleplayer) and src/client.
+	// Plan and generator must not contain client code (spec: multiplayer compatibility).
 	splitEnvironmentSourceSets()
 
 	mods {
@@ -24,7 +24,7 @@ dependencies {
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-	// Kern ohne Minecraft: normale Abhaengigkeiten und als Jar-in-Jar in die Mod-Jar gepackt
+	// Core without Minecraft: normal dependencies, packed as jar-in-jar into the mod jar
 	implementation project(':api')
 	implementation project(':core')
 	implementation project(':base')

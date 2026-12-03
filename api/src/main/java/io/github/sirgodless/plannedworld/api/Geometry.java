@@ -4,17 +4,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Lage eines Features in Blockkoordinaten. Bei Kindern relativ zum Anker des Elternteils. */
+/** Position of a feature in block coordinates. For children relative to the anchor of the parent. */
 public sealed interface Geometry {
 
-	/** Erster Punkt der Geometrie, Bezugspunkt fuer Kinder. */
+	/** First point of the geometry, reference point for children. */
 	double anchorX();
 
 	double anchorZ();
 
 	Geometry translated(double dx, double dz);
 
-	/** Umschliessendes Rechteck. */
+	/** Bounding rectangle. */
 	Box bounds();
 
 	record PointGeom(double x, double z) implements Geometry {
@@ -43,7 +43,7 @@ public sealed interface Geometry {
 		}
 	}
 
-	/** Punkt mit Attributen, zum Beispiel {@code width}. */
+	/** Point with attributes, for example {@code width}. */
 	record Vertex(double x, double z, Map<String, Double> attributes) {
 		public Vertex {
 			finite(x, z);
@@ -62,7 +62,7 @@ public sealed interface Geometry {
 	record Polyline(List<Vertex> vertices) implements Geometry {
 		public Polyline {
 			if (vertices.isEmpty()) {
-				throw new IllegalArgumentException("Linie ohne Punkte");
+				throw new IllegalArgumentException("Line without points");
 			}
 			vertices = List.copyOf(vertices);
 		}
@@ -91,7 +91,7 @@ public sealed interface Geometry {
 	record Polygon(List<PointGeom> ring) implements Geometry {
 		public Polygon {
 			if (ring.size() < 3) {
-				throw new IllegalArgumentException("Polygon braucht mindestens 3 Punkte");
+				throw new IllegalArgumentException("Polygon needs at least 3 points");
 			}
 			ring = List.copyOf(ring);
 		}
@@ -132,7 +132,7 @@ public sealed interface Geometry {
 	private static void finite(double... values) {
 		for (double v : values) {
 			if (!Double.isFinite(v)) {
-				throw new IllegalArgumentException("Koordinate nicht endlich: " + v);
+				throw new IllegalArgumentException("Coordinate not finite: " + v);
 			}
 		}
 	}

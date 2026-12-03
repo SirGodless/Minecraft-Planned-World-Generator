@@ -47,7 +47,7 @@ class TiledFieldTest {
 	void sampleInterpolatesBetweenCellCenters() {
 		TiledField f = field(1024, 8, 1);
 		f.fill((x, z) -> x);
-		// Zellmitten liegen bei -508, -500, ...; x ist exakt linear, also auch das bilineare Ergebnis
+		// Cell centers are at -508, -500, ...; x is exactly linear, so is the bilinear result
 		assertEquals(0.0, f.sample(0, 0), 1e-4);
 		assertEquals(-123.0, f.sample(-123, 77), 1e-3);
 		assertEquals(300.5, f.sample(300.5, -200), 1e-3);
@@ -87,7 +87,7 @@ class TiledFieldTest {
 
 	@Test
 	void hugeWorldsNeedNoHugeArrays() {
-		// 1 Mio. Bloecke mit 8 Bloecken je Zelle: 125000 Zellen je Seite, aber nur benutzte Kacheln liegen im Speicher
+		// 1 million blocks with 8 blocks per cell: 125000 cells per side, but only used tiles are kept in memory
 		TiledField f = field(1_000_000, 8, 1);
 		assertEquals(125_000, f.cellsPerSide());
 		f.set(124_999, 124_999, 3);

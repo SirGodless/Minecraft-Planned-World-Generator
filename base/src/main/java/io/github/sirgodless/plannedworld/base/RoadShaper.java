@@ -10,9 +10,9 @@ import io.github.sirgodless.plannedworld.api.ShapeContext;
 import io.github.sirgodless.plannedworld.api.TerrainShaper;
 
 /**
- * Strasse: folgt dem Gelaende mit begrenzter Steigung ({@code max_grade}), die Fahrbahn ist quer eben, die
- * Boeschungen gehen weich ins Gelaende ueber. Wasser hat Vorrang (Furt): Dort wirkt die Strasse nicht aufs
- * Gelaende, nur ihr Belag liegt auf dem Grund.
+ * Road: follows the terrain with limited slope ({@code max_grade}), the carriageway is level across, the
+ * embankments blend softly into the terrain. Water has priority (ford): there the road does not affect the
+ * terrain, only its surface lies on the ground.
  */
 final class RoadShaper implements TerrainShaper {
 
@@ -37,7 +37,7 @@ final class RoadShaper implements TerrainShaper {
 		}
 		g = Corridor.smooth(g, SMOOTH_WINDOW);
 
-		// Hoehe der Fahrbahn: dem Gelaende folgen, aber hoechstens mit der erlaubten Steigung
+		// Height of the carriageway: follow the terrain, but at most with the permitted slope
 		double step = grade * Corridor.STEP;
 		double[] h = g.clone();
 		for (int k = 1; k < n; k++) {

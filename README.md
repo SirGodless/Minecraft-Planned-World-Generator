@@ -1,35 +1,31 @@
 # Planned World Generator
 
-Fabric-Mod für Minecraft Java 26.x. Ersetzt den Weltgenerator durch einen, der zuerst Flüsse, Siedlungen und Straßen plant und das Gelände danach um diese Features formt.
+Fabric mod for Minecraft Java 26.x. It replaces the world generator with one that plans features (rivers, lakes, roads, later settlements) first and shapes the terrain around them afterwards. Details: [docs/entwurf-v2.md](docs/entwurf-v2.md) (design document, German).
 
-**Status:** Phase 0 (Setup und Spikes) und Phase 1 (Planer Stufe A) sind fertig. Die Mod erzeugt jetzt eine Welt nach dem Plan (Gelände, Flüsse, Seen, Meer, Biome, Dörfer an den Siedlungsplätzen). Straßen, Brücken und Geländeformung um Straßen fehlen noch (Stufe B).
+**Status:** milestones 0 to 3 are done: core, bake and storage, terrain from the plan, hills, lakes, springs, rivers and roads. The world is built from a plan document that is baked once. There is no editor yet; a text file `<world>/plannedworld/plan.txt` serves as a developer tool (see [docs/example-plan.txt](docs/example-plan.txt)).
 
-## Aufbau
+## Layout
 
-| Modul | Inhalt |
+| Module | Content |
 | --- | --- |
-| `planner-core` | Der Weltplan. Reines Java, keine Minecraft-Abhängigkeit. Läuft per Kommandozeile, ist unit-testbar. |
-| `mod` | Die Fabric-Mod. Bindet `planner-core` ein und verbindet den Plan mit der Weltgenerierung. |
-| `docs` | Spec, Spike-Ergebnisse, Phase-1-Planer und Entscheidungen. |
+| `api` | Interfaces and data for extensions (feature types, fields, stages, shapers). Pure Java. |
+| `core` | Implementation: plan document, registry, stages, baking and storage, terrain sampler. Pure Java, no Minecraft. |
+| `base` | The built-in extension (base landscape and the feature types). Only uses `api`. |
+| `mod` | The Fabric mod. Adapter to Minecraft (chunk generator, biome source); bundles `api`, `core` and `base`. |
+| `planner-core` | The v1 planner. Not used by the mod anymore. |
+| `docs` | Design document, spike results, decisions. |
 
-## Karte erzeugen
+## Build
 
-```sh
-./gradlew :planner-core:run --args="--seed 2026 --world 8192 --out plan.png --verify"
-```
-
-Details und Startwerte: [docs/phase-1-planer.md](docs/phase-1-planer.md).
-
-## Bauen
-
-Benötigt JDK 25. Der Gradle-Wrapper lädt Gradle 9.8.2.
+Requires JDK 25. The Gradle wrapper downloads Gradle 9.8.2.
 
 ```sh
 ./gradlew build
+./gradlew check   # includes the determinism tests (interpreter, C1, one CPU)
 ```
 
-## Lizenz
+## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE) mit Zusatzerlaubnissen (Serverbetrieb, API-Nutzung durch Erweiterungen). Source-available, nicht Open Source im Sinne der OSI. Die Zusatzerlaubnisse sind ohne juristische Prüfung formuliert.
+[PolyForm Noncommercial 1.0.0](LICENSE) with additional permissions (server operation, API use by extensions). Source-available, not open source in the sense of the OSI. The additional permissions were written without legal review.
 
-Offizielle Downloads gibt es nur auf den vom Autor benannten Seiten. Jede Veröffentlichung enthält Prüfsummen.
+Official downloads exist only on the pages named by the author. Every release contains checksums.

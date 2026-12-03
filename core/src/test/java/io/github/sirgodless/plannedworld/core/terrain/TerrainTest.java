@@ -35,11 +35,11 @@ class TerrainTest {
 		builder = new TerrainBuilder(sampler, DOC.dimensions());
 	}
 
-	/** Sammelt eine Box in ein Array [x][z][y] als Palettennummern. */
+	/** Collects a box into an array [x][z][y] as palette numbers. */
 	private static int[][][] collect(int x0, int z0, int x1, int z1, int y0, int y1, int[][][] into, int ox, int oz, int oy) {
 		ColumnSink sink = (x, z, a, b, block) -> {
 			for (int y = a; y < b; y++) {
-				assertEquals(-1, into[x - ox][z - oz][y - oy], "Block doppelt gesetzt bei " + x + "," + y + "," + z);
+				assertEquals(-1, into[x - ox][z - oz][y - oy], "Block set twice at " + x + "," + y + "," + z);
 				into[x - ox][z - oz][y - oy] = block;
 			}
 		};
@@ -67,7 +67,7 @@ class TerrainTest {
 		int y1 = 320;
 		int[][][] whole = collect(x0, z0, x0 + w, z0 + d, y0, y1, empty(w, d, y1 - y0), x0, z0, y0);
 
-		// Zufaellige Zerlegung in Boxen aus x-, z- und y-Schnitten
+		// Random decomposition into boxes made of x, z and y cuts
 		Random rnd = new Random(99);
 		for (int round = 0; round < 5; round++) {
 			int[][][] parts = empty(w, d, y1 - y0);
@@ -83,11 +83,11 @@ class TerrainTest {
 			}
 			for (int x = 0; x < w; x++) {
 				for (int z = 0; z < d; z++) {
-					assertTrue(java.util.Arrays.equals(whole[x][z], parts[x][z]), "Runde " + round + " Spalte " + (x0 + x) + "," + (z0 + z));
+					assertTrue(java.util.Arrays.equals(whole[x][z], parts[x][z]), "Round " + round + " column " + (x0 + x) + "," + (z0 + z));
 				}
 			}
 		}
-		// Nichts ist leer geblieben
+		// Nothing was left empty
 		for (int[][] p : whole) {
 			for (int[] q : p) {
 				for (int v : q) {
@@ -151,7 +151,7 @@ class TerrainTest {
 				}
 			}
 		}
-		assertTrue(land > 0 && sea > 0, "Land " + land + ", Meer " + sea);
+		assertTrue(land > 0 && sea > 0, "Land " + land + ", sea " + sea);
 		assertTrue(biomes.size() >= 6, "Biome: " + biomes);
 	}
 
@@ -176,8 +176,8 @@ class TerrainTest {
 	}
 
 	/**
-	 * v1 hat Biomgrenzen an das Raster gebunden (Kanten an Chunk-Grenzen). Hier duerfen Grenzen in keiner
-	 * Restklasse zu 16 oder 8 gehaeuft sein.
+	 * v1 tied biome borders to the grid (edges at chunk borders). Here borders must not be piled up in any
+	 * residue class modulo 16 or 8.
 	 */
 	@Test
 	void biomeEdgesDoNotFollowTheChunkGrid() {
@@ -194,19 +194,19 @@ class TerrainTest {
 				prev = b;
 			}
 		}
-		assertTrue(total > 300, "zu wenige Grenzen: " + total);
+		assertTrue(total > 300, "too few borders: " + total);
 		int max = 0;
 		for (int c : mod16) {
 			max = Math.max(max, c);
 		}
-		assertTrue(max < total * 0.15, "Grenzen haeufen sich an einer Restklasse: max " + max + " von " + total);
+		assertTrue(max < total * 0.15, "Borders pile up in one residue class: max " + max + " of " + total);
 		int even8 = 0;
 		for (int r = 0; r < 16; r++) {
 			if (r % 8 == 0) {
 				even8 += mod16[r];
 			}
 		}
-		assertTrue(even8 < total * 0.2, "Grenzen haeufen sich an Vielfachen von 8: " + even8 + " von " + total);
+		assertTrue(even8 < total * 0.2, "Borders pile up at multiples of 8: " + even8 + " of " + total);
 	}
 
 	@Test
@@ -224,7 +224,7 @@ class TerrainTest {
 				prev = t;
 			}
 		}
-		assertTrue(steep < n / 1000, "Zu viele Spruenge: " + steep + " von " + n);
+		assertTrue(steep < n / 1000, "Too many jumps: " + steep + " of " + n);
 	}
 
 	@Test
@@ -241,7 +241,7 @@ class TerrainTest {
 
 	@Test
 	void referenceTerrainStaysFixed() throws Exception {
-		// Aendert sich dieser Wert, hat sich das Gelaende geaendert (Erweiterungsversion anheben).
+		// If this value changes, the terrain has changed (raise the extension version).
 		assertEquals("bcb48554fbf5c87348a3fd497ec0789afb12d4783ca7235cf5d05cc0b88c8b0e", java.util.HexFormat.of().formatHex(digest(sampler).digest()));
 	}
 

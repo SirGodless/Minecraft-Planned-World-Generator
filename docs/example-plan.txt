@@ -1,0 +1,33 @@
+# Example plan for milestone 3. Put this file at <world>/plannedworld/plan.txt before the world
+# starts for the first time (the folder <world>/plannedworld/plan must not exist yet).
+# Without a "world" line the world size, heights and seed of the world preset apply. Coordinates are in blocks, center = 0, 0.
+#
+# Spring at the higher end, lake at the lower end: water only flows downhill. With seed 11 the
+# spring at 480 300 lies higher than the lake at -400 -200.
+
+feature spring1 plannedworld:spring
+  at 480 300
+
+feature lake1 plannedworld:lake
+  param radius=60
+  at -400 -200
+
+feature creek plannedworld:river
+  param width=8
+  line
+  v 480 300
+  v 100 100
+  v -200 -100
+  v -380 -200
+
+feature hill1 plannedworld:hill
+  param radius=200
+  param height=80
+  at -100 300
+
+feature path1 plannedworld:road
+  param surface=dirt_path
+  line
+  v -600 0
+  v 0 -50
+  v 600 -100

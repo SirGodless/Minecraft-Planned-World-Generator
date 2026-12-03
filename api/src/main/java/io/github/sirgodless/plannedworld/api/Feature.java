@@ -11,8 +11,8 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
- * Ein Feature im Plan-Dokument (Entwurf, Abschnitt 4). Kinder und Verweise liegen in kanonischer
- * Reihenfolge (nach ID), damit gleiche Inhalte gleiche Bytes ergeben.
+ * A feature in the plan document (design doc, section 4). Children and references are kept in canonical
+ * order (by ID) so that equal content gives equal bytes.
  */
 public record Feature(
 		String id,
@@ -30,7 +30,7 @@ public record Feature(
 
 	public enum VerticalMode { SURFACE, ABSOLUTE, RELATIVE_SURFACE, RELATIVE_BEDROCK }
 
-	/** Vorbereitung fuer Untergrund-Features. Standard ist die Oberflaeche. */
+	/** Preparation for underground features. The default is the surface. */
 	public record Vertical(VerticalMode mode, double min, double max) {
 		public static final Vertical SURFACE = new Vertical(VerticalMode.SURFACE, 0, 0);
 	}
@@ -45,13 +45,13 @@ public record Feature(
 		}
 	}
 
-	/** Verweis ohne Besitzbeziehung, zum Beispiel Rolle {@code from} auf Feature X. */
+	/** Reference without ownership, for example role {@code from} pointing at feature X. */
 	public record Relation(String role, String targetId) {
 	}
 
 	public Feature {
 		if (id == null || id.isEmpty()) {
-			throw new IllegalArgumentException("Feature ohne ID");
+			throw new IllegalArgumentException("Feature without ID");
 		}
 		params = immutable(params);
 		attributes = immutable(attributes);

@@ -2,7 +2,7 @@ package io.github.sirgodless.plannedworld.base;
 
 import java.util.Arrays;
 
-/** Zuordnung Zelle (x, z) zu {@code (Abstand, Position)}, offen adressiert und ohne Objekte je Eintrag. */
+/** Map from cell (x, z) to {@code (distance, position)}, open addressing and without objects per entry. */
 final class CellMap {
 
 	interface Visitor {
@@ -24,7 +24,7 @@ final class CellMap {
 		return (int) (h >>> 32) & mask;
 	}
 
-	/** Merkt sich den kleineren Abstand, bei Gleichstand die kleinere Position. */
+	/** Keeps the smaller distance, with a tie the smaller position. */
 	void offer(int x, int z, double d, double p) {
 		if (size * 2 >= keys.length) {
 			grow();

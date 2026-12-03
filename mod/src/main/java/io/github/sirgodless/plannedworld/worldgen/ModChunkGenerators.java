@@ -5,7 +5,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 
-/** Registriert den eigenen Chunk-Generator. */
+/** Registers our own chunk generator. */
 public final class ModChunkGenerators {
 
 	private ModChunkGenerators() {

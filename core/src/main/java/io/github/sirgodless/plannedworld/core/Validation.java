@@ -3,7 +3,7 @@ package io.github.sirgodless.plannedworld.core;
 import io.github.sirgodless.plannedworld.api.FeatureType;
 import io.github.sirgodless.plannedworld.api.ParamValue;
 
-/** Gemeinsame Pruefhilfen fuer Parameter. */
+/** Shared check helpers for parameters. */
 final class Validation {
 
 	private Validation() {
@@ -21,7 +21,7 @@ final class Validation {
 		};
 	}
 
-	/** Zahlenwert fuer Grenzpruefungen, sonst null. */
+	/** Number value for bound checks, otherwise null. */
 	static Double numeric(ParamValue v) {
 		if (v instanceof ParamValue.Num n) {
 			return n.value();

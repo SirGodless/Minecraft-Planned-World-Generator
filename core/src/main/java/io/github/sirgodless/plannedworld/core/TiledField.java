@@ -16,13 +16,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 /**
- * Feld in Kacheln zu 256 x 256 Zellen, die erst bei Bedarf entstehen. Kein Array wird groesser als eine
- * Kachel, die Weltgroesse ist damit nicht durch Javas Arraygrenze beschraenkt (Entwurf, Abschnitt 12).
- * Werte sind {@code float}.
+ * Field in tiles of 256 x 256 cells that only come into existence on demand. No array grows larger than one
+ * tile, so the world size is not limited by Java's array limit (design doc, section 12).
+ * Values are {@code float}.
  */
 public final class TiledField implements FieldGrid {
 
-	/** Kachelkante dichter Felder in Zellen (siehe {@link FieldDef#tileCells()}). */
+	/** Tile edge of dense fields in cells (see {@link FieldDef#tileCells()}). */
 	public static final int TILE = FieldDef.DENSE_TILE;
 
 	private final FieldDef def;
@@ -38,7 +38,7 @@ public final class TiledField implements FieldGrid {
 		this.worldSize = worldSize;
 		long cells = (worldSize + def.cellBlocks() - 1) / def.cellBlocks();
 		if (cells > Integer.MAX_VALUE) {
-			throw new IllegalArgumentException("Zu viele Zellen je Seite: " + cells);
+			throw new IllegalArgumentException("Too many cells per side: " + cells);
 		}
 		this.cellsPerSide = (int) cells;
 		this.tile = def.tileCells();
@@ -93,7 +93,7 @@ public final class TiledField implements FieldGrid {
 	@Override
 	public void set(int cx, int cz, double value) {
 		if (!inside(cx, cz)) {
-			throw new IndexOutOfBoundsException("Zelle ausserhalb der Welt: " + cx + ", " + cz);
+			throw new IndexOutOfBoundsException("Cell outside the world: " + cx + ", " + cz);
 		}
 		tile(cx / tile, cz / tile)[(cz % tile) * tile + (cx % tile)] = (float) value;
 	}
@@ -108,7 +108,7 @@ public final class TiledField implements FieldGrid {
 
 	@Override
 	public double sample(double x, double z) {
-		// Stuetzstellen sind die Zellmitten
+		// sample points are the cell centers
 		double fx = (x + worldSize / 2.0) / def.cellBlocks() - 0.5;
 		double fz = (z + worldSize / 2.0) / def.cellBlocks() - 0.5;
 		int x0 = (int) Math.floor(fx);
@@ -127,7 +127,7 @@ public final class TiledField implements FieldGrid {
 		return get((int) Math.floor((x + worldSize / 2.0) / def.cellBlocks()), (int) Math.floor((z + worldSize / 2.0) / def.cellBlocks()));
 	}
 
-	/** Mittelpunkt der Zelle in Weltkoordinaten. */
+	/** Center of the cell in world coordinates. */
 	public double centerX(int cx) {
 		return -worldSize / 2.0 + (cx + 0.5) * def.cellBlocks();
 	}
@@ -186,7 +186,7 @@ public final class TiledField implements FieldGrid {
 		}
 	}
 
-	/** Kachelschluessel aufsteigend. */
+	/** Tile keys ascending. */
 	long[] sortedTileKeys() {
 		return tiles.keySet().stream().mapToLong(Long::longValue).sorted().toArray();
 	}
@@ -195,7 +195,7 @@ public final class TiledField implements FieldGrid {
 		return tiles.get(key);
 	}
 
-	/** Setzt eine ganze Kachel (beim Laden). */
+	/** Sets a whole tile (when loading). */
 	void putTile(long key, float[] data) {
 		tiles.put(key, data);
 	}
@@ -204,7 +204,7 @@ public final class TiledField implements FieldGrid {
 		return key(tx, tz);
 	}
 
-	/** SHA-256 ueber Kachelschluessel (aufsteigend) und Werte. Kacheln, die es nicht gibt, zaehlen nicht. */
+	/** SHA-256 over tile keys (ascending) and values. Tiles that do not exist do not count. */
 	public String checksum() {
 		try {
 			MessageDigest md = MessageDigest.getInstance("SHA-256");

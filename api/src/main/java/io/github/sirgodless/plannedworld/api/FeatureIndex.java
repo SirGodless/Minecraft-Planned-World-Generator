@@ -3,7 +3,7 @@ package io.github.sirgodless.plannedworld.api;
 import java.util.List;
 import java.util.Optional;
 
-/** Lesender Raumindex ueber alle Features (auch Kinder). Listen sind nach Feature-ID sortiert. */
+/** Read-only spatial index over all features (children included). Lists are sorted by feature ID. */
 public interface FeatureIndex {
 
 	List<PlacedFeature> query(Box box);

@@ -8,8 +8,8 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 
 /**
- * Das Plan-Dokument (Entwurf, Abschnitt 3): Weltidentitaet. Koordinaten liegen im Bereich
- * [-worldSize/2, worldSize/2) in Bloecken.
+ * The plan document (design doc, section 3): world identity. Coordinates are in the range
+ * [-worldSize/2, worldSize/2) in blocks.
  */
 public record PlanDocument(
 		long worldSize,
@@ -20,27 +20,27 @@ public record PlanDocument(
 		List<Feature> features,
 		List<RawField> unknown) {
 
-	/** Erweiterung mit Version, Teil der Weltidentitaet. */
+	/** Extension with version, part of the world identity. */
 	public record ExtensionRef(Id id, String version) {
 	}
 
-	/** Hoehenbereich der Oberwelt und Meeresspiegel in Bloecken. Gehoert zur Weltidentitaet. */
+	/** Height range of the overworld and sea level in blocks. Part of the world identity. */
 	public record Dimensions(int minY, int height, int seaLevel) {
 		public static final Dimensions DEFAULT = new Dimensions(-64, 384, 63);
 
 		public Dimensions {
 			if (height <= 0 || height % 16 != 0 || minY % 16 != 0) {
-				throw new IllegalArgumentException("minY und height muessen Vielfache von 16 sein, height positiv");
+				throw new IllegalArgumentException("minY and height must be multiples of 16, height positive");
 			}
 			if (seaLevel <= minY || seaLevel >= minY + height) {
-				throw new IllegalArgumentException("Meeresspiegel liegt ausserhalb des Hoehenbereichs");
+				throw new IllegalArgumentException("Sea level is outside the height range");
 			}
 		}
 	}
 
 	public PlanDocument {
 		if (worldSize <= 0) {
-			throw new IllegalArgumentException("Weltgroesse muss positiv sein");
+			throw new IllegalArgumentException("World size must be positive");
 		}
 		List<ExtensionRef> ext = new ArrayList<>(extensions);
 		ext.sort(Comparator.comparing(ExtensionRef::id));

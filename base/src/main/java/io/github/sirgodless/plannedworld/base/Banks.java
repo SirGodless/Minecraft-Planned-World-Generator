@@ -3,20 +3,20 @@ package io.github.sirgodless.plannedworld.base;
 import io.github.sirgodless.plannedworld.api.Contribution;
 import io.github.sirgodless.plannedworld.api.ShapeContext;
 
-/** Ufer von Gewaessern: Kamm auf Wasserhoehe, dann weicher Uebergang ins natuerliche Gelaende. */
+/** Banks of water bodies: crest at water height, then a soft transition into the natural terrain. */
 final class Banks {
 
-	/** Breite des Kamms direkt am Wasser in Bloecken. */
+	/** Width of the crest directly at the water in blocks. */
 	static final double CREST = 2.0;
 
 	private Banks() {
 	}
 
 	/**
-	 * Beitrag einer Zelle am Ufer. {@code level} ist der Wasserspiegel (Wasser fuellt bis {@code level - 1}),
-	 * {@code over} der Abstand hinter dem Kamm, {@code width} die Breite des Uebergangs. Der Kamm liegt auf
-	 * {@code level - 1}, dadurch kann das Wasser nicht seitlich auslaufen. Auf niedrigem Gelaende ist der Kamm
-	 * ein Damm, auf hohem eine Einkerbung. Weiter aussen kehrt das Feindetail zurueck (Gewicht faellt auf 0).
+	 * Contribution of a cell on the bank. {@code level} is the water level (water fills up to {@code level - 1}),
+	 * {@code over} the distance behind the crest, {@code width} the width of the transition. The crest lies at
+	 * {@code level - 1}, so the water cannot run out sideways. On low terrain the crest is a
+	 * dam, on high terrain a notch. Further out the fine detail returns (weight falls to 0).
 	 */
 	static void bank(ShapeContext ctx, int x, int z, int level, double over, double width) {
 		double u = over <= 0 ? 0 : over / width;
@@ -30,7 +30,7 @@ final class Banks {
 		ctx.contribute(x, z, Contribution.replace(target, w, u == 0 ? 1.0 : 0.3));
 	}
 
-	/** Beitrag einer Zelle im Wasser: Boden mit parabelfoermigem Querschnitt, Wasser bis {@code level - 1}. */
+	/** Contribution of a cell in the water: bed with a parabolic cross section, water up to {@code level - 1}. */
 	static void channel(ShapeContext ctx, int x, int z, int level, double relative, double depth) {
 		double bed = (level - 1) - depth * (1 - relative * relative);
 		ctx.contribute(x, z, Contribution.replace(bed, 1, 1));

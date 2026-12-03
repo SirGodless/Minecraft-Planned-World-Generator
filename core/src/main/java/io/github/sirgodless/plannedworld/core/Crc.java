@@ -3,7 +3,7 @@ package io.github.sirgodless.plannedworld.core;
 import java.util.Arrays;
 import java.util.zip.CRC32;
 
-/** CRC-32 als Anhang von Dateien: erkennt abgeschnittene und beschaedigte Daten. */
+/** CRC-32 as a file trailer: detects truncated and corrupted data. */
 final class Crc {
 
 	private Crc() {
@@ -18,7 +18,7 @@ final class Crc {
 		return out;
 	}
 
-	/** Prueft die letzten 4 Bytes gegen den Rest. */
+	/** Checks the last 4 bytes against the rest. */
 	static boolean verify(byte[] data) {
 		if (data.length < 4) {
 			return false;

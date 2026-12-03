@@ -4,8 +4,8 @@ import io.github.sirgodless.plannedworld.api.Blocks;
 import io.github.sirgodless.plannedworld.api.PlanDocument;
 
 /**
- * Baut das Gelaende fuer beliebige Boxen, ohne Wissen ueber Chunks (Entwurf, Abschnitt 21). Eine Box
- * darf in beliebige Teile zerlegt werden, das Ergebnis ist gleich (Zerlegungstest).
+ * Builds the terrain for arbitrary boxes, without knowledge of chunks (design doc, section 21). A box
+ * may be split into arbitrary parts and the result is the same (decomposition test).
  */
 public final class TerrainBuilder {
 
@@ -23,7 +23,7 @@ public final class TerrainBuilder {
 		return sampler;
 	}
 
-	/** Block tief unter der Oberflaeche. Haengt nur von y ab, daher gilt er fuer ganze Abschnitte. */
+	/** Block deep below the surface. Depends only on y, so it applies to whole sections. */
 	public int deepBlock(int y) {
 		if (y == minY) {
 			return Blocks.BEDROCK;
@@ -31,12 +31,12 @@ public final class TerrainBuilder {
 		return y < 0 ? Blocks.DEEPSLATE : Blocks.STONE;
 	}
 
-	/** Hoehe, bis zu der {@link #deepBlock} fuer die Spalte gilt (einschliesslich). */
+	/** Height up to which {@link #deepBlock} applies for the column (inclusive). */
 	public int deepLimit(Column c) {
 		return c.top() - FILLER_DEPTH - 1;
 	}
 
-	/** Gibt die Bloecke einer Spalte im Bereich {@code [y0, y1)} aus, von unten nach oben als Laeufe. */
+	/** Emits the blocks of a column in the range {@code [y0, y1)}, from bottom to top as runs. */
 	public void emit(Column c, int x, int z, int y0, int y1, ColumnSink sink) {
 		int top = c.top();
 		int deepTop = deepLimit(c);
@@ -61,7 +61,7 @@ public final class TerrainBuilder {
 		}
 	}
 
-	/** Baut die Box {@code [x0, x1) x [z0, z1) x [y0, y1)}. */
+	/** Builds the box {@code [x0, x1) x [z0, z1) x [y0, y1)}. */
 	public void build(int x0, int z0, int x1, int z1, int y0, int y1, ColumnSink sink) {
 		for (int z = z0; z < z1; z++) {
 			for (int x = x0; x < x1; x++) {

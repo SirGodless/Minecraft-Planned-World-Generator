@@ -5,7 +5,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Bildet die Palette des Kerns auf Minecraft-Bloecke ab. Nur Vanilla-Bloecke. */
+/** Maps the palette of the core to Minecraft blocks. Vanilla blocks only. */
 final class BlockPalette {
 
 	static final BlockState[] STATES = new BlockState[Blocks.NAMES.size()];

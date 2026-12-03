@@ -55,7 +55,7 @@ class PlanStoreTest {
 
 	@Test
 	void pyramidLevelsAreAveragesAndLargeWorldsHaveSeveralLevels(@TempDir Path tmp) throws Exception {
-		// 65536 Bloecke bei 8 Bloecken je Zelle sind 8192 Zellen je Seite: 6 Stufen bis 256
+		// 65536 blocks at 8 blocks per cell are 8192 cells per side: 6 levels down to 256
 		assertEquals(6, Pyramid.levelsFor(8192));
 		assertEquals(1, Pyramid.levelsFor(256));
 		assertEquals(2, Pyramid.levelsFor(257));
@@ -65,7 +65,7 @@ class PlanStoreTest {
 		try (BakedPlan plan = BakedPlan.open(dir, 64)) {
 			Id h = StandardFields.HEIGHT;
 			assertEquals(plan.levels(h), Pyramid.levelsFor(16384 / 8));
-			// Eine grobe Stufe liegt nahe am Mittel der feinen Zellen darunter
+			// A coarse level is close to the mean of the fine cells below it
 			double coarse = plan.sampleLevel(h, 3, 100, -200);
 			double sum = 0;
 			int n = 0;
@@ -125,7 +125,7 @@ class PlanStoreTest {
 		assertFalse(Files.exists(dir));
 		assertNoLeftovers(tmp);
 		BakeEstimate est = PlanBaker.estimate(doc, reg());
-		assertTrue(est.memoryBytes() > 1L << 30, "Schaetzung " + est.memoryBytes());
+		assertTrue(est.memoryBytes() > 1L << 30, "Estimate " + est.memoryBytes());
 	}
 
 	@Test
@@ -135,7 +135,7 @@ class PlanStoreTest {
 		Files.writeString(tmp.resolve("plan.baking/junk"), "x");
 		PlanBaker.bake(PlanDocument.empty(4096, 3), reg(), dir, opts());
 		assertNoLeftovers(tmp);
-		// Backen brach nach dem Wegschieben ab: .old wird zum Plan
+		// The bake aborted after moving away: .old becomes the plan
 		Files.move(dir, tmp.resolve("plan.old"));
 		PlanBaker.cleanup(dir);
 		assertTrue(Files.exists(dir.resolve("manifest.bin")));
@@ -149,19 +149,19 @@ class PlanStoreTest {
 		Path field = dir.resolve("fields").resolve("plannedworld_height.pwfd");
 		byte[] ok = Files.readAllBytes(field);
 
-		// abgeschnitten
+		// truncated
 		Files.write(field, java.util.Arrays.copyOf(ok, ok.length - 20));
 		assertThrows(BakeException.class, () -> BakedPlan.open(dir, 8));
 		Files.write(field, ok);
 
-		// Index beschaedigt
+		// index corrupted
 		byte[] bad = ok.clone();
 		bad[bad.length - 30] ^= 0x55;
 		Files.write(field, bad);
 		assertThrows(BakeException.class, () -> BakedPlan.open(dir, 8));
 		Files.write(field, ok);
 
-		// Kachel beschaedigt: Oeffnen geht, Lesen oder tiefe Pruefung scheitert
+		// tile corrupted: opening works, reading or the deep check fails
 		bad = ok.clone();
 		bad[bad.length / 3] ^= 0x7F;
 		Files.write(field, bad);
@@ -172,18 +172,18 @@ class PlanStoreTest {
 			} catch (RuntimeException e) {
 				detected = true;
 			}
-			assertTrue(detected, "Beschaedigte Kachel wurde nicht erkannt");
+			assertTrue(detected, "Corrupted tile was not detected");
 		}
 		Files.write(field, ok);
 
-		// Dokument veraendert
+		// document changed
 		Path doc = dir.resolve("document.pwpd");
 		byte[] d = Files.readAllBytes(doc);
 		Files.write(doc, PlanBaker.class.getName().getBytes());
 		assertThrows(BakeException.class, () -> BakedPlan.open(dir, 8));
 		Files.write(doc, d);
 
-		// Verzeichnis beschaedigt
+		// directory corrupted
 		Path man = dir.resolve("manifest.bin");
 		byte[] m = Files.readAllBytes(man);
 		m[10] ^= 1;
@@ -211,7 +211,7 @@ class PlanStoreTest {
 	void concurrentReadsGiveTheSameValues(@TempDir Path tmp) throws Exception {
 		Path dir = tmp.resolve("plan");
 		PlanBaker.bake(PlanDocument.empty(16384, 8), reg(), dir, opts());
-		try (BakedPlan plan = BakedPlan.open(dir, 8)) { // kleiner Zwischenspeicher: viel Verdraengung
+		try (BakedPlan plan = BakedPlan.open(dir, 8)) { // small cache: lots of eviction
 			double[] expect = new double[400];
 			for (int i = 0; i < expect.length; i++) {
 				expect[i] = plan.sample(StandardFields.HEIGHT, i * 40 - 8000, i * 17 - 3000);
@@ -241,7 +241,7 @@ class PlanStoreTest {
 		try (Stream<Path> s = Files.list(root)) {
 			s.forEach(p -> {
 				String n = p.getFileName().toString();
-				assertFalse(n.endsWith(".baking") || n.endsWith(".old"), "Uebrig geblieben: " + n);
+				assertFalse(n.endsWith(".baking") || n.endsWith(".old"), "Left over: " + n);
 			});
 		} catch (IOException e) {
 			throw new IllegalStateException(e);

@@ -2,7 +2,7 @@ package io.github.sirgodless.plannedworld.api;
 
 import java.util.Arrays;
 
-/** Unbekanntes Feld aus einem Dokument. Bleibt beim Speichern erhalten (Entwurf, Abschnitt 3). */
+/** Unknown field from a document. Is kept when saving (design doc, section 3). */
 public record RawField(int tag, byte[] data) {
 
 	public RawField {
@@ -26,6 +26,6 @@ public record RawField(int tag, byte[] data) {
 
 	@Override
 	public String toString() {
-		return "RawField[tag=" + tag + ", " + data.length + " Bytes]";
+		return "RawField[tag=" + tag + ", " + data.length + " bytes]";
 	}
 }

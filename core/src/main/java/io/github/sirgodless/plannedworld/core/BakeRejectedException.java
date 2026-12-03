@@ -2,7 +2,7 @@ package io.github.sirgodless.plannedworld.core;
 
 import io.github.sirgodless.plannedworld.api.LocalizedText;
 
-/** Das Backen wurde vor dem Start abgelehnt, weil Speicher oder Platz nicht reichen. Es wurde nichts veraendert. */
+/** Baking was rejected before it started because memory or disk space is insufficient. Nothing was changed. */
 public final class BakeRejectedException extends BakeException {
 
 	public BakeRejectedException(LocalizedText text) {

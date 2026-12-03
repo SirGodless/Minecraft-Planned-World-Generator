@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
-/** Registrierung eines Feature-Typs durch eine Erweiterung (Entwurf, Abschnitt 5). */
+/** Registration of a feature type by an extension (design doc, section 5). */
 public record FeatureType(
 		Id id,
 		GeometryKind geometry,
@@ -27,12 +27,12 @@ public record FeatureType(
 
 	public enum GeometryKind { POINT, POLYLINE, POLYGON }
 
-	/** {@code FREE}: kann allein stehen (Standard). {@code BOUND}: braucht ein Elternteil. */
+	/** {@code FREE}: can stand alone (default). {@code BOUND}: needs a parent. */
 	public enum Binding { FREE, BOUND }
 
 	public enum ParamKind { NUMBER, INTEGER, BOOLEAN, TEXT, CHOICE, VECTOR, REFERENCE }
 
-	/** Schema eines Parameters. Grenzen {@code min} und {@code max} sind hart. */
+	/** Schema of a parameter. The bounds {@code min} and {@code max} are hard. */
 	public record ParamSpec(
 			String name,
 			ParamKind kind,
@@ -62,7 +62,7 @@ public record FeatureType(
 
 	public FeatureType {
 		if (influenceRadius < 0 || !Double.isFinite(influenceRadius)) {
-			throw new IllegalArgumentException("Einflussradius ungueltig");
+			throw new IllegalArgumentException("Invalid influence radius");
 		}
 		tags = Collections.unmodifiableSortedSet(new TreeSet<>(tags));
 		params = List.copyOf(params);
@@ -70,11 +70,11 @@ public record FeatureType(
 		claims = List.copyOf(claims);
 		responses = Collections.unmodifiableSortedMap(new java.util.TreeMap<>(responses));
 		if (maxPerParent < 0) {
-			throw new IllegalArgumentException("maxPerParent darf nicht negativ sein");
+			throw new IllegalArgumentException("maxPerParent must not be negative");
 		}
 	}
 
-	/** Schluessel fuer Texte (Lokalisierung): {@code feature.namespace.name}. */
+	/** Key for texts (localization): {@code feature.namespace.name}. */
 	public String nameKey() {
 		return "feature." + id.namespace() + "." + id.name();
 	}
@@ -110,7 +110,7 @@ public record FeatureType(
 			return this;
 		}
 
-		/** Der Einflussradius waechst um {@code factor * Parameter(name)} (zum Beispiel der Radius eines Huegels). */
+		/** The influence radius grows by {@code factor * parameter(name)} (for example the radius of a hill). */
 		public Builder influenceFromParam(String name, double factor) {
 			this.influenceParam = name;
 			this.influenceFactor = factor;
@@ -152,19 +152,19 @@ public record FeatureType(
 			return this;
 		}
 
-		/** Formt das Gelaende fuer Features dieses Typs. */
+		/** Shapes the terrain for features of this type. */
 		public Builder shaper(TerrainShaper s) {
 			this.shaper = s;
 			return this;
 		}
 
-		/** Raumanspruch dieses Typs (Entwurf, Abschnitt 22). */
+		/** Space claim of this type (design doc, section 22). */
 		public Builder claim(ClaimSpec c) {
 			claims.add(c);
 			return this;
 		}
 
-		/** Wie dieser Typ reagiert, wenn ein Anspruch ihn betrifft, der {@code repelsTag} nennt. */
+		/** How this type reacts when a claim naming {@code repelsTag} affects it. */
 		public Builder onClaim(String repelsTag, ClaimResponse r) {
 			responses.put(repelsTag, r);
 			return this;
@@ -176,7 +176,7 @@ public record FeatureType(
 		}
 	}
 
-	/** Alle Typen, die ein Elternteil diesen Typs aufnehmen duerfen, ueber ihre Eintraege in {@code attachesTo}. */
+	/** All types that may accept a parent of this type, via their entries in {@code attachesTo}. */
 	public boolean accepts(FeatureType child) {
 		if (child.attachesTo.contains(id.toString())) {
 			return true;
@@ -189,17 +189,17 @@ public record FeatureType(
 		return false;
 	}
 
-	/** Einflussradius dieses Features: fester Teil plus Anteil eines Parameters. */
+	/** Influence radius of this feature: fixed part plus a share of a parameter. */
 	public double influence(Feature f) {
 		return influenceParam == null ? influenceRadius : influenceRadius + influenceFactor * numberParam(f, influenceParam);
 	}
 
-	/** Antwort auf einen Anspruch mit diesem Tag, Standard {@code WARN}. */
+	/** Response to a claim with this tag, default {@code WARN}. */
 	public ClaimResponse responseTo(String repelsTag) {
 		return responses.getOrDefault(repelsTag, ClaimResponse.WARN);
 	}
 
-	/** Wert eines Zahlenparameters aus dem Feature, sonst der Standardwert aus dem Schema. */
+	/** Value of a number parameter from the feature, otherwise the default from the schema. */
 	public double numberParam(Feature f, String name) {
 		ParamValue v = f.params().get(name);
 		if (v == null) {
@@ -212,12 +212,12 @@ public record FeatureType(
 		return switch (v) {
 			case ParamValue.Num n -> n.value();
 			case ParamValue.Int i -> (double) i.value();
-			case null -> throw new IllegalArgumentException("Parameter fehlt: " + name);
-			default -> throw new IllegalArgumentException("Parameter ist keine Zahl: " + name);
+			case null -> throw new IllegalArgumentException("Parameter missing: " + name);
+			default -> throw new IllegalArgumentException("Parameter is not a number: " + name);
 		};
 	}
 
-	/** Wert eines Auswahlparameters aus dem Feature, sonst der Standardwert aus dem Schema. */
+	/** Value of a choice parameter from the feature, otherwise the default from the schema. */
 	public String choiceParam(Feature f, String name) {
 		ParamValue v = f.params().get(name);
 		if (v == null) {
@@ -230,7 +230,7 @@ public record FeatureType(
 		if (v instanceof ParamValue.Choice c) {
 			return c.value();
 		}
-		throw new IllegalArgumentException("Parameter ist keine Auswahl: " + name);
+		throw new IllegalArgumentException("Parameter is not a choice: " + name);
 	}
 
 	public static Collection<String> emptyTags() {

@@ -1,6 +1,6 @@
 package io.github.sirgodless.plannedworld.api;
 
-/** Formt das Gelaende fuer ein Feature (Entwurf, Abschnitt 5: Beitrag zu Feldern). Muss deterministisch sein. */
+/** Shapes the terrain for one feature (design doc, section 5: contribution to fields). Must be deterministic. */
 @FunctionalInterface
 public interface TerrainShaper {
 

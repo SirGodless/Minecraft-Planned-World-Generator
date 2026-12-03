@@ -1,6 +1,6 @@
 package io.github.sirgodless.plannedworld.api;
 
-/** Wert einer Zelle aus der Weltposition ihres Mittelpunkts. Muss rein und thread-sicher sein. */
+/** Value of a cell from the world position of its center. Must be pure and thread-safe. */
 @FunctionalInterface
 public interface CellFunction {
 	double apply(double x, double z);

@@ -17,8 +17,8 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
- * Fuehrt die Stufen in der festen Reihenfolge ueber ein Dokument aus. Prueft vorher die Erweiterungen und
- * das Dokument. Ohne Fehler im Dokument entstehen Felder und Meldungen, sonst gibt es eine Ausnahme.
+ * Runs the stages in the fixed order over a document. Checks the extensions and
+ * the document beforehand. Without errors in the document, fields and messages are produced, otherwise an exception is thrown.
  */
 public final class PlanRunner {
 
@@ -72,7 +72,7 @@ public final class PlanRunner {
 			Set<Id> allowed = new TreeSet<>(stage.readsFields());
 			allowed.addAll(stage.writesFields());
 			if (!allowed.contains(id)) {
-				throw new IllegalStateException("Stufe " + stage.id() + " greift auf das nicht deklarierte Feld " + id + " zu");
+				throw new IllegalStateException("Stage " + stage.id() + " accesses the undeclared field " + id);
 			}
 			return fields.get(id);
 		}

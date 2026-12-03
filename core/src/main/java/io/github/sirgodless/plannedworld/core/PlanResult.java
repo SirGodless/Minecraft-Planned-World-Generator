@@ -5,7 +5,7 @@ import io.github.sirgodless.plannedworld.api.Message;
 import java.util.List;
 import java.util.Map;
 
-/** Ergebnis eines Planlaufs: Felder, Meldungen, Reihenfolge der Stufen und der Index. */
+/** Result of a plan run: fields, messages, order of the stages and the index. */
 public record PlanResult(
 		Map<Id, TiledField> fields,
 		List<Message> messages,
@@ -13,7 +13,7 @@ public record PlanResult(
 		GridIndex index,
 		String documentChecksum) {
 
-	/** SHA-256 ueber alle Feldpruefsummen in Feld-ID-Reihenfolge. */
+	/** SHA-256 over all field checksums in field ID order. */
 	public String fieldsChecksum() {
 		try {
 			java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");

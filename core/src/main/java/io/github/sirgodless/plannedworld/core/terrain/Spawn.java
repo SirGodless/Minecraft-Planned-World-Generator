@@ -1,17 +1,17 @@
 package io.github.sirgodless.plannedworld.core.terrain;
 
-/** Sucht einen Startpunkt: das naechste trockene Land um die Weltmitte, nicht am Strand und nicht im Gebirge. */
+/** Looks for a start point: the nearest dry land around the world center, not on a beach and not in the mountains. */
 public final class Spawn {
 
 	private Spawn() {
 	}
 
-	/** Gibt {@code {x, z}} in Bloecken zurueck. Gibt es kein Land in {@code maxRadius}, die Weltmitte. */
+	/** Returns {@code {x, z}} in blocks. If there is no land within {@code maxRadius}, the world center. */
 	public static int[] find(TerrainSampler sampler, int maxRadius) {
 		int sea = sampler.seaLevel();
 		for (int ring = 0; ring * 32 <= maxRadius; ring++) {
 			int r = ring * 32;
-			// Quadratischer Ring mit Seitenlaenge 2r, Schritt 32 Bloecke
+			// Square ring with side length 2r, step 32 blocks
 			for (int i = -ring; i <= ring; i++) {
 				for (int j = -ring; j <= ring; j++) {
 					if (Math.max(Math.abs(i), Math.abs(j)) != ring) {

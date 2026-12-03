@@ -4,6 +4,6 @@ import io.github.sirgodless.plannedworld.api.Message;
 import java.nio.file.Path;
 import java.util.List;
 
-/** Ergebnis eines erfolgreichen Backens. */
+/** Result of a successful bake. */
 public record BakeResult(Path dir, List<Message> messages, String documentChecksum, String fieldsChecksum) {
 }

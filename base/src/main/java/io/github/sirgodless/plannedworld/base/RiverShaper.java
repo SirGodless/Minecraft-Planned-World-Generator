@@ -13,11 +13,11 @@ import io.github.sirgodless.plannedworld.api.TerrainShaper;
 import java.util.OptionalDouble;
 
 /**
- * Fluss entlang einer Linie (Entwurf, Abschnitt 16, Punkte 19 und 20). Der Wasserspiegel faellt nur und
- * hoechstens mit {@code max_gradient} je Block. Folgt das Gelaende nicht, schneidet der Fluss ein
- * (Schlucht) oder die Ufer werden zum Damm angehoben, hoechstens {@code max_fill} Bloecke. Wird es steiler,
- * faellt der Spiegel staerker und der Fluss meldet es. Anfang und Ende brauchen Anschluesse (Quelle oder See,
- * See oder Meer), sonst gibt es eine Warnung.
+ * River along a line (design doc, section 16, items 19 and 20). The water level only falls, and at
+ * most by {@code max_gradient} per block. If the terrain does not follow, the river cuts in
+ * (gorge) or the banks are raised into a dam, by at most {@code max_fill} blocks. If it gets steeper,
+ * the level falls more strongly and the river reports it. Start and end need anchors (spring or lake,
+ * lake or sea), otherwise there is a warning.
  */
 final class RiverShaper implements TerrainShaper {
 
@@ -47,7 +47,7 @@ final class RiverShaper implements TerrainShaper {
 		}
 		g = Corridor.smooth(g, SMOOTH_WINDOW);
 
-		// Anschluesse
+		// anchors
 		Anchor start = anchor(ctx, pf, s.x()[0], s.z()[0], anchorDistance, "water_source");
 		OptionalDouble startLevel = start == null ? OptionalDouble.empty() : OptionalDouble.of(start.level());
 		if (startLevel.isEmpty()) {
@@ -61,11 +61,11 @@ final class RiverShaper implements TerrainShaper {
 		}
 		double endFloor = sinkLevel.isPresent() ? sinkLevel.getAsDouble() : (atSea ? sea : -Double.MAX_VALUE);
 
-		// Wasserspiegel: nur fallend, mit begrenztem Gefaelle und begrenztem Damm
+		// Water level: only falling, with limited gradient and limited dam
 		double[] level = new double[n];
 		level[0] = startLevel.isPresent() ? startLevel.getAsDouble() : Math.floor(g[0]);
 		if (endFloor > level[0]) {
-			// Das Ende liegt hoeher als der Anfang: Wasser kann nicht bergauf fliessen. Der Fluss faellt nicht unter den Anfang.
+			// The end is higher than the start: water cannot flow uphill. The river does not fall below the start.
 			ctx.messages().add(Message.warning(f.id(), source, LocalizedText.of("river.uphill", f.id(),
 					Long.toString(Math.round(level[0])), Long.toString(Math.round(endFloor)))));
 			endFloor = level[0];
@@ -80,8 +80,8 @@ final class RiverShaper implements TerrainShaper {
 			level[k] = Math.min(w, level[k - 1]);
 		}
 		if (sink != null && sink.footprint() > 0) {
-			// Im Randbereich des Zielgewaessers liegt der Fluss auf dessen Spiegel. Davor faellt er hoechstens mit
-			// dem erlaubten Gefaelle auf diesen Wert, sonst bliebe sein Wasser ueber dem Kamm des Gewaessers.
+			// In the edge area of the target water body the river lies at its level. Before that it falls at most with
+			// the permitted gradient to this value, otherwise its water would stay above the crest of the water body.
 			double reach = sink.footprint() + bank + Banks.CREST + 1;
 			for (int k = n - 1; k >= 0; k--) {
 				double d = Math.hypot(s.x()[k] - sink.x(), s.z()[k] - sink.z());
@@ -107,7 +107,7 @@ final class RiverShaper implements TerrainShaper {
 			ctx.messages().add(Message.warning(f.id(), source, LocalizedText.of("river.deep_cut", f.id(), Long.toString(Math.round(deepest)), Long.toString(Math.round(maxCut)))));
 		}
 
-		// Streifen um den Fluss
+		// strip around the river
 		double[] halfWidth = new double[n];
 		double[] bankWidth = new double[n];
 		double[] radius = new double[n];
@@ -125,19 +125,19 @@ final class RiverShaper implements TerrainShaper {
 			if (d <= hw) {
 				Banks.channel(ctx, x, z, l, d / hw, depth);
 			} else {
-				// Das Ufer nimmt den hoechsten Spiegel in der Naehe, damit am Rand einer Stufe (Spiegel faellt um 1)
-				// nie ein niedrigerer Kamm neben hoeherem Wasser liegt.
+				// The bank takes the highest level nearby, so that at the edge of a step (level falls by 1)
+				// a lower crest never lies next to higher water.
 				int lb = (int) Math.floor(Corridor.at(level, Math.max(0, pos - 1)) + 0.5);
 				Banks.bank(ctx, x, z, Math.max(l, lb), d - hw - Banks.CREST, Corridor.at(bankWidth, pos));
 			}
 		});
 	}
 
-	/** Anschluss: Wasserspiegel des Gewaessers, seine Lage und, falls rund, der Radius samt Kamm. */
+	/** Anchor: water level of the water body, its position and, if round, the radius including the crest. */
 	private record Anchor(double level, double x, double z, double footprint) {
 	}
 
-	/** Naechstes Feature mit dem Tag in der Naehe des Punktes mit bekanntem Spiegel, sonst {@code null}. Bei Gleichstand gewinnt die ID. */
+	/** Nearest feature with the tag near the point with a known level, otherwise {@code null}. With a tie the ID wins. */
 	private static Anchor anchor(ShapeContext ctx, PlacedFeature river, double x, double z, double distance, String tag) {
 		Geometry.PointGeom point = new Geometry.PointGeom(x, z);
 		PlacedFeature best = null;

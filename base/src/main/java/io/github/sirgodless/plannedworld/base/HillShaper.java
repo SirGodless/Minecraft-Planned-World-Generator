@@ -8,7 +8,7 @@ import io.github.sirgodless.plannedworld.api.PlacedFeature;
 import io.github.sirgodless.plannedworld.api.ShapeContext;
 import io.github.sirgodless.plannedworld.api.TerrainShaper;
 
-/** Huegel (oder Senke bei negativer Hoehe): glatte Glockenform, addiert zur Basishoehe. */
+/** Hill (or depression with negative height): smooth bell shape, added to the base height. */
 final class HillShaper implements TerrainShaper {
 
 	@Override

@@ -9,8 +9,8 @@ import io.github.sirgodless.plannedworld.api.ShapeContext;
 import io.github.sirgodless.plannedworld.api.TerrainShaper;
 
 /**
- * See und Quelle: ein Becken mit unregelmaessigem Rand. Der Wasserspiegel liegt am niedrigsten Punkt des
- * Randes, das Wasser kann dort also nicht ueberlaufen. Das Ergebnis steht als Attribut {@code level} fuer Fluesse bereit.
+ * Lake and spring: a basin with an irregular edge. The water level is at the lowest point of the
+ * rim, so the water cannot overflow there. The result is available as attribute {@code level} for rivers.
  */
 final class PoolShaper implements TerrainShaper {
 
@@ -27,7 +27,7 @@ final class PoolShaper implements TerrainShaper {
 		double influence = t.influence(f);
 		Geometry.PointGeom p = (Geometry.PointGeom) pf.geometry();
 
-		// Rand: drei Oberschwingungen mit Phase und Staerke aus dem Zufallsstrom des Features
+		// Edge: three harmonics with phase and strength from the random stream of the feature
 		Rng rng = ctx.randomFor(f.id());
 		double[] amp = new double[3];
 		double[] phase = new double[3];
@@ -39,7 +39,7 @@ final class PoolShaper implements TerrainShaper {
 		}
 		double outer = r * (1 + irr);
 
-		// Wasserspiegel: niedrigster Punkt des Randes
+		// Water level: lowest point of the rim
 		double minRim = Double.MAX_VALUE;
 		double maxRim = -Double.MAX_VALUE;
 		for (int i = 0; i < RING; i++) {

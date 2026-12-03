@@ -47,7 +47,7 @@ class DocumentCodecTest {
 				.withParam("int", new ParamValue.Int(Long.MIN_VALUE))
 				.withParam("int2", new ParamValue.Int(Long.MAX_VALUE))
 				.withParam("bool", new ParamValue.Bool(true))
-				.withParam("text", new ParamValue.Text("Uebung äöü 中"))
+				.withParam("text", new ParamValue.Text("Exercise äöü 中"))
 				.withParam("choice", new ParamValue.Choice("a"))
 				.withParam("vec", new ParamValue.Vec(List.of(1.0, 2.0, 3.0)))
 				.withParam("ref", new ParamValue.Ref("other"))
@@ -83,7 +83,7 @@ class DocumentCodecTest {
 
 	@Test
 	void referenceChecksumStaysFixed() {
-		// Aendert sich dieser Wert, hat sich das Format oder die Kanonisierung geaendert (Formatversion anheben).
+		// If this value changes, the format or the canonicalization has changed (raise the format version).
 		assertEquals("f7d77b542f8dc186c8d825593ac29dffffa322dd4500c3974cf935f18d3abf63", DocumentCodec.checksum(Fixtures.sampleDocument()));
 	}
 
@@ -129,7 +129,7 @@ class DocumentCodecTest {
 			try {
 				DocumentCodec.decode(DocumentCodec.withTrailer(bad));
 			} catch (DocumentFormatException expected) {
-				// erlaubt: sauberer Fehler. Jede andere Ausnahme laesst den Test scheitern.
+				// allowed: a clean error. Any other exception fails the test.
 			}
 		}
 	}

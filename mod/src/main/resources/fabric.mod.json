@@ -3,7 +3,7 @@
 	"id": "plannedworld",
 	"version": "${version}",
 	"name": "Planned World Generator",
-	"description": "Plant zuerst Fluesse, Siedlungen und Strassen und formt das Gelaende danach um diese Features.",
+	"description": "Plans rivers, settlements and roads first and shapes the terrain around these features afterwards.",
 	"authors": [
 		"SirGodless"
 	],

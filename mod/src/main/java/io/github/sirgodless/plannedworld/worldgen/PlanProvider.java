@@ -22,13 +22,13 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Stellt den Plan der laufenden Welt bereit: laedt {@code <Welt>/plannedworld/plan} oder backt dort ein
- * Standard-Dokument aus dem Welt-Seed, wenn es noch keins gibt. Ein vorhandener, aber beschaedigter Plan wird
- * nie stillschweigend ersetzt, die Welt startet dann nicht und die Meldung nennt die Ursache.
+ * Provides the plan of the running world: loads {@code <world>/plannedworld/plan} or bakes a
+ * default document from the world seed there if there is none yet. An existing but corrupted plan is
+ * never replaced silently; the world then does not start and the message names the cause.
  */
 public final class PlanProvider {
 
-	/** Alles, was Generator und Biom-Quelle brauchen. */
+	/** Everything the generator and biome source need. */
 	public record Entry(BakedPlan plan, TerrainSampler sampler, TerrainBuilder builder, int spawnChunkX, int spawnChunkZ) {
 	}
 
@@ -45,7 +45,7 @@ public final class PlanProvider {
 		worldDir = dir.toAbsolutePath().normalize();
 	}
 
-	/** Schliesst alle geoeffneten Plaene (Server gestoppt). */
+	/** Closes all opened plans (server stopped). */
 	public static synchronized void close() {
 		for (Entry e : CACHE.values()) {
 			e.plan().close();
@@ -61,14 +61,14 @@ public final class PlanProvider {
 	public static Entry obtain(long levelSeed, int worldSize, PlanDocument.Dimensions dims) {
 		Path root = worldDir;
 		if (root == null) {
-			// Kein Server gestartet (z. B. Vorschau im Weltauswahl-Bildschirm): temporaerer Plan, wird nicht aufbewahrt
+			// No server started (e.g. preview in the world selection screen): temporary plan, not kept
 			try {
 				root = Files.createTempDirectory("plannedworld-temp");
 				root.toFile().deleteOnExit();
 			} catch (IOException e) {
-				throw new IllegalStateException("Kein Weltverzeichnis und kein temporaerer Ordner moeglich: " + e.getMessage(), e);
+				throw new IllegalStateException("No world directory and no temporary folder possible: " + e.getMessage(), e);
 			}
-			PlannedWorldMod.LOGGER.warn("Weltverzeichnis unbekannt, der Plan wird nur voruebergehend in {} abgelegt", root);
+			PlannedWorldMod.LOGGER.warn("World directory unknown, the plan is only stored temporarily in {}", root);
 		}
 		Path dir = root.resolve("plannedworld").resolve("plan");
 		Key key = new Key(dir, levelSeed, worldSize, dims);
@@ -86,16 +86,16 @@ public final class PlanProvider {
 		}
 		PlanDocument doc = plan.document();
 		if (doc.worldSize() != key.worldSize()) {
-			PlannedWorldMod.LOGGER.warn("Weltgroesse im Generator ({}) weicht vom Plan ab ({}), der Plan gilt", key.worldSize(), doc.worldSize());
+			PlannedWorldMod.LOGGER.warn("World size in the generator ({}) differs from the plan ({}), the plan applies", key.worldSize(), doc.worldSize());
 		}
 		if (!doc.dimensions().equals(key.dims())) {
-			PlannedWorldMod.LOGGER.warn("Hoehen im Plan {} weichen vom Generator {} ab, der Generator gilt (Dimensionstyp)", doc.dimensions(), key.dims());
+			PlannedWorldMod.LOGGER.warn("Heights in the plan {} differ from the generator {}, the generator applies (dimension type)", doc.dimensions(), key.dims());
 		}
 		TerrainSampler sampler = new TerrainSampler(plan, doc.seed(), key.dims());
 		TerrainBuilder builder = new TerrainBuilder(sampler, key.dims());
 		int radius = (int) Math.min(16384, Math.max(64, doc.worldSize() / 2 - 64));
 		int[] spawn = Spawn.find(sampler, radius);
-		PlannedWorldMod.LOGGER.info("Plan bereit: Welt {} Bloecke, Seed {}, Dokument-Pruefsumme {}, Spawn bei {}, {}",
+		PlannedWorldMod.LOGGER.info("Plan ready: world {} blocks, seed {}, document checksum {}, spawn at {}, {}",
 				doc.worldSize(), doc.seed(), plan.documentChecksum().substring(0, 12), spawn[0], spawn[1]);
 		return new Entry(plan, sampler, builder, Math.floorDiv(spawn[0], 16), Math.floorDiv(spawn[1], 16));
 	}
@@ -111,22 +111,22 @@ public final class PlanProvider {
 			}
 			return plan;
 		} catch (BakeException e) {
-			PlannedWorldMod.LOGGER.error("Der gebackene Plan in {} ist nicht lesbar: {} {}. Er wurde nicht veraendert. Pruefen oder den Ordner entfernen, um neu zu backen.",
+			PlannedWorldMod.LOGGER.error("The baked plan in {} is not readable: {} {}. It was not changed. Check it or remove the folder to bake again.",
 					key.dir(), e.text().key(), e.text().args());
-			throw new IllegalStateException("Plan nicht lesbar (" + key.dir() + "): " + e.text().key() + " " + e.text().args(), e);
+			throw new IllegalStateException("Plan not readable (" + key.dir() + "): " + e.text().key() + " " + e.text().args(), e);
 		}
 	}
 
 	/**
-	 * Dokument fuer den ersten Bake: {@code <Welt>/plannedworld/plan.txt}, falls vorhanden (Entwicklerwerkzeug bis
-	 * zum Editor, siehe Entwurf Abschnitt 29), sonst ein leeres Standard-Dokument. Fehler im Text brechen den Start
-	 * mit Zeilennummer ab und nehmen nie stillschweigend den Standard.
+	 * Document for the first bake: {@code <world>/plannedworld/plan.txt} if present (developer tool until
+	 * the editor, see design doc section 29), otherwise an empty default document. Errors in the text abort the start
+	 * with a line number and never silently fall back to the default.
 	 */
 	private static PlanDocument documentFromText(Key key, ExtensionRegistry reg) {
 		Path text = key.dir().resolveSibling("plan.txt");
 		PlanDocument empty = PlanDocument.empty(key.worldSize(), key.seed()).withDimensions(key.dims()).withExtensions(reg.extensions());
 		if (!Files.isRegularFile(text)) {
-			PlannedWorldMod.LOGGER.info("Keine plan.txt unter {} gefunden (Dateiname exakt plan.txt, nicht plan.txt.txt), es gilt der Standard-Plan", text);
+			PlannedWorldMod.LOGGER.info("No plan.txt found at {} (the file name must be exactly plan.txt, not plan.txt.txt), the default plan applies", text);
 			return empty;
 		}
 		try {
@@ -139,11 +139,11 @@ public final class PlanProvider {
 			if (doc.extensions().isEmpty()) {
 				doc = doc.withExtensions(reg.extensions());
 			}
-			PlannedWorldMod.LOGGER.info("Plan aus {} gelesen: {} Features", text, doc.features().size());
+			PlannedWorldMod.LOGGER.info("Plan read from {}: {} features", text, doc.features().size());
 			return doc;
 		} catch (IOException | RuntimeException e) {
-			PlannedWorldMod.LOGGER.error("plan.txt ({}) nicht lesbar: {}", text, e.getMessage());
-			throw new IllegalStateException("plan.txt nicht lesbar (" + text + "): " + e.getMessage(), e);
+			PlannedWorldMod.LOGGER.error("plan.txt ({}) is not readable: {}", text, e.getMessage());
+			throw new IllegalStateException("plan.txt is not readable (" + text + "): " + e.getMessage(), e);
 		}
 	}
 
@@ -151,18 +151,18 @@ public final class PlanProvider {
 		PlanDocument doc = documentFromText(key, reg);
 		int threads = Math.max(1, Runtime.getRuntime().availableProcessors() - 1);
 		long start = System.nanoTime();
-		PlannedWorldMod.LOGGER.info("Kein gebackener Plan in {}, backe Plan (Welt {} Bloecke, Seed {})", key.dir(), doc.worldSize(), doc.seed());
+		PlannedWorldMod.LOGGER.info("No baked plan in {}, baking plan (world {} blocks, seed {})", key.dir(), doc.worldSize(), doc.seed());
 		BakeOptions opts = BakeOptions.defaults(threads).withProgress(
-				(step, f) -> PlannedWorldMod.LOGGER.info("Backen: {} {}%", step, Math.round(f * 100)));
+				(step, f) -> PlannedWorldMod.LOGGER.info("Baking: {} {}%", step, Math.round(f * 100)));
 		try {
 			BakeResult res = PlanBaker.bake(doc, reg, key.dir(), opts);
 			for (Message m : res.messages()) {
-				PlannedWorldMod.LOGGER.warn("Plan-Meldung ({}): {} {}", m.source(), m.text().key(), m.text().args());
+				PlannedWorldMod.LOGGER.warn("Plan message ({}): {} {}", m.source(), m.text().key(), m.text().args());
 			}
-			PlannedWorldMod.LOGGER.info("Backen fertig in {} ms, Feld-Pruefsumme {}", (System.nanoTime() - start) / 1_000_000L, res.fieldsChecksum().substring(0, 12));
+			PlannedWorldMod.LOGGER.info("Baking finished in {} ms, field checksum {}", (System.nanoTime() - start) / 1_000_000L, res.fieldsChecksum().substring(0, 12));
 		} catch (BakeException e) {
-			PlannedWorldMod.LOGGER.error("Backen fehlgeschlagen: {} {}", e.text().key(), e.text().args());
-			throw new IllegalStateException("Plan konnte nicht gebacken werden: " + e.text().key() + " " + e.text().args(), e);
+			PlannedWorldMod.LOGGER.error("Baking failed: {} {}", e.text().key(), e.text().args());
+			throw new IllegalStateException("Plan could not be baked: " + e.text().key() + " " + e.text().args(), e);
 		}
 		return open(key, reg);
 	}

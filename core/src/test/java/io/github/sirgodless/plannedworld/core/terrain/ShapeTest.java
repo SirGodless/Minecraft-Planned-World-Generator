@@ -23,10 +23,10 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** Tests der Formstufe: Gewaesser, Strassen, Huegel, Ansprueche (Meilenstein 3). */
+/** Tests of the shape stage: water bodies, roads, hills, claims (milestone 3). */
 class ShapeTest {
 
-	/** Plan-Vorlage: {@code %1$s} ist die Quelle (Position), {@code %2$s} der See. Die Quelle liegt auf dem hoeheren Ende. */
+	/** Plan template: {@code %1$s} is the spring (position), {@code %2$s} the lake. The spring is at the higher end. */
 	static final String PLAN = """
 			world size=4096 seed=11
 			feature s1 plannedworld:spring
@@ -60,7 +60,7 @@ class ShapeTest {
 	record Fixture(PlanDocument doc, PlanResult result, TerrainSampler sampler, double[][] riverPts) {
 	}
 
-	/** Baut den Plan so, dass der Fluss bergab fliesst (Quelle am hoeheren Ende). */
+	/** Builds the plan so that the river flows downhill (spring at the higher end). */
 	static Fixture make(long seed) {
 		PlanResult base = PlanRunner.run(PlanDocument.empty(4096, seed), REG, 2);
 		double a = base.fields().get(StandardFields.HEIGHT).sample(-400, -200);
@@ -85,7 +85,7 @@ class ShapeTest {
 		riverPts = f.riverPts();
 	}
 
-	/** Gibt eine Beschreibung des ersten Ueberlaufs zurueck, sonst {@code null}. Zaehlt Wasserspalten in {@code count[0]}. */
+	/** Returns a description of the first overflow, otherwise {@code null}. Counts water columns in {@code count[0]}. */
 	static String overflow(TerrainSampler sampler, int[] count) {
 		int bad = 0;
 		String first = null;
@@ -112,13 +112,13 @@ class ShapeTest {
 					if (!n.underwater() && n.top() < c.water() - 1) {
 						bad++;
 						if (first == null) {
-							first = x + "," + z + " Wasser bis " + (c.water() - 1) + ", Nachbar " + (x + d[0]) + "," + (z + d[1]) + " Oberkante " + n.top();
+							first = x + "," + z + " water up to " + (c.water() - 1) + ", neighbor " + (x + d[0]) + "," + (z + d[1]) + " top " + n.top();
 						}
 					}
 				}
 			}
 		}
-		return bad == 0 ? null : bad + " Ueberlaeufe, erster: " + first;
+		return bad == 0 ? null : bad + " overflows, first: " + first;
 	}
 
 	static void assertMonotone(PlanResult result, double[][] pts, int minFound) {
@@ -133,18 +133,18 @@ class ShapeTest {
 					continue;
 				}
 				found++;
-				assertTrue(l <= last + 1e-9, "Wasserspiegel steigt bei " + x + "," + z + ": " + last + " -> " + l);
+				assertTrue(l <= last + 1e-9, "Water level rises at " + x + "," + z + ": " + last + " -> " + l);
 				last = l;
 			}
 		}
-		assertTrue(found > minFound, "Fluss hat zu wenig Wasser: " + found);
+		assertTrue(found > minFound, "River has too little water: " + found);
 	}
 
 	@Test
 	void noDryColumnNextToWaterIsLowerThanTheWaterSurface() {
 		int[] count = new int[1];
 		String problem = overflow(sampler, count);
-		assertTrue(count[0] > 2000, "zu wenig Wasser gefunden: " + count[0]);
+		assertTrue(count[0] > 2000, "too little water found: " + count[0]);
 		assertEquals(null, problem);
 	}
 
@@ -154,7 +154,7 @@ class ShapeTest {
 			Fixture f = make(seed);
 			int[] count = new int[1];
 			assertEquals(null, overflow(f.sampler(), count), "Seed " + seed);
-			assertTrue(count[0] > 0, "Seed " + seed + " ohne Wasser");
+			assertTrue(count[0] > 0, "Seed " + seed + " without water");
 			assertMonotone(f.result(), f.riverPts(), 100);
 		}
 	}
@@ -196,7 +196,7 @@ class ShapeTest {
 				  at 50 0
 				""", 1, REG);
 		PlanResult r = PlanRunner.run(d, REG, 1);
-		// Der Huegel erhebt Anspruch auf Abstand zu Wasser. Das Gewaesser verteidigt sich nicht (WARN), das Feature bleibt.
+		// The hill claims distance to water. The water body does not defend itself (WARN), the feature stays.
 		assertTrue(r.messages().stream().anyMatch(m -> m.text().key().equals("claim.violation")), r.messages().toString());
 	}
 
@@ -205,7 +205,7 @@ class ShapeTest {
 		int path = 0;
 		int dry = 0;
 		for (int x = -590; x < 590; x++) {
-			// Mittellinie der Strasse: von (-600,0) ueber (0,-50) nach (600,-100)
+			// Center line of the road: from (-600,0) via (0,-50) to (600,-100)
 			double cz = x < 0 ? (-50.0 * (x + 600) / 600.0) : (-50.0 - 50.0 * x / 600.0);
 			Column c = sampler.column(x, (int) Math.round(cz));
 			if (c.underwater()) {
@@ -217,12 +217,12 @@ class ShapeTest {
 				dry++;
 			}
 		}
-		assertTrue(path > 400, "Strassenbelag fehlt: " + path + " Spalten, ohne Belag " + dry);
+		assertTrue(path > 400, "Road surface missing: " + path + " columns, without surface " + dry);
 	}
 
 	@Test
 	void roadGradeIsLimited() {
-		// max_grade 0.3: zwischen zwei Mittelpunktspalten im Abstand 2 hoechstens 0.6 plus Rundung
+		// max_grade 0.3: between two center columns 2 apart at most 0.6 plus rounding
 		Column prev = null;
 		int worst = 0;
 		for (int x = -590; x < 590; x += 2) {
@@ -233,7 +233,7 @@ class ShapeTest {
 			}
 			prev = c;
 		}
-		assertTrue(worst <= 3, "Strasse zu steil: " + worst + " Bloecke auf 2 Bloecke");
+		assertTrue(worst <= 3, "Road too steep: " + worst + " blocks per 2 blocks");
 	}
 
 	@Test
@@ -254,7 +254,7 @@ class ShapeTest {
 		PlanResult plain = PlanRunner.run(doc.withFeatures(List.of()), REG, 2);
 		assertNotEquals(plain.fieldsChecksum(), result.fieldsChecksum());
 		TerrainSampler s0 = new TerrainSampler(FieldSource.of(plain.fields()), doc.seed(), doc.dimensions());
-		// Mitte des Huegels ist hoeher als ohne Feature
+		// Center of the hill is higher than without the feature
 		assertTrue(sampler.column(-100, 300).top() > s0.column(-100, 300).top() + 40);
 	}
 
@@ -266,7 +266,7 @@ class ShapeTest {
 			TerrainSampler baked = new TerrainSampler(plan, doc.seed(), doc.dimensions());
 			for (int x = -500; x < 500; x += 7) {
 				for (int z = -300; z < 400; z += 7) {
-					assertEquals(sampler.column(x, z), baked.column(x, z), "Spalte " + x + "," + z);
+					assertEquals(sampler.column(x, z), baked.column(x, z), "Column " + x + "," + z);
 				}
 			}
 		}

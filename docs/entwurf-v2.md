@@ -400,7 +400,7 @@ Fünf Felder mit **einer Zelle je Block**, nur dort in Kacheln gespeichert, wo F
 - Spawn meidet Wasser.
 
 **Textformat (Entwicklerwerkzeug bis zum Editor)**
-`DocumentText` (`core`) liest und schreibt das Dokument als Text (siehe `docs/beispiel-plan.txt`). Der Mod liest `<Welt>/plannedworld/plan.txt`, **wenn noch kein gebackener Plan existiert**, sonst gilt der gebackene Plan. Fehler im Text brechen den Start mit Zeilennummer ab, es wird nie stillschweigend der Standard genommen. Ohne `world`-Zeile gelten Größe, Höhen und Seed der Welt, ohne `extension`-Zeilen alle geladenen Erweiterungen.
+`DocumentText` (`core`) liest und schreibt das Dokument als Text (siehe `docs/example-plan.txt`). Der Mod liest `<Welt>/plannedworld/plan.txt`, **wenn noch kein gebackener Plan existiert**, sonst gilt der gebackene Plan. Fehler im Text brechen den Start mit Zeilennummer ab, es wird nie stillschweigend der Standard genommen. Ohne `world`-Zeile gelten Größe, Höhen und Seed der Welt, ohne `extension`-Zeilen alle geladenen Erweiterungen.
 
 **Tests**
 - `ShapeTest`: Überlaufprinzip (sieben Seeds), Spiegel fällt entlang des Flusses, Warnung ohne Anschlüsse, Anspruch von Hügeln auf Wasser, Straßenbelag und Steigung, Wasser bleibt an der Furt, Prüfsumme der geformten Welt (fest, auch im Interpreter, mit C1 und mit einem Kern), gleiche Felder bei beliebiger Threadzahl, Backen und Wiederöffnen liefern dieselben Spalten, Textformat Rundreise.

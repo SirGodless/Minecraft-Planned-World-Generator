@@ -1,11 +1,11 @@
 package io.github.sirgodless.plannedworld.api;
 
-/** Rechteck in Blockkoordinaten (x und z), Grenzen eingeschlossen. */
+/** Rectangle in block coordinates (x and z), bounds inclusive. */
 public record Box(double minX, double minZ, double maxX, double maxZ) {
 
 	public Box {
 		if (!(minX <= maxX) || !(minZ <= maxZ)) {
-			throw new IllegalArgumentException("Ungueltige Box");
+			throw new IllegalArgumentException("Invalid box");
 		}
 	}
 

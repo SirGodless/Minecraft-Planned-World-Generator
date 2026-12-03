@@ -22,8 +22,8 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
- * Alle Registrierungen, sortiert nach ID und damit unabhaengig von der Ladereihenfolge der Erweiterungen
- * (Entwurf, Abschnitt 5). Prueft die Konsistenz und liefert die Stufen in fester Reihenfolge.
+ * All registrations, sorted by ID and therefore independent of the load order of the extensions
+ * (design doc, section 5). Checks consistency and provides the stages in a fixed order.
  */
 public final class ExtensionRegistry {
 
@@ -47,7 +47,7 @@ public final class ExtensionRegistry {
 		Set<Id> seen = new HashSet<>();
 		for (Extension e : sorted) {
 			if (!seen.add(e.id())) {
-				throw new RegistryException(e.id().toString(), "Erweiterung ist doppelt geladen");
+				throw new RegistryException(e.id().toString(), "Extension is loaded twice");
 			}
 			refs.add(new PlanDocument.ExtensionRef(e.id(), e.version()));
 		}
@@ -76,7 +76,7 @@ public final class ExtensionRegistry {
 		return reg;
 	}
 
-	// ---- Abfragen ----
+	// ---- queries ----
 
 	public List<PlanDocument.ExtensionRef> extensions() {
 		return refs;
@@ -98,17 +98,17 @@ public final class ExtensionRegistry {
 		return List.copyOf(fields.values());
 	}
 
-	/** Erweiterung, aus der ein Typ stammt. */
+	/** Extension that a type comes from. */
 	public String sourceOfType(Id id) {
 		return typeSource.getOrDefault(id, "?");
 	}
 
-	/** Stufen in der Reihenfolge, in der sie laufen. */
+	/** Stages in the order in which they run. */
 	public List<Stage> stagesInOrder() {
 		return order;
 	}
 
-	/** Typen, die sich an einen Elternteil dieses Typs haengen duerfen, sortiert nach ID. */
+	/** Types that may attach to a parent of this type, sorted by ID. */
 	public List<FeatureType> partsOf(Id parent) {
 		FeatureType p = types.get(parent);
 		List<FeatureType> result = new ArrayList<>();
@@ -123,7 +123,7 @@ public final class ExtensionRegistry {
 		return result;
 	}
 
-	/** Bricht ab, wenn das Dokument eine Erweiterung nennt, die nicht geladen ist. */
+	/** Aborts if the document names an extension that is not loaded. */
 	public void requireExtensions(PlanDocument doc) {
 		Map<Id, String> loaded = new HashMap<>();
 		for (PlanDocument.ExtensionRef r : refs) {
@@ -136,51 +136,51 @@ public final class ExtensionRegistry {
 		}
 	}
 
-	// ---- Aufbau ----
+	// ---- construction ----
 
 	private void addType(String source, FeatureType t) {
 		if (types.containsKey(t.id())) {
-			throw new RegistryException(source, "Feature-Typ " + t.id() + " ist schon von " + typeSource.get(t.id()) + " registriert");
+			throw new RegistryException(source, "Feature type " + t.id() + " is already registered by " + typeSource.get(t.id()));
 		}
 		Set<String> names = new HashSet<>();
 		for (FeatureType.ParamSpec p : t.params()) {
 			if (!names.add(p.name())) {
-				throw new RegistryException(source, "Typ " + t.id() + ": Parameter " + p.name() + " doppelt");
+				throw new RegistryException(source, "Type " + t.id() + ": duplicate parameter " + p.name());
 			}
 			checkSpec(source, t, p);
 		}
 		if (t.binding() == FeatureType.Binding.BOUND && t.attachesTo().isEmpty()) {
-			throw new RegistryException(source, "Typ " + t.id() + " ist 'bound', nennt aber kein Elternteil (attachesTo)");
+			throw new RegistryException(source, "Type " + t.id() + " is 'bound' but names no parent (attachesTo)");
 		}
 		types.put(t.id(), t);
 		typeSource.put(t.id(), source);
 	}
 
 	private void checkSpec(String source, FeatureType t, FeatureType.ParamSpec p) {
-		String where = "Typ " + t.id() + ", Parameter " + p.name() + ": ";
+		String where = "Type " + t.id() + ", parameter " + p.name() + ": ";
 		if (p.min() != null && p.max() != null && p.min() > p.max()) {
-			throw new RegistryException(source, where + "Mindestwert groesser als Hoechstwert");
+			throw new RegistryException(source, where + "minimum is greater than maximum");
 		}
 		if (p.defaultValue() == null) {
-			throw new RegistryException(source, where + "Standardwert fehlt");
+			throw new RegistryException(source, where + "default value missing");
 		}
 		if (!Validation.kindMatches(p.kind(), p.defaultValue())) {
-			throw new RegistryException(source, where + "Standardwert hat die falsche Art");
+			throw new RegistryException(source, where + "default value has the wrong kind");
 		}
 		Double v = Validation.numeric(p.defaultValue());
 		if (v != null && ((p.min() != null && v < p.min()) || (p.max() != null && v > p.max()))) {
-			throw new RegistryException(source, where + "Standardwert liegt ausserhalb der Grenzen");
+			throw new RegistryException(source, where + "default value is outside the bounds");
 		}
 		if (p.kind() == FeatureType.ParamKind.CHOICE) {
 			if (p.choices().isEmpty() || !(p.defaultValue() instanceof ParamValue.Choice c) || !p.choices().contains(c.value())) {
-				throw new RegistryException(source, where + "Auswahl leer oder Standardwert nicht in der Auswahl");
+				throw new RegistryException(source, where + "choice is empty or default value is not in the choice");
 			}
 		}
 	}
 
 	private void addField(String source, FieldDef f) {
 		if (fields.containsKey(f.id())) {
-			throw new RegistryException(source, "Feld " + f.id() + " ist schon von " + fieldSource.get(f.id()) + " registriert");
+			throw new RegistryException(source, "Field " + f.id() + " is already registered by " + fieldSource.get(f.id()));
 		}
 		fields.put(f.id(), f);
 		fieldSource.put(f.id(), source);
@@ -188,7 +188,7 @@ public final class ExtensionRegistry {
 
 	private void addStage(String source, Stage s) {
 		if (stages.containsKey(s.id())) {
-			throw new RegistryException(source, "Stufe " + s.id() + " ist schon von " + stageSource.get(s.id()) + " registriert");
+			throw new RegistryException(source, "Stage " + s.id() + " is already registered by " + stageSource.get(s.id()));
 		}
 		stages.put(s.id(), s);
 		stageSource.put(s.id(), source);
@@ -198,7 +198,7 @@ public final class ExtensionRegistry {
 		for (FeatureType t : types.values()) {
 			for (String a : t.attachesTo()) {
 				if (!a.startsWith("tag:") && !types.containsKey(Id.parse(a))) {
-					throw new RegistryException(typeSource.get(t.id()), "Typ " + t.id() + ": attachesTo nennt unbekannten Typ " + a);
+					throw new RegistryException(typeSource.get(t.id()), "Type " + t.id() + ": attachesTo names unknown type " + a);
 				}
 			}
 		}
@@ -206,12 +206,12 @@ public final class ExtensionRegistry {
 			String source = stageSource.get(s.id());
 			for (Id f : union(s.readsFields(), s.writesFields())) {
 				if (!fields.containsKey(f)) {
-					throw new RegistryException(source, "Stufe " + s.id() + " nennt unbekanntes Feld " + f);
+					throw new RegistryException(source, "Stage " + s.id() + " names unknown field " + f);
 				}
 			}
 			for (Id a : s.runsAfter()) {
 				if (!stages.containsKey(a)) {
-					throw new RegistryException(source, "Stufe " + s.id() + " soll nach unbekannter Stufe " + a + " laufen");
+					throw new RegistryException(source, "Stage " + s.id() + " is to run after unknown stage " + a);
 				}
 			}
 		}
@@ -224,8 +224,8 @@ public final class ExtensionRegistry {
 	}
 
 	/**
-	 * Reihenfolge der Stufen: B nach A, wenn A ein Feld schreibt, das B liest oder schreibt (bei zwei
-	 * Schreibern entscheidet die Stufen-ID), oder wenn B {@code runsAfter} A nennt. Bei Gleichstand gilt die ID.
+	 * Order of the stages: B after A if A writes a field that B reads or writes (with two
+	 * writers the stage ID decides), or if B names A in {@code runsAfter}. Ties are broken by ID.
 	 */
 	private List<Stage> computeOrder() {
 		List<Id> ids = new ArrayList<>(stages.keySet());
@@ -288,7 +288,7 @@ public final class ExtensionRegistry {
 				}
 			}
 			throw new RegistryException(stageSource.get(stages.get(ids.stream().filter(i -> open.get(i) > 0).findFirst().get()).id()),
-					"Zyklus zwischen Stufen: " + String.join(", ", cyc));
+					"Cycle between stages: " + String.join(", ", cyc));
 		}
 		return List.copyOf(result);
 	}

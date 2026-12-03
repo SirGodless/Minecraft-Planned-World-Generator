@@ -2,7 +2,7 @@ package io.github.sirgodless.plannedworld.api;
 
 import java.util.regex.Pattern;
 
-/** Namespace und Name, zum Beispiel {@code plannedworld:river}. Reihenfolge: nach der Textform. */
+/** Namespace and name, for example {@code plannedworld:river}. Ordered by text form. */
 public record Id(String namespace, String name) implements Comparable<Id> {
 
 	private static final Pattern NS = Pattern.compile("[a-z0-9_.-]+");
@@ -10,17 +10,17 @@ public record Id(String namespace, String name) implements Comparable<Id> {
 
 	public Id {
 		if (namespace == null || !NS.matcher(namespace).matches()) {
-			throw new IllegalArgumentException("Ungueltiger Namespace: " + namespace);
+			throw new IllegalArgumentException("Invalid namespace: " + namespace);
 		}
 		if (name == null || !NAME.matcher(name).matches()) {
-			throw new IllegalArgumentException("Ungueltiger Name: " + name);
+			throw new IllegalArgumentException("Invalid name: " + name);
 		}
 	}
 
 	public static Id parse(String text) {
 		int i = text.indexOf(':');
 		if (i <= 0 || i == text.length() - 1) {
-			throw new IllegalArgumentException("Erwartet namespace:name, erhalten: " + text);
+			throw new IllegalArgumentException("Expected namespace:name, got: " + text);
 		}
 		return new Id(text.substring(0, i), text.substring(i + 1));
 	}

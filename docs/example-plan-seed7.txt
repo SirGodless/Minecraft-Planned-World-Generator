@@ -1,0 +1,24 @@
+# Example plan for seed 7 (the spring at -400 -200 lies higher than the lake at 500 300). Placement as for example-plan.txt.
+world size=16384 seed=7
+feature spring1 plannedworld:spring
+  at -400 -200
+feature lake1 plannedworld:lake
+  param radius=60
+  at 500 300
+feature creek plannedworld:river
+  param width=8
+  line
+  v -400 -200
+  v -200 -100
+  v 100 100
+  v 480 300
+feature hill1 plannedworld:hill
+  param radius=200
+  param height=80
+  at -100 300
+feature path1 plannedworld:road
+  param surface=dirt_path
+  line
+  v -600 0
+  v 0 -50
+  v 600 -100

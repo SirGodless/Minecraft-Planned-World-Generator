@@ -1,6 +1,6 @@
 package io.github.sirgodless.plannedworld.core;
 
-/** Fehler in den Registrierungen. Nennt die Erweiterung, aus der er stammt (Entwurf, Abschnitt 25). */
+/** Error in the registrations. Names the extension it comes from (design doc, section 25). */
 public final class RegistryException extends RuntimeException {
 
 	private final String extension;

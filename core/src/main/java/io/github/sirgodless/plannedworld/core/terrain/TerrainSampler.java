@@ -5,10 +5,10 @@ import io.github.sirgodless.plannedworld.api.PlanDocument;
 import io.github.sirgodless.plannedworld.api.StandardFields;
 
 /**
- * Berechnet eine Spalte allein aus den Feldern und dem Seed. Rein: das Ergebnis haengt nur von (x, z) ab,
- * nicht von Chunk-Grenzen oder Reihenfolge. Uebergaenge entstehen aus interpolierten Feldern, die
- * vor der Biomwahl mit feinem Rauschen verschoben werden. Dadurch folgen Kanten weder dem Raster noch
- * den Chunk-Grenzen (Entwurf, Abschnitt 13).
+ * Computes a column from the fields and the seed alone. Pure: the result depends only on (x, z),
+ * not on chunk borders or order. Transitions come from interpolated fields that are
+ * shifted with fine noise before the biome is chosen. As a result edges follow neither the grid nor
+ * the chunk borders (design doc, section 13).
  */
 public final class TerrainSampler {
 
@@ -34,7 +34,7 @@ public final class TerrainSampler {
 		double px = x + 0.5;
 		double pz = z + 0.5;
 		double base = fields.sample(StandardFields.HEIGHT, px, pz);
-		// Feine Schichten der Features: Zielhoehe mit Gewicht, Schutz vor Feindetail, Wasserspiegel, Belag
+		// Fine layers of the features: target height with weight, protection from fine detail, water level, surface
 		double w = fields.nearest(StandardFields.TERRAIN_WEIGHT, px, pz);
 		double protect = 0;
 		double ground = base;
@@ -43,7 +43,7 @@ public final class TerrainSampler {
 			protect = fields.nearest(StandardFields.TERRAIN_PROTECT, px, pz);
 		}
 		double above = Math.max(0, ground - seaLevel);
-		// Feindetail: Mittelwert null, auf Land staerker (Huegel), im Wasser schwach
+		// Fine detail: mean zero, stronger on land (hills), weak in water
 		double amp = ground < seaLevel ? 1.5 : 2.0 + 0.05 * above;
 		double detail = amp * 2 * (Noise.fbm(seed, 100, px / 40.0, pz / 40.0, 3) - 0.5);
 		double h = ground + detail * (1 - protect);
@@ -53,7 +53,7 @@ public final class TerrainSampler {
 		int water = wl == StandardFields.NO_WATER ? seaLevel : Math.max(seaLevel, (int) wl);
 		int pathBlock = (int) fields.nearest(StandardFields.SURFACE, px, pz);
 
-		// Klimawerte, mit Rauschen verschoben, damit Biomgrenzen unregelmaessig verlaufen
+		// Climate values, shifted with noise so that biome borders run irregularly
 		double t = fields.sample(StandardFields.TEMPERATURE, px, pz) + 0.07 * 2 * (Noise.fbm(seed, 101, px / 28.0, pz / 28.0, 2) - 0.5);
 		double m = fields.sample(StandardFields.MOISTURE, px, pz) + 0.09 * 2 * (Noise.fbm(seed, 102, px / 28.0, pz / 28.0, 2) - 0.5);
 		double band = 2.5 + 2.5 * Noise.fbm(seed, 103, px / 20.0, pz / 20.0, 2);
@@ -97,7 +97,7 @@ public final class TerrainSampler {
 		return new Column(top, water, surface, filler, biome);
 	}
 
-	/** Nur das Biom, fuer die Biom-Quelle. */
+	/** Only the biome, for the biome source. */
 	public String biome(int x, int z) {
 		return column(x, z).biome();
 	}

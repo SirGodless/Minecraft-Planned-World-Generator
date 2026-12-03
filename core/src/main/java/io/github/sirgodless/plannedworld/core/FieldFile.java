@@ -19,9 +19,9 @@ import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 
 /**
- * Datei mit allen Stufen und Kacheln eines Feldes. Aufbau: Kopf (Kennung, Version, Feld-Metadaten), die
- * gepackten Kacheln hintereinander, ein Index (Stufe, Kachelschluessel, Ort, Laenge) und am Ende
- * {@code indexOffset, indexLaenge, CRC des Index, Kennung}. Kacheln stehen nach (Stufe, Schluessel) sortiert.
+ * File with all levels and tiles of a field. Layout: header (magic, version, field metadata), the
+ * packed tiles one after another, an index (level, tile key, position, length) and at the end
+ * {@code indexOffset, indexLength, CRC of the index, magic}. Tiles are sorted by (level, key).
  */
 final class FieldFile {
 
@@ -33,7 +33,7 @@ final class FieldFile {
 	private FieldFile() {
 	}
 
-	/** Beschreibt, wo eine Kachel liegt. */
+	/** Describes where a tile is located. */
 	record Entry(long offset, int length) {
 	}
 
@@ -44,7 +44,7 @@ final class FieldFile {
 		}
 	}
 
-	/** Schluessel aus Stufe und Kachelschluessel. */
+	/** Key made of level and tile key. */
 	record Key(int level, long tile) {
 	}
 
@@ -109,7 +109,7 @@ final class FieldFile {
 		return java.util.Arrays.copyOf(buf, n);
 	}
 
-	/** Geoeffnete Datei zum Lesen. */
+	/** Opened file for reading. */
 	static final class Reader implements AutoCloseable {
 		private final RandomAccessFile raf;
 		final Meta meta;
@@ -120,7 +120,7 @@ final class FieldFile {
 			try {
 				long len = raf.length();
 				if (len < FOOTER + 8) {
-					throw new IOException("Feld-Datei zu kurz: " + file);
+					throw new IOException("Field file too short: " + file);
 				}
 				byte[] foot = new byte[FOOTER];
 				raf.seek(len - FOOTER);
@@ -131,17 +131,17 @@ final class FieldFile {
 				int crc = fb.getInt();
 				for (byte b : TAIL) {
 					if (fb.get() != b) {
-						throw new IOException("Feld-Datei ist abgeschnitten oder beschaedigt (Endkennung): " + file);
+						throw new IOException("Field file is truncated or corrupted (end marker): " + file);
 					}
 				}
 				if (indexOffset < 0 || indexLen < 0 || indexOffset + indexLen + FOOTER != len) {
-					throw new IOException("Feld-Datei ist abgeschnitten oder beschaedigt (Index): " + file);
+					throw new IOException("Field file is truncated or corrupted (index): " + file);
 				}
 				byte[] idx = new byte[indexLen];
 				raf.seek(indexOffset);
 				raf.readFully(idx);
 				if ((int) Crc.of(idx, 0, idx.length) != crc) {
-					throw new IOException("Feld-Datei ist beschaedigt (Index-Pruefsumme): " + file);
+					throw new IOException("Field file is corrupted (index checksum): " + file);
 				}
 				Bin.Reader r = new Bin.Reader(idx);
 				int count = r.count(11);
@@ -151,7 +151,7 @@ final class FieldFile {
 					long off = r.i64();
 					int length = (int) r.varint();
 					if (off < 0 || length < 0 || off + length > indexOffset) {
-						throw new IOException("Feld-Datei hat einen ungueltigen Indexeintrag: " + file);
+						throw new IOException("Field file has an invalid index entry: " + file);
 					}
 					index.put(new Key(level, key), new Entry(off, length));
 				}
@@ -161,18 +161,18 @@ final class FieldFile {
 				Bin.Reader h = new Bin.Reader(head);
 				for (byte b : HEAD) {
 					if (h.u8() != (b & 0xFF)) {
-						throw new IOException("Keine Feld-Datei: " + file);
+						throw new IOException("Not a field file: " + file);
 					}
 				}
 				int version = (h.u8() << 8) | h.u8();
 				if (version != VERSION) {
-					throw new IOException("Feld-Datei hat Version " + version + ", erwartet " + VERSION);
+					throw new IOException("Field file has version " + version + ", expected " + VERSION);
 				}
 				Id id = Id.parse(h.string());
 				meta = new Meta(id, (int) h.varint(), h.i64(), h.f64(), h.u8(), h.u8() == 1);
 			} catch (IOException | RuntimeException e) {
 				raf.close();
-				throw e instanceof IOException io ? io : new IOException("Feld-Datei ungueltig: " + file + ": " + e.getMessage(), e);
+				throw e instanceof IOException io ? io : new IOException("Field file invalid: " + file + ": " + e.getMessage(), e);
 			}
 		}
 
@@ -195,13 +195,13 @@ final class FieldFile {
 				byte[] raw = new byte[cells * cells * 4];
 				int n = inf.inflate(raw);
 				if (n != raw.length) {
-					throw new IOException("Kachel ist zu kurz");
+					throw new IOException("Tile is too short");
 				}
 				float[] tile = new float[cells * cells];
 				ByteBuffer.wrap(raw).asFloatBuffer().get(tile);
 				return tile;
 			} catch (DataFormatException ex) {
-				throw new IOException("Kachel ist beschaedigt", ex);
+				throw new IOException("Tile is corrupted", ex);
 			} finally {
 				inf.end();
 			}

@@ -7,8 +7,8 @@ import io.github.sirgodless.plannedworld.api.Registry;
 import io.github.sirgodless.plannedworld.api.StandardFields;
 
 /**
- * Unsere eigene Basislandschaft als Erweiterung. Sie nutzt nur die oeffentliche API (Entwurf, Grundsatz 6).
- * Zunaechst sehr einfach: Hoehe und Feuchte aus Rauschen. Eine Welt darf ganz ohne Features auskommen.
+ * Our own base landscape as an extension. It only uses the public API (design doc, principle 6).
+ * Very simple for now: height and moisture from noise. A world may do without any features.
  */
 public final class BaseExtension implements Extension {
 
@@ -17,7 +17,7 @@ public final class BaseExtension implements Extension {
 	public static final Id MOISTURE = StandardFields.MOISTURE;
 	public static final Id TEMPERATURE = StandardFields.TEMPERATURE;
 
-	/** Zellgroesse der groben Schicht in Bloecken (Entwurf, Abschnitt 12). */
+	/** Cell size of the coarse layer in blocks (design doc, section 12). */
 	public static final int CELL_BLOCKS = 8;
 
 	@Override
@@ -35,7 +35,7 @@ public final class BaseExtension implements Extension {
 		registry.field(new FieldDef(HEIGHT, CELL_BLOCKS, 0));
 		registry.field(new FieldDef(MOISTURE, CELL_BLOCKS, 0.5));
 		registry.field(new FieldDef(TEMPERATURE, CELL_BLOCKS, 0.5));
-		// Feine Schichten der Features: eine Zelle je Block, nur dort Kacheln, wo Features wirken
+		// Fine layers of the features: one cell per block, tiles only where features act
 		registry.field(new FieldDef(StandardFields.TERRAIN_TARGET, 1, 0, true));
 		registry.field(new FieldDef(StandardFields.TERRAIN_WEIGHT, 1, 0, true));
 		registry.field(new FieldDef(StandardFields.TERRAIN_PROTECT, 1, 0, true));

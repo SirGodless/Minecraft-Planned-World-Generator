@@ -15,11 +15,11 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
- * Textformat des Plan-Dokuments fuer Fehlersuche, Tests und die Zeit vor dem Editor (Entwurf, Abschnitt 16,
- * Punkt 16). Das Speicherformat bleibt das Binaerformat. Der Text kennt keine Kinder und keine unbekannten Felder.
+ * Text format of the plan document for debugging, tests and the time before the editor (design doc, section 16,
+ * item 16). The storage format remains the binary format. The text has no children and no unknown fields.
  *
  * <pre>
- * # Kommentar
+ * # comment
  * world size=16384 seed=3 min_y=-64 height=384 sea_level=63
  * extension plannedworld:base 0.3.0
  * block plannedworld:hill
@@ -45,7 +45,7 @@ public final class DocumentText {
 
 	private enum Kind { POINT, LINE, AREA }
 
-	/** Liest ein Dokument. Mit Registry werden Parameter nach ihrem Schema typisiert, sonst nach ihrer Schreibweise. */
+	/** Reads a document. With a registry, parameters are typed by their schema, otherwise by their spelling. */
 	public static PlanDocument parse(String text, long defaultSeed, ExtensionRegistry reg) {
 		long size = 16384;
 		long seed = defaultSeed;
@@ -84,16 +84,16 @@ public final class DocumentText {
 						exts.add(new PlanDocument.ExtensionRef(Id.parse(t[1]), t[2]));
 					}
 					case "block" -> {
-						need(t.length == 2, n, "block <typ-oder-namespace>");
+						need(t.length == 2, n, "block <type-or-namespace>");
 						blocked.add(t[1]);
 					}
 					case "feature" -> {
 						if (cur != null) {
 							features.add(cur.build(n));
 						}
-						need(t.length >= 3, n, "feature <id> <typ> [generated=<generator>] [must_have]");
+						need(t.length >= 3, n, "feature <id> <type> [generated=<generator>] [must_have]");
 						if (!ids.add(t[1])) {
-							throw new DocumentTextException(n, "Feature-ID doppelt: " + t[1]);
+							throw new DocumentTextException(n, "Duplicate feature ID: " + t[1]);
 						}
 						cur = new Builder(t[1], Id.parse(t[2]), reg == null ? Optional.empty() : reg.type(Id.parse(t[2])));
 						for (int i = 3; i < t.length; i++) {
@@ -102,33 +102,33 @@ public final class DocumentText {
 							} else if (t[i].startsWith("generated=")) {
 								cur.generator = t[i].substring("generated=".length());
 							} else {
-								throw new DocumentTextException(n, "Unbekannte Angabe: " + t[i]);
+								throw new DocumentTextException(n, "Unknown argument: " + t[i]);
 							}
 						}
 					}
 					case "param" -> {
-						need(cur != null && t.length >= 2, n, "param <name>=<wert> nach einem feature");
+						need(cur != null && t.length >= 2, n, "param <name>=<value> after a feature");
 						int eq = line.indexOf('=');
-						need(eq > 0, n, "param <name>=<wert>");
+						need(eq > 0, n, "param <name>=<value>");
 						String name = line.substring("param".length(), eq).strip();
 						String value = line.substring(eq + 1).strip();
 						cur.params.put(name, cur.typed(name, value, n));
 					}
 					case "at" -> {
-						need(cur != null && t.length == 3, n, "at <x> <z> nach einem feature");
+						need(cur != null && t.length == 3, n, "at <x> <z> after a feature");
 						cur.geometry(Kind.POINT, n);
 						cur.vertices.add(new double[] {doubleOf(t[1], n), doubleOf(t[2], n)});
 					}
 					case "line" -> {
-						need(cur != null && t.length == 1, n, "line nach einem feature");
+						need(cur != null && t.length == 1, n, "line after a feature");
 						cur.geometry(Kind.LINE, n);
 					}
 					case "area" -> {
-						need(cur != null && t.length == 1, n, "area nach einem feature");
+						need(cur != null && t.length == 1, n, "area after a feature");
 						cur.geometry(Kind.AREA, n);
 					}
 					case "v" -> {
-						need(cur != null && t.length >= 3 && cur.kind != null && cur.kind != Kind.POINT, n, "v <x> <z> [name=wert ...] nach line oder area");
+						need(cur != null && t.length >= 3 && cur.kind != null && cur.kind != Kind.POINT, n, "v <x> <z> [name=value ...] after line or area");
 						cur.vertices.add(new double[] {doubleOf(t[1], n), doubleOf(t[2], n)});
 						Map<String, Double> attrs = new TreeMap<>();
 						for (Map.Entry<String, String> e : keyValues(t, 3, n).entrySet()) {
@@ -136,7 +136,7 @@ public final class DocumentText {
 						}
 						cur.vertexAttrs.add(attrs);
 					}
-					default -> throw new DocumentTextException(n, "Unbekannter Befehl: " + t[0]);
+					default -> throw new DocumentTextException(n, "Unknown command: " + t[0]);
 				}
 			} catch (IllegalArgumentException e) {
 				throw new DocumentTextException(n, e.getMessage());
@@ -151,7 +151,7 @@ public final class DocumentText {
 
 	private static void need(boolean ok, int line, String usage) {
 		if (!ok) {
-			throw new DocumentTextException(line, "Erwartet: " + usage);
+			throw new DocumentTextException(line, "Expected: " + usage);
 		}
 	}
 
@@ -160,7 +160,7 @@ public final class DocumentText {
 		for (int i = from; i < t.length; i++) {
 			int eq = t[i].indexOf('=');
 			if (eq <= 0) {
-				throw new DocumentTextException(line, "Erwartet name=wert, gefunden: " + t[i]);
+				throw new DocumentTextException(line, "Expected name=value, found: " + t[i]);
 			}
 			kv.put(t[i].substring(0, eq), t[i].substring(eq + 1));
 		}
@@ -171,7 +171,7 @@ public final class DocumentText {
 		try {
 			return Long.parseLong(s);
 		} catch (NumberFormatException e) {
-			throw new DocumentTextException(line, "Ganzzahl erwartet: " + s);
+			throw new DocumentTextException(line, "Integer expected: " + s);
 		}
 	}
 
@@ -183,7 +183,7 @@ public final class DocumentText {
 			}
 			return d;
 		} catch (NumberFormatException e) {
-			throw new DocumentTextException(line, "Zahl erwartet: " + s);
+			throw new DocumentTextException(line, "Number expected: " + s);
 		}
 	}
 
@@ -206,7 +206,7 @@ public final class DocumentText {
 
 		void geometry(Kind k, int line) {
 			if (kind != null) {
-				throw new DocumentTextException(line, "Geometrie schon festgelegt");
+				throw new DocumentTextException(line, "Geometry already set");
 			}
 			kind = k;
 		}
@@ -233,7 +233,7 @@ public final class DocumentText {
 					}
 				}
 			}
-			// ohne Schema: nach Schreibweise
+			// without schema: by spelling
 			if (value.equals("true") || value.equals("false")) {
 				return new ParamValue.Bool(Boolean.parseBoolean(value));
 			}
@@ -243,7 +243,7 @@ public final class DocumentText {
 			try {
 				return new ParamValue.Int(Long.parseLong(value));
 			} catch (NumberFormatException ignored) {
-				// weiter
+				// continue
 			}
 			try {
 				return new ParamValue.Num(Double.parseDouble(value));
@@ -254,19 +254,19 @@ public final class DocumentText {
 
 		Feature build(int line) {
 			if (kind == null) {
-				throw new DocumentTextException(line, "Feature " + id + " hat keine Geometrie (at, line oder area)");
+				throw new DocumentTextException(line, "Feature " + id + " has no geometry (at, line or area)");
 			}
 			Geometry g;
 			switch (kind) {
 				case POINT -> {
 					if (vertices.size() != 1) {
-						throw new DocumentTextException(line, "Feature " + id + ": at braucht genau einen Punkt");
+						throw new DocumentTextException(line, "Feature " + id + ": at needs exactly one point");
 					}
 					g = new Geometry.PointGeom(vertices.get(0)[0], vertices.get(0)[1]);
 				}
 				case LINE -> {
 					if (vertices.size() < 2) {
-						throw new DocumentTextException(line, "Feature " + id + ": line braucht mindestens zwei Punkte");
+						throw new DocumentTextException(line, "Feature " + id + ": line needs at least two points");
 					}
 					List<Geometry.Vertex> v = new ArrayList<>();
 					for (int i = 0; i < vertices.size(); i++) {
@@ -276,7 +276,7 @@ public final class DocumentText {
 				}
 				default -> {
 					if (vertices.size() < 3) {
-						throw new DocumentTextException(line, "Feature " + id + ": area braucht mindestens drei Punkte");
+						throw new DocumentTextException(line, "Feature " + id + ": area needs at least three points");
 					}
 					List<Geometry.PointGeom> r = new ArrayList<>();
 					for (double[] p : vertices) {
@@ -297,7 +297,7 @@ public final class DocumentText {
 		return s.length() >= 2 && s.startsWith("\"") && s.endsWith("\"") ? s.substring(1, s.length() - 1) : s;
 	}
 
-	/** Schreibt ein Dokument im Textformat. Kinder sind nicht darstellbar. */
+	/** Writes a document in the text format. Children cannot be represented. */
 	public static String export(PlanDocument doc) {
 		StringBuilder sb = new StringBuilder();
 		sb.append("world size=").append(doc.worldSize()).append(" seed=").append(doc.seed())
@@ -311,7 +311,7 @@ public final class DocumentText {
 		}
 		for (Feature f : doc.features()) {
 			if (!f.children().isEmpty() || !f.relations().isEmpty()) {
-				throw new UnsupportedOperationException("Textformat kennt keine Kinder und Verweise: " + f.id());
+				throw new UnsupportedOperationException("The text format does not support children and references: " + f.id());
 			}
 			sb.append("feature ").append(f.id()).append(' ').append(f.type());
 			if (f.origin().kind() == Feature.OriginKind.GENERATED) {

@@ -1,6 +1,6 @@
 package io.github.sirgodless.plannedworld.api;
 
-/** Meldung zu Dokument oder Feature (Entwurf, Abschnitt 9). {@code source}: Erweiterung, aus der sie stammt. */
+/** Message about the document or a feature (design doc, section 9). {@code source}: the extension it comes from. */
 public record Message(Severity severity, String featureId, String source, LocalizedText text) {
 
 	public enum Severity { WARNING, ERROR, NOT_GENERATED }

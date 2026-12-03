@@ -10,7 +10,7 @@ class RngTest {
 
 	@Test
 	void referenceValuesStayFixed() {
-		// Diese Werte duerfen sich nie aendern: sie legen die Welt fest. Unabhaengig in Python nachgerechnet.
+		// These values must never change: they define the world. Recomputed independently in Python.
 		assertEquals(REF_HASH, Hash64.of("village-1"));
 		SplitMixRng r = SplitMixRng.forFeature(12345L, "village-1");
 		assertEquals(REF_L1, r.nextLong());
@@ -24,7 +24,7 @@ class RngTest {
 		assertEquals(a, SplitMixRng.forFeature(1, "x").nextLong());
 		assertNotEquals(a, SplitMixRng.forFeature(2, "x").nextLong());
 		assertNotEquals(a, SplitMixRng.forFeature(1, "y").nextLong());
-		// Stufen- und Feature-Strom sind getrennt, auch bei gleichem Namen
+		// Stage and feature streams are separate, even with the same name
 		assertNotEquals(SplitMixRng.forFeature(1, "x").nextLong(), SplitMixRng.forStage(1, "x").nextLong());
 	}
 

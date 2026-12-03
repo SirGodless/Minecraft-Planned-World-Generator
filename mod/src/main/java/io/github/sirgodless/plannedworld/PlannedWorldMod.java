@@ -10,7 +10,7 @@ import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Einstiegspunkt auf Server und Client. Hier nichts Client-Spezifisches registrieren. */
+/** Entry point on server and client. Do not register anything client-specific here. */
 public class PlannedWorldMod implements ModInitializer {
 
 	public static final String MOD_ID = "plannedworld";
@@ -20,9 +20,9 @@ public class PlannedWorldMod implements ModInitializer {
 	public void onInitialize() {
 		ModBiomeSources.register();
 		ModChunkGenerators.register();
-		// Das Weltverzeichnis ist vor dem Laden der Welten bekannt; dort liegt der gebackene Plan.
+		// The world directory is known before the worlds are loaded; the baked plan lives there.
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> PlanProvider.setWorldDir(server.getWorldPath(LevelResource.ROOT)));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> PlanProvider.close());
-		LOGGER.info("Planned World Generator geladen (Dokumentformat {})", DocumentCodec.FORMAT_VERSION);
+		LOGGER.info("Planned World Generator loaded (document format {})", DocumentCodec.FORMAT_VERSION);
 	}
 }

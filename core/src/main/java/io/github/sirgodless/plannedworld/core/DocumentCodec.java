@@ -15,21 +15,21 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Binaerformat des Plan-Dokuments. Aufbau: Kennung {@code PWPD}, Formatversion (2 Byte), danach Felder aus
- * Tag, Laenge, Inhalt, am Ende eine CRC-32 (4 Byte) ueber alles davor. Unbekannte Tags bleiben beim Laden und Speichern erhalten. Gleicher Inhalt ergibt
- * gleiche Bytes (kanonische Reihenfolge), deshalb taugt der Hash als Pruefsumme.
+ * Binary format of the plan document. Layout: magic {@code PWPD}, format version (2 bytes), then fields made of
+ * tag, length, content, and at the end a CRC-32 (4 bytes) over everything before. Unknown tags are kept when loading and saving. Equal content gives
+ * equal bytes (canonical order), which is why the hash works as a checksum.
  */
 public final class DocumentCodec {
 
-	/** Hauptversion. Eine andere Hauptversion wird abgelehnt. */
+	/** Major version. A different major version is rejected. */
 	public static final int FORMAT_VERSION = 1;
 
-	/** Hoechste Schachtelungstiefe von Kindern (Wurzel ist Tiefe 0). */
+	/** Maximum nesting depth of children (the root has depth 0). */
 	public static final int MAX_DEPTH = 16;
 
 	private static final byte[] MAGIC = {'P', 'W', 'P', 'D'};
 
-	// Dokument
+	// document
 	private static final int D_WORLD_SIZE = 1;
 	private static final int D_SEED = 2;
 	private static final int D_EXTENSION = 3;
@@ -37,7 +37,7 @@ public final class DocumentCodec {
 	private static final int D_FEATURE = 5;
 	private static final int D_DIMENSIONS = 6;
 
-	// Feature
+	// feature
 	private static final int F_ID = 1;
 	private static final int F_TYPE = 2;
 	private static final int F_GEOMETRY = 3;
@@ -92,7 +92,7 @@ public final class DocumentCodec {
 		return withTrailer(w.toBytes());
 	}
 
-	/** Haengt die CRC-32 ueber alle bisherigen Bytes an. Sie erkennt abgeschnittene und beschaedigte Dateien. */
+	/** Appends the CRC-32 over all bytes so far. It detects truncated and corrupted files. */
 	static byte[] withTrailer(byte[] body) {
 		return Crc.append(body);
 	}
@@ -101,11 +101,11 @@ public final class DocumentCodec {
 		try {
 			return decodeUnchecked(bytes);
 		} catch (IllegalArgumentException e) {
-			throw new DocumentFormatException("Ungueltiger Inhalt: " + e.getMessage());
+			throw new DocumentFormatException("Invalid content: " + e.getMessage());
 		}
 	}
 
-	/** SHA-256 ueber die kanonischen Bytes, als Hex. */
+	/** SHA-256 over the canonical bytes, as hex. */
 	public static String checksum(PlanDocument doc) {
 		try {
 			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(encode(doc)));
@@ -116,19 +116,19 @@ public final class DocumentCodec {
 
 	private static PlanDocument decodeUnchecked(byte[] bytes) {
 		if (bytes.length < 10) {
-			throw new DocumentFormatException("Zu kurz fuer ein Plan-Dokument");
+			throw new DocumentFormatException("Too short for a plan document");
 		}
 		for (int i = 0; i < MAGIC.length; i++) {
 			if (bytes[i] != MAGIC[i]) {
-				throw new DocumentFormatException("Kein Plan-Dokument (falsche Kennung)");
+				throw new DocumentFormatException("Not a plan document (wrong magic)");
 			}
 		}
 		int version = ((bytes[4] & 0xFF) << 8) | (bytes[5] & 0xFF);
 		if (version != FORMAT_VERSION) {
-			throw new DocumentFormatException("Formatversion " + version + " wird nicht unterstuetzt (erwartet " + FORMAT_VERSION + ")");
+			throw new DocumentFormatException("Format version " + version + " is not supported (expected " + FORMAT_VERSION + ")");
 		}
 		if (!Crc.verify(bytes)) {
-			throw new DocumentFormatException("Pruefsumme stimmt nicht: Datei ist beschaedigt oder abgeschnitten");
+			throw new DocumentFormatException("Checksum mismatch: file is corrupted or truncated");
 		}
 		Bin.Reader r = new Bin.Reader(bytes, 6, bytes.length - 4);
 		Long worldSize = null;
@@ -154,12 +154,12 @@ public final class DocumentCodec {
 			}
 		}
 		if (worldSize == null || seed == null) {
-			throw new DocumentFormatException("Weltgroesse oder Seed fehlt");
+			throw new DocumentFormatException("World size or seed missing");
 		}
 		return new PlanDocument(worldSize, seed, dimensions, extensions, new java.util.TreeSet<>(blocked), features, unknown);
 	}
 
-	// ---- Feature ----
+	// ---- feature ----
 
 	private static byte[] encodeFeature(Feature f) {
 		Bin.Writer w = new Bin.Writer();
@@ -212,7 +212,7 @@ public final class DocumentCodec {
 
 	private static Feature decodeFeature(byte[] bytes, int depth) {
 		if (depth > MAX_DEPTH) {
-			throw new DocumentFormatException("Schachtelung tiefer als " + MAX_DEPTH);
+			throw new DocumentFormatException("Nesting deeper than " + MAX_DEPTH);
 		}
 		Bin.Reader r = new Bin.Reader(bytes);
 		String id = null;
@@ -240,7 +240,7 @@ public final class DocumentCodec {
 					int mode = f.u8();
 					Feature.VerticalMode[] modes = Feature.VerticalMode.values();
 					if (mode >= modes.length) {
-						throw new DocumentFormatException("Unbekannter vertikaler Modus");
+						throw new DocumentFormatException("Unknown vertical mode");
 					}
 					vertical = new Feature.Vertical(modes[mode], f.f64(), f.f64());
 				}
@@ -251,7 +251,7 @@ public final class DocumentCodec {
 					int kind = f.u8();
 					Feature.OriginKind[] kinds = Feature.OriginKind.values();
 					if (kind >= kinds.length) {
-						throw new DocumentFormatException("Unbekannte Herkunft");
+						throw new DocumentFormatException("Unknown origin");
 					}
 					origin = new Feature.Origin(kinds[kind], f.string());
 				}
@@ -262,13 +262,13 @@ public final class DocumentCodec {
 			}
 		}
 		if (id == null || type == null || geometry == null) {
-			throw new DocumentFormatException("Feature ohne ID, Typ oder Geometrie");
+			throw new DocumentFormatException("Feature without ID, type or geometry");
 		}
 		return new Feature(id, type, geometry, vertical, new TreeMap<>(params), new TreeMap<>(attributes),
 				new java.util.TreeSet<>(tags), origin, mustHave, children, relations, unknown);
 	}
 
-	// ---- Geometrie ----
+	// ---- geometry ----
 
 	private static byte[] encodeGeometry(Geometry g) {
 		Bin.Writer w = new Bin.Writer();
@@ -332,11 +332,11 @@ public final class DocumentCodec {
 				return new Geometry.Polygon(ring);
 			}
 			default:
-				throw new DocumentFormatException("Unbekannte Geometrieart " + kind);
+				throw new DocumentFormatException("Unknown geometry kind " + kind);
 		}
 	}
 
-	// ---- Werte ----
+	// ---- values ----
 
 	private static void writeValue(Bin.Writer w, ParamValue v) {
 		switch (v) {
@@ -391,11 +391,11 @@ public final class DocumentCodec {
 				yield new ParamValue.Vec(values);
 			}
 			case 7 -> new ParamValue.Ref(r.string());
-			default -> throw new DocumentFormatException("Unbekannte Wertart " + kind);
+			default -> throw new DocumentFormatException("Unknown value kind " + kind);
 		};
 	}
 
-	// ---- Hilfen ----
+	// ---- helpers ----
 
 	private interface Body {
 		void write(Bin.Writer w);
@@ -407,7 +407,7 @@ public final class DocumentCodec {
 		w.field(tag, p.toBytes());
 	}
 
-	/** Unbekannte Felder, stabil nach Tag sortiert, in Ursprungsreihenfolge bei gleichem Tag. */
+	/** Unknown fields, stably sorted by tag, in original order for equal tags. */
 	private static void writeUnknown(Bin.Writer w, List<RawField> unknown) {
 		List<RawField> sorted = new ArrayList<>(unknown);
 		sorted.sort(java.util.Comparator.comparingInt(RawField::tag));

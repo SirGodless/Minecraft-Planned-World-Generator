@@ -1,6 +1,6 @@
 package io.github.sirgodless.plannedworld.api;
 
-/** Hier registriert eine Erweiterung ihre Typen, Felder und Stufen. */
+/** An extension registers its types, fields and stages here. */
 public interface Registry {
 	void featureType(FeatureType type);
 

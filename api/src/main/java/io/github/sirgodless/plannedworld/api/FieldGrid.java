@@ -1,8 +1,8 @@
 package io.github.sirgodless.plannedworld.api;
 
 /**
- * Feld als Raster aus Kacheln. Zelle (cx, cz) deckt die Welt von
- * {@code -worldSize/2 + cx * cellBlocks} an ab. Zugriffe ausserhalb der Welt lesen den Standardwert.
+ * Field as a grid of tiles. Cell (cx, cz) covers the world starting at
+ * {@code -worldSize/2 + cx * cellBlocks}. Access outside the world reads the default value.
  */
 public interface FieldGrid {
 
@@ -16,12 +16,12 @@ public interface FieldGrid {
 
 	void set(int cx, int cz, double value);
 
-	/** Bilineare Abfrage an einer Weltposition (Zellmitten als Stuetzstellen). */
+	/** Bilinear query at a world position (cell centers as sample points). */
 	double sample(double x, double z);
 
-	/** Wert der Zelle, in der die Weltposition liegt (keine Interpolation). Ausserhalb der Welt der Standardwert. */
+	/** Value of the cell that contains the world position (no interpolation). Outside the world the default value. */
 	double nearest(double x, double z);
 
-	/** Setzt jede Zelle aus ihrer Mittelpunktposition. Ergebnis haengt nicht von der Threadzahl ab. */
+	/** Sets every cell from its center position. The result does not depend on the thread count. */
 	void fill(CellFunction f);
 }

@@ -2,7 +2,7 @@ package io.github.sirgodless.plannedworld.api;
 
 import java.util.List;
 
-/** Block-Palette von Kern und Erweiterungen. Der Adapter bildet die Namen auf Block-Zustaende ab. Nur Vanilla-Bloecke. */
+/** Block palette shared by the core and extensions. The adapter maps the names to block states. Vanilla blocks only. */
 public final class Blocks {
 
 	private Blocks() {

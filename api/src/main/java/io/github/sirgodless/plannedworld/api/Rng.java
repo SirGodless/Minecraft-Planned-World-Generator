@@ -1,11 +1,11 @@
 package io.github.sirgodless.plannedworld.api;
 
-/** Deterministischer Zufallsstrom. */
+/** Deterministic random stream. */
 public interface Rng {
 	long nextLong();
 
 	double nextDouble();
 
-	/** Gleichverteilt in [0, bound). */
+	/** Uniformly distributed in [0, bound). */
 	int nextInt(int bound);
 }

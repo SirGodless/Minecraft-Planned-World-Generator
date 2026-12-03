@@ -18,9 +18,9 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 
 /**
- * Sicht der Formstufe fuer die Shaper. Schreibzugriffe eines Features landen zuerst in einem Puffer und
- * werden erst nach seinem Erfolg uebernommen: Scheitert ein Shaper, bleibt vom Feature nichts im Gelaende
- * (Entwurf, Abschnitt 16, Punkt 14). Lesezugriffe sehen nur Features, die vorher fertig geworden sind.
+ * View of the shape stage for the shapers. Write accesses of a feature first land in a buffer and
+ * are only taken over after its success: if a shaper fails, nothing of the feature remains in the terrain
+ * (design doc, section 16, item 14). Read accesses only see features that were completed earlier.
  */
 final class ShapeContextImpl implements ShapeContext {
 
@@ -35,7 +35,7 @@ final class ShapeContextImpl implements ShapeContext {
 	private final long size;
 	private final Map<String, Map<String, Double>> attributes = new HashMap<>();
 
-	// Puffer des aktuellen Features
+	// buffer of the current feature
 	private int cCount;
 	private int[] cx = new int[256];
 	private int[] cz = new int[256];
@@ -81,7 +81,7 @@ final class ShapeContextImpl implements ShapeContext {
 		pendingAttributes.clear();
 	}
 
-	/** Uebernimmt den Puffer in die Felder. */
+	/** Takes the buffer over into the fields. */
 	void commit() {
 		for (int i = 0; i < cCount; i++) {
 			apply(cx[i], cz[i], ckind[i], cvalue[i], cweight[i], chard[i]);
@@ -115,11 +115,11 @@ final class ShapeContextImpl implements ShapeContext {
 	}
 
 	/**
-	 * Legt einen Beitrag ueber das bisherige Gelaende (Mal-Reihenfolge: hohe Prioritaet zuerst, spaetere Features
-	 * malen darueber). Schutz haelt spaetere Beitraege ab: Ein weicher Beitrag (Haerte unter 1) wird um den Schutz
-	 * der Zelle geschwaecht, ein harter (Haerte 1: Wasserrinne, Kamm) setzt sich gegen weichen Schutz durch und
-	 * wird nur von vollem Schutz (1) abgewiesen. Hat sich ein Feature voll durchgesetzt, liegt die Zelle exakt auf
-	 * seinem Ziel.
+	 * Lays a contribution over the terrain so far (painting order: high priority first, later features
+	 * paint over it). Protection holds off later contributions: a soft contribution (hardness below 1) is weakened by the protection
+	 * of the cell, a hard one (hardness 1: water channel, crest) prevails against soft protection and
+	 * is only rejected by full protection (1). If a feature has prevailed fully, the cell lies exactly on
+	 * its target.
 	 */
 	private void apply(int x, int z, int kind, double value, double w, double hardness) {
 		int a = index(x);
@@ -137,7 +137,7 @@ final class ShapeContextImpl implements ShapeContext {
 		double bigT = target.get(a, b);
 		double ground = bigW == 0 ? base : base * (1 - bigW) + bigT * bigW;
 		double t = new Contribution(Contribution.Kind.values()[kind], value, 0, 0).target(ground);
-		// ground' = ground * (1 - eff) + t * eff, dargestellt als (Gewicht, Ziel) gegen die Grundhoehe
+		// ground' = ground * (1 - eff) + t * eff, represented as (weight, target) against the base height
 		double newW = 1 - (1 - bigW) * (1 - eff);
 		double newT = (bigT * bigW * (1 - eff) + t * eff) / newW;
 		if (eff >= 1 - 1e-12) {
@@ -253,7 +253,7 @@ final class ShapeContextImpl implements ShapeContext {
 	@Override
 	public void setAttribute(String featureId, String key, double value) {
 		if (!featureId.equals(current)) {
-			throw new IllegalArgumentException("Ein Shaper darf nur Attribute seines eigenen Features setzen");
+			throw new IllegalArgumentException("A shaper may only set attributes of its own feature");
 		}
 		pendingAttributes.put(key, value);
 	}

@@ -1,8 +1,8 @@
 package io.github.sirgodless.plannedworld.base;
 
 /**
- * Wertrauschen nur aus Ganzzahlmischung, Addition, Multiplikation und {@code floor}. Das ist in Java ueber
- * alle Plattformen bitgleich (kein sin, kein cos).
+ * Value noise from integer mixing, addition, multiplication and {@code floor} only. In Java this is bit-identical across
+ * all platforms (no sin, no cos).
  */
 final class ValueNoise {
 
@@ -38,7 +38,7 @@ final class ValueNoise {
 		return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
 	}
 
-	/** Fraktales Rauschen in [0, 1). */
+	/** Fractal noise in [0, 1). */
 	static double fbm(long seed, long layer, double x, double z, int octaves) {
 		double sum = 0;
 		double amp = 1;

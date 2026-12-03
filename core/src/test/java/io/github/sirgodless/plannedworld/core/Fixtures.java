@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/** Gemeinsame Testdaten: eine kleine Erweiterung mit Dorf, Schmied und Fluss. */
+/** Shared test data: a small extension with village, smith and river. */
 final class Fixtures {
 
 	static final Id VILLAGE = Id.parse("test:village");
@@ -101,7 +101,7 @@ final class Fixtures {
 				.withParam("depth", new ParamValue.Num(3.5));
 	}
 
-	/** Dokument mit zwei Doerfern (eines mit Schmied), einem Fluss und Verweis. */
+	/** Document with two villages (one with a smith), a river and a reference. */
 	static PlanDocument sampleDocument() {
 		Feature v1 = villageAt("village-1", 1000, 1000, 120).withChildren(List.of(smithAt("smith-1", 30, -20)))
 				.withTags(List.of("big")).withParam("style", new ParamValue.Choice("stone"));

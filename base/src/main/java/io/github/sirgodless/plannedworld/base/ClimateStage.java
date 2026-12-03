@@ -6,7 +6,7 @@ import io.github.sirgodless.plannedworld.api.Stage;
 import io.github.sirgodless.plannedworld.api.StageContext;
 import java.util.Set;
 
-/** Temperatur aus Rauschen, nach oben kaelter. Liest die Hoehe und folgt deshalb auf die Grundfelder. */
+/** Temperature from noise, colder upwards. Reads the height and therefore follows the base fields. */
 final class ClimateStage implements Stage {
 
 	private static final Id ID = new Id("plannedworld", "climate");

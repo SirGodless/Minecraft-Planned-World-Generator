@@ -1,12 +1,12 @@
 package io.github.sirgodless.plannedworld.core;
 
-/** Das Dokument nennt eine Erweiterung, die nicht geladen ist. Der Serverstart bricht damit ab. */
+/** The document names an extension that is not loaded. Server start aborts because of it. */
 public final class MissingExtensionException extends RuntimeException {
 
 	private final String extension;
 
 	public MissingExtensionException(String extension, String version) {
-		super("Erweiterung fehlt: " + extension + " (Version " + version + ") wird vom Plan-Dokument benoetigt");
+		super("Extension missing: " + extension + " (version " + version + ") is required by the plan document");
 		this.extension = extension;
 	}
 

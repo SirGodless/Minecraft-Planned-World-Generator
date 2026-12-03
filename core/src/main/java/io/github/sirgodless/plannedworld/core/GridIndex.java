@@ -17,13 +17,13 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
- * Raumindex mit festem Gitter. Kinder liegen relativ zum Anker des Elternteils und werden hier absolut
- * aufgeloest. Ergebnisse sind nach Feature-ID sortiert und haengen nicht von der Einfuegereihenfolge ab.
+ * Spatial index with a fixed grid. Children lie relative to the anchor of the parent and are resolved
+ * to absolute positions here. Results are sorted by feature ID and do not depend on the insertion order.
  */
 public final class GridIndex implements FeatureIndex {
 
 	static final double CELL = 1024;
-	/** Hoechstzahl Gitterzellen, ab der ein Feature in die Liste der grossen Eintraege kommt. */
+	/** Maximum number of grid cells above which a feature goes into the list of large entries. */
 	static final int MAX_CELLS = 4096;
 
 	private final TreeMap<String, PlacedFeature> byId = new TreeMap<>();
@@ -44,7 +44,7 @@ public final class GridIndex implements FeatureIndex {
 		return idx;
 	}
 
-	/** Gibt die Grenzen des Teilbaums zurueck. */
+	/** Returns the bounds of the subtree. */
 	private Box place(Feature f, String parentId, double dx, double dz, ExtensionRegistry reg) {
 		Geometry abs = f.geometry().translated(dx, dz);
 		double radius = reg.type(f.type()).map(t -> t.influence(f)).orElse(0.0);
@@ -53,7 +53,7 @@ public final class GridIndex implements FeatureIndex {
 			bounds = bounds.union(place(c, f.id(), abs.anchorX(), abs.anchorZ(), reg));
 		}
 		if (byId.containsKey(f.id())) {
-			throw new IllegalArgumentException("Doppelte Feature-ID: " + f.id());
+			throw new IllegalArgumentException("Duplicate feature ID: " + f.id());
 		}
 		byId.put(f.id(), new PlacedFeature(f, abs, bounds, parentId));
 		return bounds;

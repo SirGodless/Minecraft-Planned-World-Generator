@@ -23,12 +23,12 @@ tasks.named('test') {
 	useJUnitPlatform()
 }
 
-// Determinismus: dieselben Tests im Interpreter, mit C1 und mit einem Kern. Die Referenzwerte der Tests
-// (Dokument, Zufallsstrom, Felder) muessen in jedem Modus gleich sein.
+// Determinism: the same tests in the interpreter, with C1 and with one core. The reference values of the tests
+// (document, random stream, fields) must be the same in every mode.
 ['Interpreter': ['-Xint'], 'C1': ['-XX:TieredStopAtLevel=1'], 'OneCpu': ['-XX:ActiveProcessorCount=1']].each { name, args ->
 	tasks.register("test${name}", Test) {
 		group = 'verification'
-		description = "Tests mit ${args}"
+		description = "Tests with ${args}"
 		testClassesDirs = sourceSets.test.output.classesDirs
 		classpath = sourceSets.test.runtimeClasspath
 		useJUnitPlatform()

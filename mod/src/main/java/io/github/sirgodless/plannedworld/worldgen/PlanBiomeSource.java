@@ -15,9 +15,9 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 
 /**
- * Biom-Quelle, die das Biom pro Position aus dem Plan nimmt und das Klimarauschen ignoriert. Die Liste
- * im JSON muss alle Biome enthalten, die der Kern vergeben kann. Der Plan wird vom Generator angehaengt
- * ({@link #attach}), weil die Quelle aus JSON entsteht und Seed und Welt nicht kennt.
+ * Biome source that takes the biome per position from the plan and ignores the climate noise. The list
+ * in the JSON must contain all biomes that the core can assign. The plan is attached by the generator
+ * ({@link #attach}), because the source is created from JSON and knows neither seed nor world.
  */
 public final class PlanBiomeSource extends BiomeSource implements BiomeResolver {
 
@@ -27,7 +27,7 @@ public final class PlanBiomeSource extends BiomeSource implements BiomeResolver 
 
 	private static final int CACHE_SIZE = 1024;
 
-	/** Kleiner Zwischenspeicher je Thread: Minecraft fragt dieselbe Spalte fuer jede Hoehenstufe ab. */
+	/** Small cache per thread: Minecraft asks for the same column for every height level. */
 	private static final class Cache {
 		final long[] keys = new long[CACHE_SIZE];
 		@SuppressWarnings("unchecked")
@@ -50,7 +50,7 @@ public final class PlanBiomeSource extends BiomeSource implements BiomeResolver 
 		this.fallback = byId.getOrDefault("minecraft:plains", this.biomes.get(0));
 	}
 
-	/** Haengt den Plan an und prueft, dass die Biom-Liste alle noetigen Biome enthaelt. */
+	/** Attaches the plan and checks that the biome list contains all required biomes. */
 	public void attach(PlanProvider.Entry entry) {
 		List<String> missing = new ArrayList<>();
 		for (String id : BiomeRules.ALL) {
@@ -59,7 +59,7 @@ public final class PlanBiomeSource extends BiomeSource implements BiomeResolver 
 			}
 		}
 		if (!missing.isEmpty()) {
-			throw new IllegalStateException("Die Biom-Liste der Welt-Voreinstellung enthaelt nicht alle noetigen Biome, es fehlen: " + missing);
+			throw new IllegalStateException("The biome list of the world preset does not contain all required biomes, missing: " + missing);
 		}
 		this.plan = entry;
 	}
@@ -76,7 +76,7 @@ public final class PlanBiomeSource extends BiomeSource implements BiomeResolver 
 
 	@Override
 	public BiomeResolver createResolver(Climate.Sampler sampler) {
-		// Das Klima wird bewusst nicht benutzt: Das Biom kommt aus dem Plan.
+		// The climate is deliberately not used: the biome comes from the plan.
 		return this;
 	}
 

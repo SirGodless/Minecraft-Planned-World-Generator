@@ -1,9 +1,9 @@
 package io.github.sirgodless.plannedworld.core.terrain;
 
 /**
- * Eine Spalte des Gelaendes. {@code top}: oberster fester Block. {@code water}: Wasser fuellt die
- * Bloecke von {@code top + 1} bis {@code water - 1} (leer, wenn {@code water <= top + 1}).
- * {@code surface} und {@code filler}: Paletten-Nummern aus {@link Blocks}.
+ * One column of the terrain. {@code top}: topmost solid block. {@code water}: water fills the
+ * blocks from {@code top + 1} to {@code water - 1} (empty if {@code water <= top + 1}).
+ * {@code surface} and {@code filler}: palette numbers from {@link Blocks}.
  */
 public record Column(int top, int water, int surface, int filler, String biome) {
 

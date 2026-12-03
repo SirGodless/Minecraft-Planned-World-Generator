@@ -15,13 +15,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Backt ein Plan-Dokument zu Feldern auf der Platte (Entwurf, Abschnitt 12). Sicher gegen Abbruch: alles
- * entsteht in einem Nachbarordner {@code <name>.baking} und ersetzt den Zielordner erst am Ende in einem
- * Schritt. Bei Fehler, Abbruch oder Speichermangel wird der Nachbarordner geloescht, ein vorhandener
- * gebackener Plan bleibt unveraendert.
+ * Bakes a plan document into fields on disk (design doc, section 12). Safe against abort: everything
+ * is created in a sibling folder {@code <name>.baking} and replaces the target folder only at the end in one
+ * step. On error, abort or lack of memory the sibling folder is deleted, an existing
+ * baked plan stays unchanged.
  *
- * <p>Die Felder entstehen im Speicher (Kacheln, bei Bedarf); zu grosse Welten werden vorher mit einer
- * Meldung abgelehnt. Ein streamendes Backen fuer sehr grosse Welten kommt mit dem Editor-Meilenstein.
+ * <p>The fields are created in memory (tiles, on demand); worlds that are too large are rejected beforehand with a
+ * message. Streaming bake for very large worlds comes with the editor milestone.
  */
 public final class PlanBaker {
 
@@ -36,8 +36,8 @@ public final class PlanBaker {
 	}
 
 	/**
-	 * Schaetzt den Bedarf aus Weltgroesse, Feldern und Flaeche der Feature-Bereiche, ohne etwas zu rechnen.
-	 * Duenne Felder zaehlen nur die Flaeche der Bereiche, auf Kachelgroesse aufgerundet.
+	 * Estimates the requirement from world size, fields and area of the feature bounds, without computing anything.
+	 * Sparse fields only count the area of the bounds, rounded up to the tile size.
 	 */
 	public static BakeEstimate estimate(PlanDocument doc, ExtensionRegistry reg) {
 		long worldCells = 0;
@@ -53,13 +53,13 @@ public final class PlanBaker {
 				cells += side * side;
 				long raw = side * side * 4;
 				withPyramid += raw + raw / 3 + 1;
-				overhead += (long) FieldDef.DENSE_TILE * FieldDef.DENSE_TILE * 8; // Kacheln am Rand
+				overhead += (long) FieldDef.DENSE_TILE * FieldDef.DENSE_TILE * 8; // tiles at the edge
 				worldCells += side * side;
 			}
 		}
 		if (sparseFields > 0) {
 			long area = featureArea(doc, reg);
-			// je Seite eine Kachel Rand, und nie mehr als die ganze Welt
+			// one tile of margin per side, and never more than the whole world
 			long cellsPerFine = Math.min(doc.worldSize() * doc.worldSize(), area);
 			long tile = FieldDef.SPARSE_TILE;
 			long rounded = cellsPerFine + (long) (4 * Math.sqrt((double) cellsPerFine) * tile) + 4 * tile * tile;
@@ -70,7 +70,7 @@ public final class PlanBaker {
 		return new BakeEstimate(doc.worldSize(), reg.fields().size(), cells, withPyramid + overhead, withPyramid);
 	}
 
-	/** Summe der Flaechen der Feature-Grenzen (mit Einflussradius), grob und nach oben gerundet. */
+	/** Sum of the areas of the feature bounds (with influence radius), rough and rounded up. */
 	private static long featureArea(PlanDocument doc, ExtensionRegistry reg) {
 		long area = 0;
 		try {
@@ -79,7 +79,7 @@ public final class PlanBaker {
 				area += (long) Math.ceil((b.maxX() - b.minX()) * (b.maxZ() - b.minZ()));
 			}
 		} catch (RuntimeException e) {
-			return doc.worldSize() * doc.worldSize(); // ungueltiges Dokument: Schaetzung ohne Index, schlimmster Fall
+			return doc.worldSize() * doc.worldSize(); // invalid document: estimate without index, worst case
 		}
 		return area;
 	}
@@ -111,7 +111,7 @@ public final class PlanBaker {
 		Path old = abs.resolveSibling(abs.getFileName() + SUFFIX_OLD);
 		boolean done = false;
 		try {
-			deleteTree(temp); // Rest eines frueher abgebrochenen Backens
+			deleteTree(temp); // leftover of an earlier aborted bake
 			deleteTree(old);
 			check(opt);
 			opt.progress().report("bake.step.validate", 0);
@@ -141,7 +141,7 @@ public final class PlanBaker {
 			Files.write(temp.resolve(MANIFEST), m.encode());
 			check(opt);
 
-			// Austausch: alter Plan wird erst nach dem erfolgreichen Verschieben des neuen geloescht
+			// swap: the old plan is deleted only after the new one was moved successfully
 			boolean hadOld = Files.exists(abs);
 			if (hadOld) {
 				Files.move(abs, old, StandardCopyOption.ATOMIC_MOVE);
@@ -177,7 +177,7 @@ public final class PlanBaker {
 		}
 	}
 
-	/** Loescht einen Ordner samt Inhalt, wenn er existiert. Fehler beim Aufraeumen sind nicht fatal. */
+	/** Deletes a folder with its content if it exists. Errors while cleaning up are not fatal. */
 	static void deleteTree(Path dir) {
 		if (!Files.exists(dir)) {
 			return;
@@ -197,11 +197,11 @@ public final class PlanBaker {
 				}
 			});
 		} catch (IOException ignored) {
-			// bleibt als .baking liegen und wird beim naechsten Backen entfernt
+			// stays behind as .baking and is removed at the next bake
 		}
 	}
 
-	/** Inhaltsverzeichnis eines gebackenen Plans. */
+	/** Table of contents of a baked plan. */
 	record Manifest(String documentChecksum, String fieldsChecksum, List<String> fieldIds, List<String> fileNames) {
 
 		private static final byte[] MAGIC = {'P', 'W', 'P', 'M'};
@@ -226,19 +226,19 @@ public final class PlanBaker {
 
 		static Manifest decode(byte[] data) {
 			if (!Crc.verify(data)) {
-				throw new DocumentFormatException("Inhaltsverzeichnis ist beschaedigt oder abgeschnitten");
+				throw new DocumentFormatException("Table of contents is corrupted or truncated");
 			}
 			Bin.Reader r = new Bin.Reader(data, 0, data.length - 4);
 			for (byte b : MAGIC) {
 				if (r.u8() != (b & 0xFF)) {
-					throw new DocumentFormatException("Kein Inhaltsverzeichnis");
+					throw new DocumentFormatException("No table of contents");
 				}
 			}
 			int version = (r.u8() << 8) | r.u8();
 			if (version != 1) {
-				throw new DocumentFormatException("Inhaltsverzeichnis hat Version " + version);
+				throw new DocumentFormatException("Table of contents has version " + version);
 			}
-			r.string(); // Baker-Version, nur zur Information
+			r.string(); // baker version, for information only
 			String doc = r.string();
 			String fields = r.string();
 			int n = r.count(2);
@@ -248,7 +248,7 @@ public final class PlanBaker {
 				ids.add(r.string());
 				String f = r.string();
 				if (f.contains("/") || f.contains("\\") || f.contains("..")) {
-					throw new DocumentFormatException("Ungueltiger Dateiname im Inhaltsverzeichnis");
+					throw new DocumentFormatException("Invalid file name in the table of contents");
 				}
 				files.add(f);
 			}
@@ -256,7 +256,7 @@ public final class PlanBaker {
 		}
 	}
 
-	/** Bereinigt liegengebliebene Ordner eines frueher abgebrochenen Backens neben dem Ziel. */
+	/** Cleans up leftover folders of an earlier aborted bake next to the target. */
 	public static void cleanup(Path target) {
 		Path abs = target.toAbsolutePath().normalize();
 		Path parent = abs.getParent();
@@ -267,9 +267,9 @@ public final class PlanBaker {
 		Path old = abs.resolveSibling(abs.getFileName() + SUFFIX_OLD);
 		if (Files.exists(old) && !Files.exists(abs)) {
 			try {
-				Files.move(old, abs, StandardCopyOption.ATOMIC_MOVE); // Backen brach nach dem Wegschieben ab
+				Files.move(old, abs, StandardCopyOption.ATOMIC_MOVE); // the bake aborted after moving the old plan away
 			} catch (IOException ignored) {
-				// bleibt liegen
+				// stays behind
 			}
 		} else {
 			deleteTree(old);

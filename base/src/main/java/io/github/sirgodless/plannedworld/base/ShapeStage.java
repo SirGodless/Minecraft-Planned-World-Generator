@@ -20,10 +20,10 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Formt das Gelaende nach den Features (Entwurf, Abschnitte 10 und 22). Features werden von hoher zu
- * niedriger Prioritaet abgearbeitet, bei Gleichstand nach ID. Jeder Feature-Typ bringt seinen eigenen
- * {@code TerrainShaper} mit. Davor werden die Ansprueche geprueft. Scheitert ein Shaper, wird das Feature
- * uebersprungen und gemeldet.
+ * Shapes the terrain according to the features (design doc, sections 10 and 22). Features are processed from high to
+ * low priority, ties by ID. Each feature type brings its own
+ * {@code TerrainShaper}. Claims are checked beforehand. If a shaper fails, the feature is
+ * skipped and reported.
  */
 final class ShapeStage implements Stage {
 
@@ -85,7 +85,7 @@ final class ShapeStage implements Stage {
 		return ctx.document().blocked().contains(t.id().toString()) || ctx.document().blocked().contains(t.id().namespace());
 	}
 
-	/** Prueft Ansprueche. Gibt die IDs der Features zurueck, die wegen {@code SKIP} nicht gebaut werden. */
+	/** Checks claims. Returns the IDs of the features that are not built because of {@code SKIP}. */
 	private static Set<String> checkClaims(StageContext ctx, List<Entry> entries, String source) {
 		Set<String> skipped = new HashSet<>();
 		Set<String> reported = new HashSet<>();

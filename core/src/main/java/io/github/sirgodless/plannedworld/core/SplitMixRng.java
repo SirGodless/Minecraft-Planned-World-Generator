@@ -11,7 +11,7 @@ public final class SplitMixRng implements Rng {
 		this.state = seed;
 	}
 
-	/** Strom eines Features: nur Seed und Feature-ID bestimmen ihn. */
+	/** Stream of a feature: only seed and feature ID determine it. */
 	public static SplitMixRng forFeature(long worldSeed, String featureId) {
 		return new SplitMixRng(Hash64.combine(Hash64.mix(worldSeed), Hash64.of("feature:" + featureId)));
 	}
@@ -34,7 +34,7 @@ public final class SplitMixRng implements Rng {
 	@Override
 	public int nextInt(int bound) {
 		if (bound <= 0) {
-			throw new IllegalArgumentException("bound muss positiv sein");
+			throw new IllegalArgumentException("bound must be positive");
 		}
 		return (int) ((nextLong() >>> 1) % bound);
 	}

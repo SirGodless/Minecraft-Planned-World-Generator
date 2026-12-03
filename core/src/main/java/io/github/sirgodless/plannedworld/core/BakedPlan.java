@@ -15,8 +15,8 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Gebackener Plan auf der Platte, geoeffnet zum Lesen. Kacheln werden bei Bedarf geladen und in einem
- * LRU-Zwischenspeicher gehalten. Thread-sicher.
+ * Baked plan on disk, opened for reading. Tiles are loaded on demand and kept in an
+ * LRU cache. Thread-safe.
  */
 public final class BakedPlan implements FieldSource, AutoCloseable {
 
@@ -47,7 +47,7 @@ public final class BakedPlan implements FieldSource, AutoCloseable {
 		};
 	}
 
-	/** Oeffnet und prueft einen gebackenen Plan (Kennungen, Pruefsummen von Verzeichnis, Dokument und Index). */
+	/** Opens and verifies a baked plan (identifiers, checksums of directory, document and index). */
 	public static BakedPlan open(Path dir, int cacheTiles) {
 		BakedPlan plan = null;
 		try {
@@ -108,23 +108,23 @@ public final class BakedPlan implements FieldSource, AutoCloseable {
 	private int index(Id id) {
 		Integer i = fieldIndex.get(id);
 		if (i == null) {
-			throw new IllegalArgumentException("Feld nicht im Plan: " + id);
+			throw new IllegalArgumentException("Field not in plan: " + id);
 		}
 		return i;
 	}
 
-	/** Bilinear auf Stufe 0. */
+	/** Bilinear at level 0. */
 	@Override
 	public double sample(Id field, double x, double z) {
 		return sampleLevel(field, 0, x, z);
 	}
 
-	/** Bilinear auf einer Pyramidenstufe (0 = volle Aufloesung). */
+	/** Bilinear at a pyramid level (0 = full resolution). */
 	public double sampleLevel(Id field, int level, double x, double z) {
 		int fi = index(field);
 		Open o = files.get(fi);
 		if (level < 0 || level >= o.levels()) {
-			throw new IllegalArgumentException("Stufe " + level + " gibt es nicht");
+			throw new IllegalArgumentException("Level " + level + " does not exist");
 		}
 		int cell = o.cellBlocks() << level;
 		double fx = (x + worldSize / 2.0) / cell - 0.5;
@@ -140,7 +140,7 @@ public final class BakedPlan implements FieldSource, AutoCloseable {
 		return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
 	}
 
-	/** Wert der Zelle an einer Weltposition ohne Interpolation (Stufe 0). */
+	/** Value of the cell at a world position without interpolation (level 0). */
 	@Override
 	public double nearest(Id field, double x, double z) {
 		int fi = index(field);
@@ -157,7 +157,7 @@ public final class BakedPlan implements FieldSource, AutoCloseable {
 		int tc = o.tileCells();
 		long key = TiledField.tileKey(cx / tc, cz / tc);
 		if (!o.reader().has(level, key)) {
-			return o.defaultValue(); // Kachel gibt es nicht: ohne Sperre und ohne Zwischenspeicher
+			return o.defaultValue(); // the tile does not exist: no lock and no cache needed
 		}
 		float[] t = tile(fi, level, key);
 		return t == null ? o.defaultValue() : t[(cz % tc) * tc + (cx % tc)];
@@ -186,8 +186,8 @@ public final class BakedPlan implements FieldSource, AutoCloseable {
 	}
 
 	/**
-	 * Liest alle Kacheln der Stufe 0 neu und vergleicht die Feld-Pruefsumme mit dem Verzeichnis. Teuer;
-	 * fuer Tests und das Pruefwerkzeug, nicht fuers Laden.
+	 * Rereads all tiles of level 0 and compares the field checksum with the directory. Expensive;
+	 * for tests and the verification tool, not for loading.
 	 */
 	public boolean verifyDeep(ExtensionRegistry reg) {
 		TreeMap<Id, TiledField> fields = new TreeMap<>();
@@ -216,7 +216,7 @@ public final class BakedPlan implements FieldSource, AutoCloseable {
 			try {
 				o.reader().close();
 			} catch (IOException ignored) {
-				// nichts zu tun
+				// nothing to do
 			}
 		}
 		files.clear();

@@ -1,8 +1,8 @@
 package io.github.sirgodless.plannedworld.core.terrain;
 
 /**
- * Wertrauschen fuer das Feindetail. Nur Ganzzahlmischung, Addition, Multiplikation und {@code floor},
- * damit das Ergebnis auf jeder Plattform bitgleich ist.
+ * Value noise for the fine detail. Only integer mixing, addition, multiplication and {@code floor},
+ * so that the result is bit-identical on every platform.
  */
 public final class Noise {
 
@@ -22,7 +22,7 @@ public final class Noise {
 		return (h >>> 11) * 0x1.0p-53;
 	}
 
-	/** Wert in [0, 1). */
+	/** Value in [0, 1). */
 	public static double value(long seed, long layer, double x, double z) {
 		double fx = Math.floor(x);
 		double fz = Math.floor(z);
@@ -39,7 +39,7 @@ public final class Noise {
 		return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
 	}
 
-	/** Fraktales Rauschen in [0, 1). */
+	/** Fractal noise in [0, 1). */
 	public static double fbm(long seed, long layer, double x, double z, int octaves) {
 		double sum = 0;
 		double amp = 1;

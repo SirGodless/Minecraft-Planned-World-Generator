@@ -3,15 +3,15 @@ package io.github.sirgodless.plannedworld.core.terrain;
 import java.util.List;
 
 /**
- * Zuordnung von Hoehe, Temperatur und Feuchte zu einem Biom-Eintrag (Vanilla-Namen). Zunaechst eine
- * feste Tabelle, spaeter datengetrieben (Entwurf, Abschnitt 13).
+ * Mapping of height, temperature and moisture to a biome entry (vanilla names). For now a
+ * fixed table, later data-driven (design doc, section 13).
  */
 public final class BiomeRules {
 
 	private BiomeRules() {
 	}
 
-	/** Alle Biome, die {@link #choose} liefern kann. Die Biom-Quelle des Adapters muss sie enthalten. */
+	/** All biomes that {@link #choose} can return. The biome source of the adapter must contain them. */
 	public static final List<String> ALL = List.of(
 			"minecraft:ocean", "minecraft:deep_ocean", "minecraft:warm_ocean", "minecraft:frozen_ocean",
 			"minecraft:beach", "minecraft:snowy_beach",
@@ -22,11 +22,11 @@ public final class BiomeRules {
 			"minecraft:river", "minecraft:frozen_river");
 
 	/**
-	 * @param depth Hoehe ueber dem Meeresspiegel (negativ unter Wasser)
-	 * @param beachBand Breite des Strandes oberhalb des Meeresspiegels in Bloecken (mit Rauschen)
-	 * @param slope Hangneigung (Hoehenunterschied je Block)
-	 * @param t Temperatur 0 bis 1
-	 * @param m Feuchte 0 bis 1
+	 * @param depth height above sea level (negative under water)
+	 * @param beachBand width of the beach above sea level in blocks (with noise)
+	 * @param slope slope (height difference per block)
+	 * @param t temperature 0 to 1
+	 * @param m moisture 0 to 1
 	 */
 	public static String choose(double depth, double beachBand, double slope, double t, double m) {
 		if (depth < 0) {

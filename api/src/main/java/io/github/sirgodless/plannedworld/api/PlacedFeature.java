@@ -1,8 +1,8 @@
 package io.github.sirgodless.plannedworld.api;
 
 /**
- * Feature mit aufgeloester Lage. {@code geometry} ist absolut. {@code bounds} umfasst Geometrie,
- * Einflussradius und alle Kinder.
+ * Feature with resolved position. {@code geometry} is absolute. {@code bounds} covers the geometry,
+ * the influence radius and all children.
  */
 public record PlacedFeature(Feature feature, Geometry geometry, Box bounds, String parentId) {
 }

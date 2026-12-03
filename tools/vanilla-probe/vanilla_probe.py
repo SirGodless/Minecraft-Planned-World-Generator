@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Minimaler Client, der nur das Vanilla-Protokoll spricht (kein Fabric, keine eigenen Kanaele).
+"""Minimal client that only speaks the vanilla protocol (no Fabric, no custom channels).
 
-Prueft, ob ein Server einen solchen Client durch Handshake, Login und Konfiguration bis ins Spiel (PLAY) laesst
-und ob er dort Chunks schickt. Spike 8 der Planned-World-Generator-Mod.
+Checks whether a server lets such a client through handshake, login and configuration into the game (PLAY)
+and whether it sends chunks there. Spike 8 of the Planned World Generator mod.
 
-Kein vollstaendiger Client: Chunks werden gezaehlt, nicht gelesen. Ein echter Client kann an Dingen scheitern,
-die dieser Test nicht pruefen kann (zum Beispiel Rendering oder das Lesen von Chunk-Daten).
+Not a complete client: chunks are counted, not read. A real client can fail on things
+that this test cannot check (for example rendering or reading chunk data).
 
-Die Paket-IDs gelten fuer Minecraft 26.3 und stammen aus der Reihenfolge in den Protokolldefinitionen
-(ConfigurationProtocols, GameProtocols). Aufruf: vanilla_probe.py HOST PORT
+The packet IDs apply to Minecraft 26.3 and come from the order in the protocol definitions
+(ConfigurationProtocols, GameProtocols). Usage: vanilla_probe.py HOST PORT
 """
 import json
 import socket
@@ -18,13 +18,13 @@ import time
 import uuid
 import zlib
 
-# Login-Zustand
+# login state
 L_C_DISCONNECT, L_C_HELLO, L_C_FINISHED, L_C_COMPRESSION = 0, 1, 2, 3
 L_S_HELLO, L_S_ACK = 0, 3
-# Konfiguration
+# configuration
 C_C_CUSTOM_PAYLOAD, C_C_DISCONNECT, C_C_FINISH, C_C_KEEPALIVE, C_C_PING, C_C_REGISTRY, C_C_TAGS, C_C_KNOWN_PACKS = 1, 2, 3, 4, 5, 7, 14, 15
 C_S_FINISH, C_S_KEEPALIVE, C_S_PONG, C_S_KNOWN_PACKS = 3, 4, 5, 7
-# Play
+# play
 P_C_CHUNK_BATCH_FINISHED, P_C_DISCONNECT, P_C_KEEPALIVE, P_C_CHUNK, P_C_LOGIN, P_C_PING, P_C_POSITION = 11, 32, 45, 46, 50, 62, 73
 P_S_TELEPORT, P_S_CHUNK_BATCH_RECEIVED, P_S_KEEPALIVE, P_S_PONG = 0, 11, 28, 45
 
@@ -67,7 +67,7 @@ class Conn:
     def send(self, packet_id, payload=b""):
         body = varint(packet_id) + payload
         if self.threshold >= 0:
-            body = varint(0) + body  # unkomprimiert gesendet, erlaubt unter dem Schwellwert und auch darueber
+            body = varint(0) + body  # sent uncompressed, allowed below the threshold and above it too
         self.sock.sendall(varint(len(body)) + body)
 
     def _read_exact(self, n):
@@ -113,7 +113,7 @@ def server_protocol(host, port):
 
 def run(host, port):
     protocol, name = server_protocol(host, port)
-    print(f"Server meldet Version {name}, Protokoll {protocol}")
+    print(f"Server reports version {name}, protocol {protocol}")
     c = Conn(host, port)
     handshake(c, protocol, host, port, 2)
     c.send(L_S_HELLO, mc_string("VanillaProbe") + uuid.uuid4().bytes)
@@ -130,23 +130,23 @@ def run(host, port):
         try:
             pid, payload = c.recv()
         except (EOFError, socket.timeout, ConnectionError) as e:
-            result = f"ABGEBROCHEN in Zustand {state}: {e}"
+            result = f"ABORTED in state {state}: {e}"
             break
         if state == "login":
             if pid == L_C_COMPRESSION:
                 c.threshold, _ = read_varint(payload, 0)
             elif pid == L_C_DISCONNECT:
                 n, pos = read_varint(payload, 0)
-                result = f"ABGEWIESEN im Login: {payload[pos:pos + n].decode('utf-8', 'replace')}"
+                result = f"REJECTED during login: {payload[pos:pos + n].decode('utf-8', 'replace')}"
             elif pid == L_C_HELLO:
-                result = "Server verlangt Verschluesselung (online-mode), Test nicht moeglich"
+                result = "Server requires encryption (online-mode), test not possible"
             elif pid == L_C_FINISHED:
                 c.send(L_S_ACK)
                 state = "config"
             continue
         if state == "config":
             if pid == C_C_DISCONNECT:
-                result = f"ABGEWIESEN in der Konfiguration (Disconnect-Paket, {len(payload)} Bytes): {payload[:400]!r}"
+                result = f"REJECTED during configuration (disconnect packet, {len(payload)} bytes): {payload[:400]!r}"
             elif pid == C_C_REGISTRY:
                 registry_packets += 1
                 n, pos = read_varint(payload, 0)
@@ -169,7 +169,7 @@ def run(host, port):
         # play
         play_ids[pid] = play_ids.get(pid, 0) + 1
         if pid == P_C_DISCONNECT:
-            result = f"ABGEWIESEN im Spiel (Disconnect-Paket): {payload[:400]!r}"
+            result = f"REJECTED in game (disconnect packet): {payload[:400]!r}"
         elif pid == P_C_KEEPALIVE:
             c.send(P_S_KEEPALIVE, payload[:8])
         elif pid == P_C_PING:
@@ -177,8 +177,8 @@ def run(host, port):
         elif pid == P_C_CHUNK_BATCH_FINISHED:
             c.send(P_S_CHUNK_BATCH_RECEIVED, struct.pack(">f", 20.0))
         elif pid == P_C_POSITION:
-            # Teleport-ID, dann Position (3 Doubles), Bewegung (3 Doubles), Blickrichtung (2 Floats).
-            # Die Bestaetigung traegt in 26.3 Position und Blickrichtung mit.
+            # teleport ID, then position (3 doubles), movement (3 doubles), look direction (2 floats).
+            # In 26.3 the confirmation carries position and look direction.
             tid, pos = read_varint(payload, 0)
             x, y, z = struct.unpack(">ddd", payload[pos:pos + 24])
             y_rot, x_rot = struct.unpack(">ff", payload[pos + 48:pos + 56])
@@ -189,12 +189,12 @@ def run(host, port):
                 result = "OK"
     c.sock.close()
     if result is None:
-        result = "ZEITUEBERSCHREITUNG"
-    print(f"Registry-Pakete in der Konfiguration: {registry_packets}, Tag-Pakete: {tag_packets}")
+        result = "TIMEOUT"
+    print(f"Registry packets in the configuration: {registry_packets}, tag packets: {tag_packets}")
     for needle in custom_ids:
-        print(f"Eigener Eintrag {needle} in Registry-Daten: {custom_found.get(needle, 'NICHT GEFUNDEN')}")
-    print(f"Spielphase: Login-Paket {'ja' if P_C_LOGIN in play_ids else 'nein'}, Chunk-Pakete: {chunks}")
-    print(f"ERGEBNIS: {result}")
+        print(f"Custom entry {needle} in registry data: {custom_found.get(needle, 'NOT FOUND')}")
+    print(f"Play phase: login packet {'yes' if P_C_LOGIN in play_ids else 'no'}, chunk packets: {chunks}")
+    print(f"RESULT: {result}")
     return 0 if result == "OK" else 1
 
 

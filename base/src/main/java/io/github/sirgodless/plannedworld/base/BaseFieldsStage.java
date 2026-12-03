@@ -5,7 +5,7 @@ import io.github.sirgodless.plannedworld.api.Stage;
 import io.github.sirgodless.plannedworld.api.StageContext;
 import java.util.Set;
 
-/** Grundfelder Hoehe (in Bloecken) und Feuchte (0 bis 1) aus Rauschen. */
+/** Base fields height (in blocks) and moisture (0 to 1) from noise. */
 final class BaseFieldsStage implements Stage {
 
 	private static final Id ID = new Id("plannedworld", "base_fields");
@@ -25,8 +25,8 @@ final class BaseFieldsStage implements Stage {
 		long seed = ctx.seed();
 		long sea = ctx.document().dimensions().seaLevel();
 		ctx.field(BaseExtension.HEIGHT).fill((x, z) -> {
-			// Rauschen liegt meist zwischen 0,25 und 0,75: um 0,5 gedehnt. Unter Null flach abfallend (Meer),
-			// darueber steiler und bei grossen Werten mit zusaetzlichem Anstieg (Gebirge).
+			// Noise is mostly between 0.25 and 0.75: stretched around 0.5. Below zero gently falling (sea),
+			// above that steeper and with additional rise at large values (mountains).
 			double e = ValueNoise.fbm(seed, 1, x / 3000.0, z / 3000.0, 5) - 0.5;
 			double rise = Math.max(0, e - 0.08);
 			return sea + (e < 0 ? 260 * e : 200 * e + 900 * rise * rise);

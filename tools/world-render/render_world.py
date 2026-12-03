@@ -94,7 +94,7 @@ def main(regdir,x0,z0,size,out):
                     img[bz+lz,bx+lx]=c
                     hmap[bz+lz,bx+lx]=of[lz,lx]+miny
                     wmap[bz+lz,bx+lx]=ws[lz,lx]+miny
-    # Hangschattierung aus Gelaendehoehe
+    # hill shading from terrain height
     h=hmap
     dx=np.zeros_like(h); dx[:,1:-1]=(h[:,2:]-h[:,:-2])
     shade=np.clip(1.0+0.06*dx,0.6,1.4)[...,None]

@@ -3,12 +3,12 @@ package io.github.sirgodless.plannedworld.core;
 import java.util.function.BooleanSupplier;
 
 /**
- * Einstellungen fuers Backen. {@code maxHeapFraction}: Anteil des maximalen Heaps, den die Felder im
- * Speicher belegen duerfen. {@code cancel} wird zwischen den Schritten abgefragt.
+ * Settings for baking. {@code maxHeapFraction}: share of the maximum heap that the fields may occupy
+ * in memory. {@code cancel} is polled between the steps.
  */
 public record BakeOptions(int threads, double maxHeapFraction, long maxHeapBytes, BooleanSupplier cancel, Progress progress) {
 
-	/** Fortschritt: Schritt-Schluessel (fuer die Anzeige) und Anteil 0..1. */
+	/** Progress: step key (for display) and fraction 0..1. */
 	@FunctionalInterface
 	public interface Progress {
 		void report(String step, double fraction);

@@ -3,7 +3,7 @@ package io.github.sirgodless.plannedworld.core;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 
-/** Lese- und Schreibhilfen fuer das Binaerformat (grosse Endianz, LEB128 fuer ganze Zahlen). */
+/** Read and write helpers for the binary format (big endian, LEB128 for integers). */
 final class Bin {
 
 	private Bin() {
@@ -48,7 +48,7 @@ final class Bin {
 			out.write(b, 0, b.length);
 		}
 
-		/** Feld: Tag, Laenge, Inhalt. */
+		/** Field: tag, length, content. */
 		void field(int tag, byte[] payload) {
 			varint(tag);
 			varint(payload.length);
@@ -97,7 +97,7 @@ final class Bin {
 					return result;
 				}
 			}
-			throw new DocumentFormatException("Ungueltige Ganzzahl");
+			throw new DocumentFormatException("Invalid integer");
 		}
 
 		long zigzag() {
@@ -105,20 +105,20 @@ final class Bin {
 			return (v >>> 1) ^ -(v & 1);
 		}
 
-		/** Anzahl oder Laenge, die hoechstens so gross sein darf wie der Rest. */
+		/** Count or length that may be at most as large as the rest. */
 		int length() {
 			long v = varint();
 			if (v < 0 || v > remaining()) {
-				throw new DocumentFormatException("Laenge ueberschreitet die Daten: " + v);
+				throw new DocumentFormatException("Length exceeds the data: " + v);
 			}
 			return (int) v;
 		}
 
-		/** Anzahl von Elementen, die mindestens {@code minBytes} Byte belegen. */
+		/** Number of elements that occupy at least {@code minBytes} bytes each. */
 		int count(int minBytes) {
 			long v = varint();
 			if (v < 0 || v * minBytes > remaining()) {
-				throw new DocumentFormatException("Anzahl ueberschreitet die Daten: " + v);
+				throw new DocumentFormatException("Count exceeds the data: " + v);
 			}
 			return (int) v;
 		}
@@ -135,7 +135,7 @@ final class Bin {
 		double f64() {
 			double d = Double.longBitsToDouble(i64());
 			if (!Double.isFinite(d)) {
-				throw new DocumentFormatException("Zahl nicht endlich");
+				throw new DocumentFormatException("Number not finite");
 			}
 			return d;
 		}
@@ -156,7 +156,7 @@ final class Bin {
 
 		private void need(int n) {
 			if (n < 0 || pos + n > end) {
-				throw new DocumentFormatException("Unerwartetes Ende der Daten");
+				throw new DocumentFormatException("Unexpected end of data");
 			}
 		}
 	}

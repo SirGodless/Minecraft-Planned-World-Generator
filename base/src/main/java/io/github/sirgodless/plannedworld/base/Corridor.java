@@ -4,14 +4,14 @@ import io.github.sirgodless.plannedworld.api.Geometry;
 import java.util.List;
 
 /**
- * Entlang einer Linie wirkender Streifen. Die Linie wird alle {@link #STEP} Bloecke abgetastet. Jede Zelle
- * bekommt den naechsten Punkt auf der Linie ({@code pos} in Abtastschritten, mit Bruchteil) und ihren Abstand.
+ * A strip acting along a line. The line is sampled every {@link #STEP} blocks. Each cell
+ * gets the nearest point on the line ({@code pos} in sampling steps, with fraction) and its distance.
  */
 final class Corridor {
 
 	static final double STEP = 2.0;
 
-	/** Abgetastete Linie: Punkte und Breite je Punkt. */
+	/** Sampled line: points and width per point. */
 	record Samples(double[] x, double[] z, double[] width) {
 		int count() {
 			return x.length;
@@ -21,7 +21,7 @@ final class Corridor {
 	private Corridor() {
 	}
 
-	/** Tastet eine Linie in gleichen Abstaenden ab. Die Breite kommt aus dem Attribut {@code width} der Eckpunkte, sonst {@code defaultWidth}. */
+	/** Samples a line at equal distances. The width comes from the attribute {@code width} of the vertices, otherwise {@code defaultWidth}. */
 	static Samples resample(Geometry.Polyline line, double defaultWidth) {
 		List<Geometry.Vertex> v = line.vertices();
 		int n = v.size();
@@ -56,9 +56,9 @@ final class Corridor {
 	}
 
 	/**
-	 * Sucht fuer jede Zelle im Streifen den naechsten Punkt der Linie. {@code radius[k]} ist die Reichweite am
-	 * Abtastpunkt k; zwischen den Punkten gilt das Maximum der beiden Enden. Zellen, die weiter entfernt sind,
-	 * fehlen im Ergebnis.
+	 * Finds the nearest point of the line for every cell in the strip. {@code radius[k]} is the reach at
+	 * sample point k; between the points the maximum of the two ends applies. Cells that are further away
+	 * are missing from the result.
 	 */
 	static CellMap scan(Samples s, double[] radius) {
 		CellMap map = new CellMap();
@@ -95,7 +95,7 @@ final class Corridor {
 		return map;
 	}
 
-	/** Wert eines Feldes entlang der Linie an Position {@code pos}, linear zwischen den Abtastpunkten. */
+	/** Value of a field along the line at position {@code pos}, linear between the sample points. */
 	static double at(double[] values, double pos) {
 		int k = (int) Math.floor(pos);
 		if (k >= values.length - 1) {
@@ -110,7 +110,7 @@ final class Corridor {
 		return t * t * (3 - 2 * t);
 	}
 
-	/** Gleitender Mittelwert ueber +-{@code window} Abtastpunkte. */
+	/** Moving average over +-{@code window} sample points. */
 	static double[] smooth(double[] v, int window) {
 		double[] out = new double[v.length];
 		for (int i = 0; i < v.length; i++) {

@@ -15,8 +15,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Prueft ein Dokument gegen die Registrierungen (Entwurf, Abschnitte 4, 5 und 9). Die Meldungen kommen in
- * fester Reihenfolge (Baum nach ID). Fehler bedeuten: nicht baubar.
+ * Checks a document against the registrations (design doc, sections 4, 5 and 9). The messages come in
+ * a fixed order (tree by ID). Errors mean: cannot be built.
  */
 public final class DocumentValidator {
 
@@ -30,7 +30,7 @@ public final class DocumentValidator {
 		for (Feature f : doc.features()) {
 			check(f, null, 0, doc, reg, ids, out);
 		}
-		// Erweiterungen mit anderer Version als geladen: Warnung, nicht Fehler
+		// extensions with a different version than loaded: warning, not error
 		Map<String, String> loaded = new HashMap<>();
 		for (PlanDocument.ExtensionRef r : reg.extensions()) {
 			loaded.put(r.id().toString(), r.version());

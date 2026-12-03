@@ -35,9 +35,9 @@ class PlanRunnerTest {
 		PlanResult r = PlanRunner.run(emptyWorld(4096, 1), registry(), 1);
 		assertEquals(List.of(Id.parse("plannedworld:base_fields"), Id.parse("plannedworld:climate"), Id.parse("plannedworld:shape")), r.stageOrder());
 		double h = r.fields().get(BaseExtension.HEIGHT).sample(0, 0);
-		assertTrue(h >= 40 && h <= 120, "Hoehe " + h);
+		assertTrue(h >= 40 && h <= 120, "Height " + h);
 		double m = r.fields().get(BaseExtension.MOISTURE).sample(0, 0);
-		assertTrue(m >= 0 && m <= 1, "Feuchte " + m);
+		assertTrue(m >= 0 && m <= 1, "Moisture " + m);
 		assertTrue(r.messages().isEmpty());
 	}
 
@@ -59,7 +59,7 @@ class PlanRunnerTest {
 
 	@Test
 	void referenceWorldChecksumStaysFixed() {
-		// Aendert sich dieser Wert, hat sich die Basislandschaft geaendert (Erweiterungsversion anheben).
+		// If this value changes, the base landscape has changed (raise the extension version).
 		assertEquals("412ef6f70ad660b9413a2ee5f3922e4c4ecfadadd7b1d9e32f6619d1f9e66acf", PlanRunner.run(emptyWorld(4096, 12345), registry(), 4).fieldsChecksum());
 	}
 

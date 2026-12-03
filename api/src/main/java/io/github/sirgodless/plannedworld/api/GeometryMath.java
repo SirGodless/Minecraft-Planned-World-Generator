@@ -3,17 +3,17 @@ package io.github.sirgodless.plannedworld.api;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Abstaende zwischen Geometrien in Bloecken. Nur Grundrechenarten und Wurzel, damit das Ergebnis ueberall gleich ist. */
+/** Distances between geometries in blocks. Only basic arithmetic and square roots, so the result is the same everywhere. */
 public final class GeometryMath {
 
 	private GeometryMath() {
 	}
 
-	/** Linienstueck von (ax, az) nach (bx, bz). */
+	/** Line segment from (ax, az) to (bx, bz). */
 	public record Segment(double ax, double az, double bx, double bz) {
 	}
 
-	/** Naechster Punkt auf einem Linienstueck: Parameter {@code t} (0 bis 1) und Abstand. */
+	/** Nearest point on a line segment: parameter {@code t} (0 to 1) and distance. */
 	public record Nearest(double t, double distance) {
 	}
 
@@ -30,7 +30,7 @@ public final class GeometryMath {
 		return new Nearest(t, Math.sqrt(ex * ex + ez * ez));
 	}
 
-	/** Alle Linienstuecke einer Geometrie. Ein Punkt ist ein Stueck der Laenge null, ein Polygon ist geschlossen. */
+	/** All line segments of a geometry. A point is a segment of length zero, a polygon is closed. */
 	public static List<Segment> segments(Geometry g) {
 		List<Segment> out = new ArrayList<>();
 		switch (g) {
@@ -53,7 +53,7 @@ public final class GeometryMath {
 		return out;
 	}
 
-	/** Kleinster Abstand zwischen zwei Geometrien, 0 bei Schnitt oder Enthaltensein. */
+	/** Smallest distance between two geometries, 0 on intersection or containment. */
 	public static double distance(Geometry a, Geometry b) {
 		if (insidePolygon(a, firstPoint(b)) || insidePolygon(b, firstPoint(a))) {
 			return 0;

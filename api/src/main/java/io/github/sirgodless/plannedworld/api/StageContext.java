@@ -1,6 +1,6 @@
 package io.github.sirgodless.plannedworld.api;
 
-/** Lesende Sicht einer Stufe auf Dokument, Index, Felder und Zufall. */
+/** Read-only view of a stage on document, index, fields and randomness. */
 public interface StageContext {
 
 	long seed();
@@ -11,16 +11,16 @@ public interface StageContext {
 
 	FeatureIndex features();
 
-	/** Feld nach ID. Nur Felder, die die Stufe als gelesen oder geschrieben nennt. */
+	/** Field by ID. Only fields that the stage names as read or written. */
 	FieldGrid field(Id id);
 
-	/** Zufallsstrom aus Seed und Feature-ID, unabhaengig von der Berechnungsreihenfolge. */
+	/** Random stream from seed and feature ID, independent of the computation order. */
 	Rng randomFor(String featureId);
 
-	/** Zufallsstrom aus Seed und Stufen-ID. */
+	/** Random stream from seed and stage ID. */
 	Rng randomForStage();
 
-	/** Registrierter Typ zu einer ID, damit Stufen Tags, Parameter und Anspruechen anderer Features nachschlagen koennen. */
+	/** Registered type for an ID, so that stages can look up tags, parameters and claims of other features. */
 	java.util.Optional<FeatureType> featureType(Id id);
 
 	MessageSink messages();

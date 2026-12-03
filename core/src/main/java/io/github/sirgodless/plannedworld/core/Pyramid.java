@@ -5,15 +5,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Kachelpyramide (Entwurf, Abschnitt 12): Stufe 0 ist das Feld selbst, jede weitere Stufe fasst 2 x 2 Zellen
- * zu einem Mittelwert zusammen, bis die Seite in eine Kachel passt.
+ * Tile pyramid (design doc, section 12): level 0 is the field itself, every further level combines 2 x 2 cells
+ * into a mean, until the side fits into one tile.
  */
 public final class Pyramid {
 
 	private Pyramid() {
 	}
 
-	/** Anzahl der Stufen (mindestens 1) fuer eine Seitenlaenge in Zellen. */
+	/** Number of levels (at least 1) for a side length in cells. */
 	public static int levelsFor(int cellsPerSide) {
 		int levels = 1;
 		int cells = cellsPerSide;
@@ -24,12 +24,12 @@ public final class Pyramid {
 		return levels;
 	}
 
-	/** Baut alle Stufen, Stufe 0 ist {@code base}. */
+	/** Builds all levels, level 0 is {@code base}. */
 	public static List<TiledField> build(TiledField base, FieldDef def, long worldSize) {
 		List<TiledField> levels = new ArrayList<>();
 		levels.add(base);
 		if (def.sparse()) {
-			return levels; // duenne Felder haben nur die feine Stufe
+			return levels; // sparse fields only have the fine level
 		}
 		TiledField current = base;
 		int count = levelsFor(base.cellsPerSide());

@@ -3,8 +3,8 @@ package io.github.sirgodless.plannedworld.api;
 import java.util.Set;
 
 /**
- * Berechnungsstufe (Entwurf, Abschnitt 10). Sie nennt, welche Felder sie liest und schreibt. Der Kern
- * ordnet die Reihenfolge selbst und verweigert Zugriffe auf nicht genannte Felder.
+ * Computation stage (design doc, section 10). It names which fields it reads and writes. The core
+ * orders the sequence itself and refuses access to fields that are not named.
  */
 public interface Stage {
 
@@ -18,7 +18,7 @@ public interface Stage {
 		return Set.of();
 	}
 
-	/** Zusaetzliche Reihenfolge, wenn sie nicht aus Feldern folgt. */
+	/** Additional ordering, if it does not follow from fields. */
 	default Set<Id> runsAfter() {
 		return Set.of();
 	}

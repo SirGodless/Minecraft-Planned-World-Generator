@@ -2,13 +2,13 @@ package io.github.sirgodless.plannedworld.api;
 
 import java.util.List;
 
-/** Wert eines Parameters oder Attributs. */
+/** Value of a parameter or attribute. */
 public sealed interface ParamValue {
 
 	record Num(double value) implements ParamValue {
 		public Num {
 			if (!Double.isFinite(value)) {
-				throw new IllegalArgumentException("Zahl nicht endlich");
+				throw new IllegalArgumentException("Number not finite");
 			}
 		}
 	}
@@ -22,7 +22,7 @@ public sealed interface ParamValue {
 	record Text(String value) implements ParamValue {
 	}
 
-	/** Eintrag aus einer festen Auswahl. */
+	/** Entry from a fixed set of choices. */
 	record Choice(String value) implements ParamValue {
 	}
 
@@ -30,14 +30,14 @@ public sealed interface ParamValue {
 		public Vec {
 			for (double v : values) {
 				if (!Double.isFinite(v)) {
-					throw new IllegalArgumentException("Vektor nicht endlich");
+					throw new IllegalArgumentException("Vector not finite");
 				}
 			}
 			values = List.copyOf(values);
 		}
 	}
 
-	/** Verweis auf ein Feature ueber seine ID. */
+	/** Reference to a feature by its ID. */
 	record Ref(String featureId) implements ParamValue {
 	}
 }

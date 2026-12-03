@@ -1,10 +1,10 @@
-# World-Render
+# World render
 
-Zeichnet eine Draufsicht aus den Regionsdateien einer erzeugten Welt (Oberflächenblock, Hangschattierung). Nur Python mit `numpy` und `Pillow`.
+Draws a top view from the region files of a generated world (surface block, slope shading). Plain Python with `numpy` and `Pillow`.
 
 ```
-python3 -I render_world.py <region-Ordner> <X0> <Z0> <Kantenlaenge> <out.png>
+python3 -I render_world.py <region folder> <X0> <Z0> <edge length> <out.png>
 ```
 
-`X0`, `Z0` sind Minecraft-Blockkoordinaten der Nordwestecke des Ausschnitts. Die Chunks müssen vorher erzeugt und gespeichert sein
-(am Server zum Beispiel `forceload add ...` und `save-all flush`). Annahmen: Dimensionshöhe 384 (Heightmap mit 9 Bit), Farben fest pro Blockname (keine Biomfärbung).
+`X0`, `Z0` are Minecraft block coordinates of the north-west corner of the section. The chunks must have been generated and saved beforehand
+(on the server for example `forceload add ...` and `save-all flush`). Assumptions: dimension height 384 (heightmap with 9 bits), fixed colors per block name (no biome tinting).

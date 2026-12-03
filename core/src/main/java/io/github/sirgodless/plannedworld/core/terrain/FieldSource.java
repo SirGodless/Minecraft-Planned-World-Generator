@@ -4,16 +4,16 @@ import io.github.sirgodless.plannedworld.api.FieldGrid;
 import io.github.sirgodless.plannedworld.api.Id;
 import java.util.Map;
 
-/** Lesender Zugriff auf Felder, aus dem Speicher oder von der Platte. Muss thread-sicher sein. */
+/** Read access to fields, from memory or from disk. Must be thread-safe. */
 public interface FieldSource {
 
-	/** Bilinearer Wert an einer Weltposition in Bloecken. */
+	/** Bilinear value at a world position in blocks. */
 	double sample(Id field, double x, double z);
 
-	/** Wert der Zelle, in der die Weltposition liegt, ohne Interpolation. */
+	/** Value of the cell that contains the world position, without interpolation. */
 	double nearest(Id field, double x, double z);
 
-	/** Quelle ueber Felder im Speicher (Tests, Vorschau). */
+	/** Source over fields in memory (tests, preview). */
 	static FieldSource of(Map<Id, ? extends FieldGrid> fields) {
 		return new FieldSource() {
 			@Override
