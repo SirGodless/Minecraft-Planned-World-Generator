@@ -126,6 +126,7 @@ public final class PlanProvider {
 		Path text = key.dir().resolveSibling("plan.txt");
 		PlanDocument empty = PlanDocument.empty(key.worldSize(), key.seed()).withDimensions(key.dims()).withExtensions(reg.extensions());
 		if (!Files.isRegularFile(text)) {
+			PlannedWorldMod.LOGGER.info("Keine plan.txt unter {} gefunden (Dateiname exakt plan.txt, nicht plan.txt.txt), es gilt der Standard-Plan", text);
 			return empty;
 		}
 		try {
