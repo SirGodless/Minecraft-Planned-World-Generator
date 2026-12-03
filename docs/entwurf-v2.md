@@ -162,7 +162,7 @@ Ein eigener `ChunkGenerator` (wie in v1) liest den gespeicherten Plan und die Fe
 
 Kompatibilitätsziele stehen in Abschnitt 20, das Bauen über Chunk-Grenzen in Abschnitt 21.
 
-**Getestet (Meilenstein 0, Spike 9):** Das eigene Biom aus dem Datenpaket kommt in den Registry-Daten an, ein Vanilla-Protokoll-Client tritt bei, und die erzeugten Chunks enthalten das Biom. Offen bleibt der Test mit einem echten Client (Vanilla, Distant Horizons, Shader). Dafür gibt es eine Checkliste im Spike-Bericht.
+**Getestet (Meilenstein 0, Spike 9):** Das eigene Biom aus dem Datenpaket kommt in den Registry-Daten an, ein Vanilla-Protokoll-Client tritt bei, und die erzeugten Chunks enthalten das Biom. Ein echter Vanilla-Client, Iris mit Shader-Paket und Distant Horizons (nur Client) funktionieren. Offen: Distant Horizons auf dem Server.
 
 ## 14. Untergrund (Vorbereitung, noch nicht implementiert)
 

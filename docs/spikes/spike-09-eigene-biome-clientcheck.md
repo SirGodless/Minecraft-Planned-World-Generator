@@ -1,6 +1,6 @@
 # Spike 9 (Meilenstein 0): Eigene Biome, Vanilla-Client, Checkliste für Distant Horizons und Shader
 
-**Status:** serverseitig beantwortet. Der Test mit einem echten Client (Vanilla, Distant Horizons, Shader) steht noch aus und gehört dem Repo-Besitzer (Checkliste unten).
+**Status:** beantwortet. Server und Protokoll im Container, echter Client am Rechner des Repo-Besitzers (Abschnitt "Ergebnis am echten Client"). Offen sind nur die dort genannten Lücken.
 
 ## Fragen
 
@@ -27,6 +27,16 @@
 
 Die Chunks mit `minecraft:plains` in den Regionsdateien sind unfertige Rand-Chunks (nur Struktur-Stufen, Standardpalette), keine Fehler.
 
+## Ergebnis am echten Client (Repo-Besitzer, 03.12.2026, Screenshots)
+
+| Test | Ergebnis |
+| --- | --- |
+| A: unmodifizierter Vanilla-Client (F3: `26.3/vanilla`) auf dem Fabric-Server | **✓** Beitritt, Ebenen rosa (Gras und Laub), Savanne normal |
+| C: Iris 1.11.7 + Sodium 0.9.2 + Shader-Paket Complementary Reimagined r5.10 (Fabric Loader 0.20.1) | **✓** Welt lädt, rosa Ebenen sichtbar, kein Absturz |
+| B: Distant Horizons, **nur auf dem Client** | **✓** laut Repo-Besitzer. Version nicht notiert, der Screenshot zeigt es nicht |
+
+Nicht getestet: Distant Horizons auch auf dem Server (Fernerzeugung durch unseren Generator), Wasser im eigenen Biom, Singleplayer mit Mod, Neustart und Wiederladen der Welt, `planned_tall`, `/locate biome`.
+
 ## Echter Client in der Entwicklungsumgebung: nicht möglich
 
 Ein Versuch mit Xvfb und Software-OpenGL scheiterte. Minecraft 26.3 meldet `Couldn't find matching GLX visual` (OpenGL) und
@@ -35,9 +45,8 @@ Ein Screenshot oder ein echter Join sind hier deshalb nicht möglich. Das bleibt
 
 ## Grenzen
 
-- Der Protokoll-Client liest Chunk-Daten nicht. Dass ein echter Client das Biom richtig färbt und die Chunks rendert, ist **nicht belegt**.
+- Der Protokoll-Client liest Chunk-Daten nicht. Das Färben und Rendern ist durch den Test am echten Client belegt (siehe oben).
 - Bekannte-Pakete-Verfahren (Known Packs): Ein echter Vanilla-Client meldet seine Vanilla-Pakete. Der Server lässt dann nur Einträge aus bekannten Paketen weg. Unser Biom steht in keinem bekannten Paket und wird voll gesendet. Das folgt aus dem Code und dem Probe-Lauf mit leerer Liste, ein echter Client hat es nicht bestätigt.
-- Distant Horizons und Shader: ungeprüft.
 
 ## Checkliste für den Test am eigenen Rechner
 
@@ -69,5 +78,5 @@ Rückmeldung: pro Zeile ✓ oder ✗, bei ✗ der Log-Auszug oder ein Screenshot
 
 ## Folge für den Entwurf
 
-- Abschnitt 13 (eigene Biome per Datendatei): **serverseitig bestätigt**, Client-Bestätigung offen.
-- Abschnitt 20: Vanilla-Chunk-Format und eigene Biome sind auf Protokoll- und Dateiebene tragfähig. Distant Horizons und Shader bleiben offen bis zur Rückmeldung.
+- Abschnitt 13 (eigene Biome per Datendatei): **bestätigt** (Server, Vanilla-Client).
+- Abschnitt 20: Vanilla-Chunk-Format und eigene Biome sind auf Protokoll- und Dateiebene tragfähig. Shader (Iris) und Distant Horizons (nur Client) laufen. Distant Horizons mit Server-Fernerzeugung ist offen.
