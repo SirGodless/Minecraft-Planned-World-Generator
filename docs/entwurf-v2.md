@@ -162,7 +162,7 @@ Ein eigener `ChunkGenerator` (wie in v1) liest den gespeicherten Plan und die Fe
 
 Kompatibilitätsziele stehen in Abschnitt 20, das Bauen über Chunk-Grenzen in Abschnitt 21.
 
-**Getestet (Meilenstein 0, Spike 9):** Das eigene Biom aus dem Datenpaket kommt in den Registry-Daten an, ein Vanilla-Protokoll-Client tritt bei, und die erzeugten Chunks enthalten das Biom. Ein echter Vanilla-Client, Iris mit Shader-Paket und Distant Horizons (nur Client) funktionieren. Offen: Distant Horizons auf dem Server.
+**Getestet (Meilenstein 0, Spike 9):** Das eigene Biom aus dem Datenpaket kommt in den Registry-Daten an, ein Vanilla-Protokoll-Client tritt bei, und die erzeugten Chunks enthalten das Biom. Ein echter Vanilla-Client, Iris mit Shader-Paket und Distant Horizons (nur Client) funktionieren. Distant Horizons läuft auch auf dem Server (Vorgenerieren). Offen: Singleplayer mit Mod, wird mit dem Editor geprüft.
 
 **Befund aus dem Client-Test (v1):** Biom- und Strandgrenzen sind eckig (Treppen mit Zellbreite, bei v1 grob 8 Blöcke), ebenso der Übergang zum Meer. Ursache in v1: `Plan.biomeAt` liest die nächste Rasterzelle (kein Interpolieren, kein Rauschen an der Kante), und die Oberflächenblöcke folgen derselben Zelle. **Anforderung für v2:** Übergänge werden pro Spalte aus Feldern berechnet (interpolierte Werte, Kanten mit feinem Rauschen gestört, Strand aus Höhe und Hangneigung statt aus der Rasterzelle). Die Biom-ID folgt aus diesen feinen Werten, nicht aus der groben Zelle. Das gehört in Meilenstein 2 (Chunk-Erzeugung) und in den Test (Übergangsbreite, keine Kanten ausgerichtet an Raster oder Chunk-Grenzen).
 

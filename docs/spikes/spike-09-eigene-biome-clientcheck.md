@@ -38,9 +38,9 @@ Die Chunks mit `minecraft:plains` in den Regionsdateien sind unfertige Rand-Chun
 | Neustart, Welt wieder laden | **✓** sieht gleich aus (Repo-Besitzer) |
 | Wasser im eigenen Biom | **✓** magenta (Repo-Besitzer) |
 | `planned_tall` (Höhe 4064, `min_y` -2032) mit Iris | **✓** Beitritt, Teleport auf Y 2032, Block gesetzt bei Y 2019, Himmel und Shader normal. Weltordner unter 50 MB |
-| Distant Horizons 3.3.4 **auf dem Server** (`SERVER_ONLY`) | **Läuft an, Wirkung offen.** Warnung im Log: `Unknown Chunk Generator detected: PlannedChunkGenerator, Distant Generation May Fail!` (Hinweis: bei Absturz Fernerzeugung abschalten oder `PRE_EXISTING_ONLY`). Die Erzeugungswarteschlange wird angelegt, es gab keinen Absturz. Ob DH über unseren Generator LODs erzeugt, ist nicht belegt: DH ist noch nicht eingestellt |
+| Distant Horizons 3.3.4 **auf dem Server** (`SERVER_ONLY`), Vorgenerieren | **✓** Vorgenerieren und Benutzen ohne Fehler (Repo-Besitzer). Im Log steht weiterhin die Warnung `Unknown Chunk Generator detected: PlannedChunkGenerator, Distant Generation May Fail!`, sie bleibt folgenlos |
 
-Nicht getestet: Singleplayer mit Mod, `/locate biome`. Das Log des Repo-Besitzers zeigt Fabric API 0.168.0+26.3 (die Mod baut gegen 0.167.0). Vermutlich liegt eine Jar in `mod/run/mods`. Beides notieren, wenn Fehler auftreten.
+Nicht getestet: Singleplayer mit Mod (wird als gegeben angenommen und der Repo-Besitzer prüft ihn mit dem Editor), `/locate biome`. Das Log des Repo-Besitzers zeigt Fabric API 0.168.0+26.3 (die Mod baut gegen 0.167.0). Vermutlich liegt eine Jar in `mod/run/mods`. Beides notieren, wenn Fehler auftreten.
 
 Befunde am echten Client (v1, im Entwurf als Anforderungen übernommen): Biom- und Strandgrenzen sind eckig (nächste Rasterzelle), Flüsse sind flach und Wasser läuft an Stufen über.
 
@@ -86,4 +86,4 @@ Rückmeldung: pro Zeile ✓ oder ✗, bei ✗ der Log-Auszug oder ein Screenshot
 ## Folge für den Entwurf
 
 - Abschnitt 13 (eigene Biome per Datendatei): **bestätigt** (Server, Vanilla-Client).
-- Abschnitt 20: Vanilla-Chunk-Format und eigene Biome sind auf Protokoll- und Dateiebene tragfähig. Shader (Iris), Distant Horizons (Client) und das hohe Preset laufen. Distant Horizons mit Server-Fernerzeugung ist offen (Warnung: unbekannter Generator).
+- Abschnitt 20: Vanilla-Chunk-Format und eigene Biome sind auf Protokoll- und Dateiebene tragfähig. Shader (Iris), Distant Horizons (Client) und das hohe Preset laufen. Distant Horizons auf dem Server (Vorgenerieren) läuft ebenfalls.
