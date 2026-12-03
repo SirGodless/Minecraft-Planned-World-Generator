@@ -1,0 +1,45 @@
+plugins {
+	id 'java-library'
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	api project(":api")
+	testImplementation project(':base')
+	testImplementation platform('org.junit:junit-bom:5.13.4')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
+
+// Determinismus: dieselben Tests im Interpreter, mit C1 und mit einem Kern. Die Referenzwerte der Tests
+// (Dokument, Zufallsstrom, Felder) muessen in jedem Modus gleich sein.
+['Interpreter': ['-Xint'], 'C1': ['-XX:TieredStopAtLevel=1'], 'OneCpu': ['-XX:ActiveProcessorCount=1']].each { name, args ->
+	tasks.register("test${name}", Test) {
+		group = 'verification'
+		description = "Tests mit ${args}"
+		testClassesDirs = sourceSets.test.output.classesDirs
+		classpath = sourceSets.test.runtimeClasspath
+		useJUnitPlatform()
+		jvmArgs args
+		filter {
+			includeTestsMatching '*RngTest'
+			includeTestsMatching '*DocumentCodecTest'
+			includeTestsMatching '*PlanRunnerTest.referenceWorldChecksumStaysFixed'
+			includeTestsMatching '*PlanRunnerTest.sameDocumentGivesIdenticalFields'
+			includeTestsMatching '*TiledFieldTest'
+		}
+	}
+	tasks.named('check') { dependsOn "test${name}" }
+}

@@ -1,6 +1,6 @@
 # Entwurf v2: Feature-Plan, Bedingungen, Erweiterungs-API
 
-Stand: 02.12.2026. Entwurf, noch kein Code. Er ersetzt den Aufbau von v1 (Branch `v1`, Stand 17ff3eb) und weicht an mehreren Stellen von `docs/spec/` ab (siehe Abschnitt 17).
+Stand: 03.12.2026. Entwurf. Meilenstein 0 und 1 sind umgesetzt (Abschnitt 27). Er ersetzt den Aufbau von v1 (Branch `v1`, Stand 17ff3eb) und weicht an mehreren Stellen von `docs/spec/` ab (siehe Abschnitt 17).
 Alles hier stammt aus dem Gespräch mit dem Repo-Besitzer. Abschnitte 20 bis 26 kamen später dazu (Kompatibilität, Boxen, Kollisionen, Befehle und UI, Versionen, weitere Festlegungen, Module). Was ich ergänzt oder angenommen habe, steht unter "Annahmen und offene Fragen" (Abschnitt 16).
 
 ## 1. Ziel und Grenze
@@ -227,8 +227,8 @@ Offen:
 
 | Nr. | Inhalt | Ergebnis |
 | --- | --- | --- |
-| 0 | Test: eigene Biome und eigener Chunk-Generator mit Vanilla-Client, Registry-Synchronisierung, Spawn. Testwelt und Checkliste für Distant Horizons und Shader (Test macht der Repo-Besitzer am eigenen Rechner) | Ja/Nein für Abschnitt 13 und 20, Spike-Bericht |
-| 1 | Kern: Dokument laden und speichern, Feature-Modell, Registrierung, Raumindex, Felder, Stufen | Dokument rein, Felder raus, Tests |
+| 0 (erledigt, Spike 9) | Test: eigene Biome und eigener Chunk-Generator mit Vanilla-Client, Registry-Synchronisierung, Spawn. Testwelt und Checkliste für Distant Horizons und Shader (Test macht der Repo-Besitzer am eigenen Rechner) | Ja/Nein für Abschnitt 13 und 20, Spike-Bericht |
+| 1 (erledigt, Abschnitt 27) | Kern: Dokument laden und speichern, Feature-Modell, Registrierung, Raumindex, Felder, Stufen | Dokument rein, Felder raus, Tests |
 | 2 | Backen und Speichern (Kachelpyramide), Prüfsumme, Box-Bau-API mit Zerlegungstest, Chunk-Generator liest den Plan, Vorgenerieren | Spielbare einfache Landschaft ohne Features |
 | 3 | Features: Gewässer und Straßen als erste Features, Beiträge zu Feldern, Ansprüche und Kollisionsregeln | Gelände um Gewässer und Straßen |
 | 4 | Bedingungen, Abhängigkeiten, Teile und Plätze (erster Elternteil: einfaches Dorf) | Schmied-Beispiel läuft |
@@ -309,3 +309,26 @@ Offen:
 - `mod`: Minecraft-Adapter.
 - `editor`: später.
 - Zuerst sind Erweiterungen reines Java. Danach kommt eine rein datengetriebene JSON-Schicht auf derselben Registry, nur für einfache Features (zum Beispiel Zufallsfeatures, die irgendwo auftauchen sollen).
+
+## 27. Umsetzungsstand Meilenstein 1 (Kern)
+
+Neue Module neben dem v1-Code (`planner-core` und `mod` bleiben unverändert): `api` (Schnittstellen und Datentypen), `core` (Umsetzung), `base` (unsere Basislandschaft als Erweiterung, hängt nur von `api`). Kein Minecraft im Kern.
+
+**Umgesetzt**
+- Datentypen: `Feature` (alle Felder aus Abschnitt 4, Kinder und Verweise in kanonischer Reihenfolge), `PlanDocument`, `Geometry` (Punkt, Linie mit Attributen je Punkt, Polygon), `ParamValue`, `FeatureType` mit Parameter-Schema und harten Grenzen, `FieldDef`, `Stage`, `Extension`, `Registry`, Meldungen als Übersetzungsschlüssel mit Parametern und Herkunft (Erweiterung).
+- **Binärformat** (`DocumentCodec`): Kennung `PWPD`, Hauptversion (2 Byte), Felder aus Tag, Länge, Inhalt, am Ende CRC-32. Unbekannte Tags bleiben auf Dokument- und Feature-Ebene erhalten. Gleicher Inhalt ergibt gleiche Bytes. Die CRC erkennt abgeschnittene und beschädigte Dateien (ohne sie wäre ein an einer Feldgrenze abgeschnittenes Dokument gültig gewesen). Eine andere Hauptversion wird abgelehnt. Schachteltiefe höchstens 16. Der Leser ist gegen zufällige Bytes gehärtet (Längenprüfung, nur endliche Zahlen).
+- **Prüfsumme** des Dokuments: SHA-256 über die kanonischen Bytes.
+- **Registrierung** (`ExtensionRegistry`): sortiert nach ID, unabhängig von der Ladereihenfolge. Startfehler nennen die Erweiterung: doppelte Typen, Felder oder Stufen (mit beiden Quellen), ungültige Schemata, `bound` ohne Elternteil, unbekannte `attachesTo`-Typen, Stufen mit unbekannten Feldern, Zyklen zwischen Stufen. Fehlt eine Erweiterung des Dokuments, gibt es `MissingExtensionException` mit ihrem Namen. Abfrage "welche Teile passen an ein Elternteil".
+- **Stufenreihenfolge:** B läuft nach A, wenn A ein Feld schreibt, das B liest oder schreibt (bei zwei Schreibern entscheidet die ID), oder wenn B `runsAfter` A nennt. Bei Gleichstand gilt die ID. Eine Stufe darf nur Felder anfassen, die sie nennt (sonst Ausnahme).
+- **Dokumentprüfung** (`DocumentValidator`): unbekannter Typ, Geometrieart, Parametergrenzen (hart), Art und Auswahl, `bound` ohne Elternteil, Teil passt nicht an Elternteil, `maxPerParent`, doppelte IDs, zu tiefe Schachtelung, Verweise auf fehlende Features, gesperrte Typen (Warnung), andere Erweiterungsversion (Warnung). Meldungen in fester Reihenfolge.
+- **Raumindex** (`GridIndex`): Gitter mit 1024 Blöcken, Kinder relativ zum Anker des Elternteils (erster Punkt) in absolute Lage aufgelöst, Grenzen umfassen Einflussradius und Kinder, sehr große Features liegen in einer eigenen Liste. Ergebnisse nach ID sortiert, unabhängig von der Einfügereihenfolge.
+- **Felder** (`TiledField`): Kacheln zu 256 × 256 Zellen, `float`, entstehen bei Bedarf, `fill` mit beliebiger Threadzahl. Weltkoordinaten liegen in [-Größe/2, Größe/2). Eine Welt mit 1 Mio. Blöcken Kantenlänge braucht damit keine großen Arrays.
+- **Zufall:** `Hash64` (FNV-1a mit SplitMix-Endmischung) und `SplitMixRng`. Der Strom eines Features hängt nur von Seed und Feature-ID ab. Referenzwerte sind in Python unabhängig nachgerechnet.
+- `PlanRunner`: prüft Erweiterungen und Dokument, baut Index und Felder, führt die Stufen aus.
+- `base`: Felder `plannedworld:height` und `plannedworld:moisture` (8 Blöcke je Zelle) aus Wertrauschen, das nur Ganzzahlmischung, Addition und Multiplikation nutzt.
+
+**Tests:** 60 Tests in `core`. Dazu laufen die Referenztests (Dokumentprüfsumme, Zufallswerte, Feldprüfsumme einer Referenzwelt, Raster) zusätzlich im Interpreter (`-Xint`), mit C1 und mit einem Kern (`testInterpreter`, `testC1`, `testOneCpu`, Teil von `check`). Gleiches Ergebnis bei 1, 2, 3, 4, 7, 8 und 16 Threads.
+
+**Bewusst nicht in Meilenstein 1:** Kachelpyramide und Speichern der Felder (Meilenstein 2), Bedingungen und Abhängigkeiten (4), Änderungsobjekte und Neuberechnung nur geänderter Bereiche, Sprachdateien (es gibt nur die Schlüssel), Ansprüche und Kollisionen (3).
+
+**Bekannte Grenzen:** Die Grenzen einer Linie sind ihr umschließendes Rechteck (grob, aber nie zu klein). `nextInt` hat einen vernachlässigbaren Modulo-Fehler. Der Index wird für das ganze Dokument neu gebaut.

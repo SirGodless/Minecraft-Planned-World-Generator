@@ -11,6 +11,11 @@ pluginManagement {
 
 rootProject.name = 'minecraft-planned-world-generator'
 
+// v2 (docs/entwurf-v2.md, Abschnitt 26): api (Schnittstellen), core (Umsetzung), base (eigene Features)
+include 'api'
+include 'core'
+include 'base'
+
 // planner-core: reines Java, keine Minecraft-Abhaengigkeit (Spec, Regel 7)
 include 'planner-core'
 // mod: Fabric-Mod, bindet planner-core ein

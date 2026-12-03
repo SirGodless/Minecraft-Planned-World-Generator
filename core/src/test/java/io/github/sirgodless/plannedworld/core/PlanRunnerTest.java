@@ -1,0 +1,163 @@
+package io.github.sirgodless.plannedworld.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.sirgodless.plannedworld.api.Extension;
+import io.github.sirgodless.plannedworld.api.FieldDef;
+import io.github.sirgodless.plannedworld.api.Id;
+import io.github.sirgodless.plannedworld.api.Message;
+import io.github.sirgodless.plannedworld.api.PlanDocument;
+import io.github.sirgodless.plannedworld.api.Stage;
+import io.github.sirgodless.plannedworld.api.StageContext;
+import io.github.sirgodless.plannedworld.base.BaseExtension;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class PlanRunnerTest {
+
+	private static ExtensionRegistry registry(Extension... more) {
+		List<Extension> all = new ArrayList<>(List.of(new BaseExtension(), Fixtures.extension("test:world", Fixtures.village(), Fixtures.smith(), Fixtures.river())));
+		all.addAll(List.of(more));
+		return ExtensionRegistry.of(all);
+	}
+
+	private static PlanDocument emptyWorld(long size, long seed) {
+		return PlanDocument.empty(size, seed);
+	}
+
+	@Test
+	void aWorldWithoutFeaturesWorks() {
+		PlanResult r = PlanRunner.run(emptyWorld(4096, 1), registry(), 1);
+		assertEquals(List.of(Id.parse("plannedworld:base_fields")), r.stageOrder());
+		double h = r.fields().get(BaseExtension.HEIGHT).sample(0, 0);
+		assertTrue(h >= 40 && h <= 120, "Hoehe " + h);
+		double m = r.fields().get(BaseExtension.MOISTURE).sample(0, 0);
+		assertTrue(m >= 0 && m <= 1, "Feuchte " + m);
+		assertTrue(r.messages().isEmpty());
+	}
+
+	@Test
+	void sameDocumentGivesIdenticalFields() {
+		PlanResult a = PlanRunner.run(emptyWorld(8192, 42), registry(), 1);
+		PlanResult b = PlanRunner.run(emptyWorld(8192, 42), registry(), 1);
+		assertEquals(a.fieldsChecksum(), b.fieldsChecksum());
+		assertNotEquals(a.fieldsChecksum(), PlanRunner.run(emptyWorld(8192, 43), registry(), 1).fieldsChecksum());
+	}
+
+	@Test
+	void threadCountDoesNotChangeTheResult() {
+		String reference = PlanRunner.run(emptyWorld(16384, 7), registry(), 1).fieldsChecksum();
+		for (int threads : new int[] {2, 3, 8}) {
+			assertEquals(reference, PlanRunner.run(emptyWorld(16384, 7), registry(), threads).fieldsChecksum(), "Threads: " + threads);
+		}
+	}
+
+	@Test
+	void referenceWorldChecksumStaysFixed() {
+		// Aendert sich dieser Wert, hat sich die Basislandschaft geaendert (Erweiterungsversion anheben).
+		assertEquals("c68eef66d7317f2f38a29da7a7f4da0bbfbe222ea327e1a62f2fb4f3188785e5", PlanRunner.run(emptyWorld(4096, 12345), registry(), 4).fieldsChecksum());
+	}
+
+	@Test
+	void documentWithErrorsIsRefused() {
+		PlanDocument doc = emptyWorld(4096, 1).withFeatures(List.of(Fixtures.villageAt("v", 0, 0, 99999)));
+		PlanValidationException e = assertThrows(PlanValidationException.class, () -> PlanRunner.run(doc, registry(), 1));
+		assertTrue(e.messages().stream().anyMatch(m -> m.severity() == Message.Severity.ERROR));
+	}
+
+	@Test
+	void missingExtensionStopsTheRun() {
+		PlanDocument doc = emptyWorld(4096, 1).withExtensions(List.of(new PlanDocument.ExtensionRef(Id.parse("volcano:core"), "1")));
+		MissingExtensionException e = assertThrows(MissingExtensionException.class, () -> PlanRunner.run(doc, registry(), 1));
+		assertEquals("volcano:core", e.extension());
+	}
+
+	private static Stage probe(String id, Id read, Id write, List<String> log) {
+		return new Stage() {
+			@Override
+			public Id id() {
+				return Id.parse(id);
+			}
+
+			@Override
+			public Set<Id> readsFields() {
+				return read == null ? Set.of() : Set.of(read);
+			}
+
+			@Override
+			public Set<Id> writesFields() {
+				return write == null ? Set.of() : Set.of(write);
+			}
+
+			@Override
+			public void run(StageContext ctx) {
+				log.add(id);
+				if (write != null) {
+					ctx.field(write).fill((x, z) -> 1);
+				}
+			}
+		};
+	}
+
+	@Test
+	void stagesRunInDependencyOrderAndOnlyTouchDeclaredFields() {
+		List<String> log = new ArrayList<>();
+		Id extra = Id.parse("test:extra");
+		Extension ext = Fixtures.extension("test:more", r -> {
+			r.field(new FieldDef(extra, 16, 0));
+			r.stage(probe("test:b_reader", extra, null, log));
+			r.stage(probe("test:a_writer", null, extra, log));
+		});
+		PlanRunner.run(emptyWorld(2048, 1), registry(ext), 1);
+		assertTrue(log.indexOf("test:a_writer") < log.indexOf("test:b_reader"), log.toString());
+
+		Extension cheater = Fixtures.extension("test:cheat", r -> r.stage(new Stage() {
+			@Override
+			public Id id() {
+				return Id.parse("test:cheat");
+			}
+
+			@Override
+			public void run(StageContext ctx) {
+				ctx.field(BaseExtension.HEIGHT);
+			}
+		}));
+		assertThrows(IllegalStateException.class, () -> PlanRunner.run(emptyWorld(2048, 1), registry(cheater), 1));
+	}
+
+	@Test
+	void featureRandomIsIndependentOfOtherFeatures() {
+		java.util.Map<String, Long> seen = new java.util.TreeMap<>();
+		Extension ext = Fixtures.extension("test:rng", r -> r.stage(new Stage() {
+			@Override
+			public Id id() {
+				return Id.parse("test:rng");
+			}
+
+			@Override
+			public void run(StageContext ctx) {
+				for (var p : ctx.features().all()) {
+					seen.put(p.feature().id(), ctx.randomFor(p.feature().id()).nextLong());
+				}
+			}
+		}));
+		PlanRunner.run(emptyWorld(8192, 5).withFeatures(List.of(Fixtures.villageAt("a", 0, 0, 5))), registry(ext), 1);
+		long alone = seen.get("a");
+		seen.clear();
+		PlanRunner.run(emptyWorld(8192, 5).withFeatures(List.of(Fixtures.villageAt("a", 0, 0, 5), Fixtures.villageAt("b", 100, 0, 5), Fixtures.riverFeature("c"))), registry(ext), 1);
+		assertEquals(alone, seen.get("a"));
+		assertEquals(3, seen.size());
+	}
+
+	@Test
+	void documentWithFeaturesRunsAndIsStable() {
+		PlanDocument doc = Fixtures.sampleDocument().withExtensions(List.of());
+		String a = PlanRunner.run(doc, registry(), 2).fieldsChecksum();
+		assertEquals(a, PlanRunner.run(DocumentCodec.decode(DocumentCodec.encode(doc)), registry(), 3).fieldsChecksum());
+	}
+}
