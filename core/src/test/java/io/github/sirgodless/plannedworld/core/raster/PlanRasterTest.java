@@ -143,6 +143,6 @@ class PlanRasterTest {
 			md.update(t.surface());
 			md.update(t.shade());
 		}
-		assertEquals("5f94fa33addc1dc260eb8c452d84f436c5cf4e70be4a4125bf96b1e3682ab0e7", HexFormat.of().formatHex(md.digest()));
+		assertEquals("1d25daae57f8271d9d98bca4e569fcb7678b372631805b30d29094c2f98546fd", HexFormat.of().formatHex(md.digest()));
 	}
 }

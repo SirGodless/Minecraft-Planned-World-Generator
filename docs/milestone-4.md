@@ -51,9 +51,9 @@ The new field `water_body_area` changes the combined field checksums. The fields
 
 | World | Checksum (fields, SHA-256) |
 | --- | --- |
-| `PlanRunnerTest` empty world (4096, seed 12345) | `c264bb95b767bd2aea67233b32b5721b59b2761999fc4763a19c2804fa610e6d` (milestone 3: `412ef6f7…`, same without `water_body_area`) |
-| `ShapeTest` shaped world | `f5ecb4219314ac5c4cf060894b8f409abf16b18e131603b14b4c58c6ba38c601` (milestone 3: `1f460cc7…`, same without `water_body_area`) |
-| `VillageTest` village world | `a10b2e31e8d227053a1853026946a41de42668f805f7edcf29d8f9b40c5c0675` |
+| `PlanRunnerTest` empty world (4096, seed 12345) | `206faa5d0a35f523df6292a14285c3a19d0506716ac27136671fd5dbce5b467d` (milestone 3: `412ef6f7…`, same without `water_body_area`) |
+| `ShapeTest` shaped world | `e139c6ea6693cbbbfa58b0c833ae4f62c61a3bef78cd9a5842072a76621a674a` (milestone 3: `1f460cc7…`, same without `water_body_area`) |
+| `VillageTest` village world | `4d5b9066c5aadbec9520e1bb19614cd93ecb573169d0a3fbd1e59efe656364e4` |
 
 ## Tests
 - `ResolveTest` (core, without the base extension): smith example, reservation of fixed children, no free plot, failure by origin and `must_have`, no dependencies for a failed feature, parts of a feature that is not generated, combinations, weight, default conditions of a type, conditions at the candidate position, startup errors (cycle, unknown need or condition), validator, binary and text round trip, thread count and extension order, stage order with writers before and later stages after the resolution.

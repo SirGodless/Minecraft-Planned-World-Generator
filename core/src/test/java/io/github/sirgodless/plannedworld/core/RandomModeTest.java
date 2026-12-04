@@ -93,7 +93,7 @@ class RandomModeTest {
 	void theGeneratedDocumentChecksumStaysFixed() {
 		PlanDocument small = DocumentText.parse("world size=4096 seed=5\nrandom on\n", 1, REG);
 		Generation.Result r = Generation.run(small, REG, BakeOptions.defaults(2));
-		assertEquals("257da3fda70215320738519ae12a02669645bcd1e22ca4c2d4deefe7e1ce265a", DocumentCodec.checksum(r.document()));
+		assertEquals("06d1611ab6d85730e15cd4c8eb7411e633e2f12d2e64c77ca0056951d1673665", DocumentCodec.checksum(r.document()));
 		assertTrue(r.document().features().size() > 5);
 	}
 

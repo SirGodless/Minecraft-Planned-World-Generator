@@ -28,7 +28,7 @@ public final class BaseExtension implements Extension {
 
 	@Override
 	public String version() {
-		return "0.5.0";
+		return "0.6.0";
 	}
 
 	@Override

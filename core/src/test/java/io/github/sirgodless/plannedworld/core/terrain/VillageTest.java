@@ -211,7 +211,7 @@ class VillageTest {
 
 	@Test
 	void aVillageReferenceChecksumStaysFixed() {
-		assertEquals("a10b2e31e8d227053a1853026946a41de42668f805f7edcf29d8f9b40c5c0675", result.fieldsChecksum());
+		assertEquals("4d5b9066c5aadbec9520e1bb19614cd93ecb573169d0a3fbd1e59efe656364e4", result.fieldsChecksum());
 	}
 
 	@Test

@@ -177,7 +177,8 @@ public final class PlanRaster {
 					int e = inside[k + 1] ? h[k + 1] : h[k];
 					int north = inside[k - n] ? h[k - n] : h[k];
 					int south = inside[k + n] ? h[k + n] : h[k];
-					double slope = (w - e + north - south) / (2.0 * step);
+					// Light from the north-west: a slope that falls towards the north-west (higher in the south-east) is lit
+					double slope = (e - w + south - north) / (2.0 * step);
 					s = Math.max(-0.45, Math.min(0.45, slope * exaggeration));
 					s += Math.max(-0.1, Math.min(0.15, (top[k] - sea) / 500.0));
 				}
