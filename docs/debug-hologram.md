@@ -8,7 +8,10 @@ Shows what the plan contains inside the world, as outlines made of vanilla displ
 | --- | --- |
 | `/plannedworld holo show [radius]` | Features around your position (default 128, 16 to 1024 blocks). |
 | `/plannedworld holo field <name> [radius]` | Flat colored tiles of a field (default 48, 8 to 128 blocks), blue = low, red = high. The message names the value range. |
-| `/plannedworld holo clear` | Removes all hologram entities again. |
+| `/plannedworld holo follow [radius]` | Like `show`, but renewed while you move (default 96, 16 to 256 blocks). `follow off` stops it. |
+| `/plannedworld holo clear` | Removes all hologram entities again and stops all following. |
+
+**Follow mode:** the view is built around you and checked once per second. It is renewed after you moved 16 blocks. It stops when you leave the server, when you use `follow off` or `clear`, or when the stored resolution cannot be read. If you change to a dimension without a plan it waits until you are back. Each player has their own view.
 
 `show` and `field` replace their own earlier result and can be shown together. From the server console use `execute positioned <x> <y> <z> run plannedworld holo show 200`.
 
