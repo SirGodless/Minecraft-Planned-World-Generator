@@ -11,6 +11,9 @@ loom {
 	// Plan and generator must not contain client code (spec: multiplayer compatibility).
 	splitEnvironmentSourceSets()
 
+	// Private setters of the display entities for the hologram debug view
+	accessWidenerPath = file("src/main/resources/plannedworld.accesswidener")
+
 	mods {
 		"plannedworld" {
 			sourceSet sourceSets.main

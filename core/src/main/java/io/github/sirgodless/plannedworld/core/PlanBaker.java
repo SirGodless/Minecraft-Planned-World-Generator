@@ -27,6 +27,7 @@ public final class PlanBaker {
 
 	static final String MANIFEST = "manifest.bin";
 	static final String DOCUMENT = "document.pwpd";
+	static final String RESOLVED = ResolvedFile.FILE;
 	static final String FIELDS_DIR = "fields";
 	static final String SUFFIX_TEMP = ".baking";
 	static final String SUFFIX_OLD = ".old";
@@ -121,6 +122,7 @@ public final class PlanBaker {
 			opt.progress().report("bake.step.write", 0.4);
 			byte[] docBytes = DocumentCodec.encode(doc);
 			Files.write(temp.resolve(DOCUMENT), docBytes);
+			Files.write(temp.resolve(RESOLVED), ResolvedFile.encode(result.resolved(), result.messages()));
 
 			List<String> names = new ArrayList<>();
 			List<String> ids = new ArrayList<>();

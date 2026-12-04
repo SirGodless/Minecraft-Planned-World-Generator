@@ -2,7 +2,7 @@
 
 Fabric mod for Minecraft Java 26.x. It replaces the world generator with one that plans features (rivers, lakes, roads, later settlements) first and shapes the terrain around them afterwards. Details: [docs/entwurf-v2.md](docs/entwurf-v2.md) (design document, German); open points and the plan for the next milestone: [docs/open-points.md](docs/open-points.md).
 
-**Status:** milestones 0 to 4 are done: core, bake and storage, terrain from the plan, hills, lakes, springs, rivers and roads, conditions, dependencies (`needs`) and plots with a first village (village, market, smith; see [docs/milestone-4.md](docs/milestone-4.md)). The world is built from a plan document that is baked once. There is no editor yet; a text file `<world>/plannedworld/plan.txt` serves as a developer tool (see [docs/example-plan.txt](docs/example-plan.txt) and [docs/example-village.txt](docs/example-village.txt)).
+**Status:** milestones 0 to 4 are done: core, bake and storage, terrain from the plan, hills, lakes, springs, rivers and roads, conditions, dependencies (`needs`) and plots with a first village (village, market, smith; see [docs/milestone-4.md](docs/milestone-4.md)). The world is built from a plan document that is baked once. There is no editor yet; a text file `<world>/plannedworld/plan.txt` serves as a developer tool (see [docs/example-plan.txt](docs/example-plan.txt) and [docs/example-village.txt](docs/example-village.txt)). `/plannedworld holo` shows features, plots and fields as hologram in the world ([docs/debug-hologram.md](docs/debug-hologram.md)).
 
 ## Layout
 

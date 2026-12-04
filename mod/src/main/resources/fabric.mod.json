@@ -12,6 +12,7 @@
 	},
 	"license": "LicenseRef-PolyForm-Noncommercial-1.0.0-with-additions",
 	"environment": "*",
+	"accessWidener": "plannedworld.accesswidener",
 	"entrypoints": {
 		"main": [
 			"io.github.sirgodless.plannedworld.PlannedWorldMod"

@@ -68,5 +68,5 @@ The new field `water_body_area` changes the combined field checksums. The fields
 - Plot kinds are only `center`, `inner`, `outskirts`; "near the market" style wishes (`plot:near_market`) come with richer layouts.
 - Hand-placed plots are not checked against water (only the terrain change warning).
 - The priority of a feature cannot be set per instance yet (type priority only).
-- The resolution (created features, statuses, messages) is not stored in the baked plan. Only the fields are baked, and the terrain under the plots is part of them. Houses will need the resolved features and then bring the storage.
+- The resolution (created features, statuses, messages) is stored next to the fields as `resolved.bin` since the hologram debug view (see `docs/debug-hologram.md`). It is not part of the manifest and not of the checksums. Plans baked before that have no such file and must be baked again.
 - Message keys `resolve.*`, `condition.*`, `plot.*` have no translation files yet (like all other keys).

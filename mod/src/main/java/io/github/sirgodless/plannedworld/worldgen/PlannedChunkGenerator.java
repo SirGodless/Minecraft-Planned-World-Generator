@@ -104,6 +104,11 @@ public final class PlannedChunkGenerator extends ChunkGenerator {
 	public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
 	}
 
+	/** The plan of this generator, or null before the world state was created. */
+	public PlanProvider.Entry plan() {
+		return this.plan;
+	}
+
 	private PlanProvider.Entry requirePlan() {
 		PlanProvider.Entry entry = this.plan;
 		if (entry == null) {

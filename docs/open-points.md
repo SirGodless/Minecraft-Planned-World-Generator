@@ -17,7 +17,7 @@ State: after milestone 4 (see `docs/milestone-4.md`, and `docs/entwurf-v2.md`, s
 - `plan.txt` is a developer tool and is only read while no baked plan exists. Delete `<world>/plannedworld/plan` to bake again.
 
 ## Known limitations of milestone 4
-See `docs/milestone-4.md`, section "Not in milestone 4". Short: no houses yet (plots only level and mark the ground), villages only from the plan file, conditions cannot remove features that shape terrain themselves, no biome condition, plot kinds `center`, `inner`, `outskirts` only, the resolution is not stored in the baked plan, no per-instance priority.
+See `docs/milestone-4.md`, section "Not in milestone 4". Short: no houses yet (plots only level and mark the ground), villages only from the plan file, conditions cannot remove features that shape terrain themselves, no biome condition, plot kinds `center`, `inner`, `outskirts` only, no per-instance priority.
 - **Test on a real client:** `docs/example-village.txt` (seed 7) shows a lake, a village with a market square (cobblestone) and a smith plot (gravel), and a generated village that does not exist. Not seen on a client yet.
 
 ## Housekeeping

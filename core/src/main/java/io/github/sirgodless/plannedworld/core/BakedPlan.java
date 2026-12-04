@@ -85,6 +85,23 @@ public final class BakedPlan implements FieldSource, AutoCloseable {
 		return document;
 	}
 
+	/** The resolution stored with the plan: resolved document, statuses, plots and messages of the bake. */
+	public record Resolution(io.github.sirgodless.plannedworld.api.ResolvedPlan plan, List<io.github.sirgodless.plannedworld.api.Message> messages) {
+	}
+
+	/** Reads the stored resolution. Empty for plans baked before it was stored. */
+	public java.util.Optional<Resolution> resolved(ExtensionRegistry reg) {
+		Path file = dir.resolve(PlanBaker.RESOLVED);
+		if (!Files.isRegularFile(file)) {
+			return java.util.Optional.empty();
+		}
+		try {
+			return java.util.Optional.of(ResolvedFile.decode(Files.readAllBytes(file), reg));
+		} catch (IOException | DocumentFormatException e) {
+			throw new BakeException(LocalizedText.of("bake.error.unreadable", file.toString(), String.valueOf(e.getMessage())), e);
+		}
+	}
+
 	public Path dir() {
 		return dir;
 	}

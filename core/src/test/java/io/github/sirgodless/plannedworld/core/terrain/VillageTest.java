@@ -190,6 +190,21 @@ class VillageTest {
 				assertEquals(sampler.column((int) p.x() + k, (int) p.z()).surface(), baked.column((int) p.x() + k, (int) p.z()).surface());
 			}
 			assertEquals(result.fieldsChecksum(), plan.fieldsChecksum());
+			// The resolution is stored with the plan: statuses, created features, plots and messages
+			BakedPlan.Resolution stored = plan.resolved(REG).orElseThrow();
+			assertEquals(result.resolved().document(), stored.plan().document());
+			assertEquals(result.resolved().all().size(), stored.plan().all().size());
+			for (ResolvedFeature f : result.resolved().all()) {
+				ResolvedFeature g = stored.plan().byId(f.placed().feature().id()).orElseThrow();
+				assertEquals(f.status(), g.status());
+				assertEquals(f.created(), g.created());
+				assertEquals(f.plot(), g.plot());
+				assertEquals(f.weight(), g.weight(), 0);
+				assertEquals(f.placed().geometry(), g.placed().geometry());
+			}
+			assertEquals(result.messages(), stored.messages());
+			Files.delete(dir.resolve("plan").resolve("resolved.bin"));
+			assertTrue(plan.resolved(REG).isEmpty(), "Plans without the file stay readable");
 		}
 		assertTrue(Files.exists(dir.resolve("plan")));
 	}

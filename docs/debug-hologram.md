@@ -1,0 +1,35 @@
+# Hologram debug view
+
+Shows what the plan contains inside the world, as outlines made of vanilla display entities. It is a tool for operators (permission level gamemaster) and changes nothing in the world or the plan. The entities are created on the server only (no client mod), so vanilla clients see them as well.
+
+## Commands
+
+| Command | Effect |
+| --- | --- |
+| `/plannedworld holo show [radius]` | Features around your position (default 128, 16 to 1024 blocks). |
+| `/plannedworld holo field <name> [radius]` | Flat colored tiles of a field (default 48, 8 to 128 blocks), blue = low, red = high. The message names the value range. |
+| `/plannedworld holo clear` | Removes all hologram entities again. |
+
+`show` and `field` replace their own earlier result and can be shown together. From the server console use `execute positioned <x> <y> <z> run plannedworld holo show 200`.
+
+## What `show` draws
+
+- **Bounds** of every feature (influence radius and all children included) as a rectangle on the ground.
+- **Shape**: white. A point is a small circle, a line follows its vertices, a polygon is closed.
+- **Plots**: cyan circles of the reserved plots.
+- **Beam and label** per feature: id, type, status, weight (if below 1), and the message keys of the plan run. Labels of features at the same place are stacked at different heights.
+- **Color of the bounds, beam and label**: green = active, yellow = active with a warning, red = not generated (the reason is in the label, for example `resolve.not_generated`).
+
+Features that were created by a dependency (`needs`) are marked "created" in the label.
+
+## Limits
+
+- Display entities can only be placed where chunks are entity ticking. Shapes in other chunks are skipped; the message says how many. In practice the view reaches as far as the simulation distance around players, or as far as `forceload` areas.
+- At most 3500 shapes per call; the message tells if the result was cut. Use a smaller radius then.
+- Lines follow the ground at steps of 8 blocks, so they can float or dip a little on steep terrain.
+- The view needs the stored resolution (`resolved.bin` in the baked plan). A plan baked earlier must be baked again: stop the server, delete `<world>/plannedworld/plan` (the document stays in `plan.txt`) and start again.
+- The entities are saved with their chunks. They are removed when the server stops and when a chunk with leftovers (after a crash) is loaded.
+
+## Implementation
+
+`HoloModel` turns the stored `ResolvedPlan` into shapes (lines, labels, tiles) without Minecraft classes. `HoloSpawner` creates block and text displays; a line is a unit cube scaled to its length and rotated to its direction. The private setters of the display entities are opened with `plannedworld.accesswidener`. `HoloCommand` registers the commands.
