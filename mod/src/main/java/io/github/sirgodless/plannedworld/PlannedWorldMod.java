@@ -2,6 +2,7 @@ package io.github.sirgodless.plannedworld;
 
 import io.github.sirgodless.plannedworld.core.DocumentCodec;
 import io.github.sirgodless.plannedworld.debug.HoloCommand;
+import io.github.sirgodless.plannedworld.debug.LocateCommand;
 import io.github.sirgodless.plannedworld.worldgen.ModBiomeSources;
 import io.github.sirgodless.plannedworld.worldgen.ModChunkGenerators;
 import io.github.sirgodless.plannedworld.worldgen.PlanProvider;
@@ -22,6 +23,7 @@ public class PlannedWorldMod implements ModInitializer {
 		ModBiomeSources.register();
 		ModChunkGenerators.register();
 		HoloCommand.register();
+		LocateCommand.register();
 		// The world directory is known before the worlds are loaded; the baked plan lives there.
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> PlanProvider.setWorldDir(server.getWorldPath(LevelResource.ROOT)));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> PlanProvider.close());

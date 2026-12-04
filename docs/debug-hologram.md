@@ -44,3 +44,7 @@ The tiles run through six colors: blue, cyan, green, yellow, orange, red (staine
 ## Implementation
 
 `HoloModel` turns the stored `ResolvedPlan` into shapes (lines, labels, tiles) without Minecraft classes. `HoloSpawner` creates block and text displays; a line is a unit cube scaled to its length and rotated to its direction. The private setters of the display entities are opened with `plannedworld.accesswidener`. `HoloCommand` registers the commands.
+
+## Locate
+
+`/plannedworld locate <what>` (gamemaster) finds the nearest feature of the plan, like `/locate` for structures. `<what>` is a type (`village` or `plannedworld:village`) or the ID of one feature (`village_0001`, `v1/smithy`). The answer names the feature, the clickable coordinates (click = `/tp @s x y z`, the height comes from the terrain) and the distance, and how many of that type exist. Only features that exist count. If all of them are not generated, the answer says so with the first reason. Tab completion offers the types of the plan. For lines (rivers, roads) and shapes it names the nearest point. The data is the stored resolution, so the same rule applies as for `holo`: a plan baked earlier must be baked again.

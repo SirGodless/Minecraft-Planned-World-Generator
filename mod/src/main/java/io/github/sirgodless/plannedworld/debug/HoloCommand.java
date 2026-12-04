@@ -95,7 +95,7 @@ public final class HoloCommand {
 		return PlanProvider.registry().fields().stream().map(f -> f.id().name()).toList();
 	}
 
-	private static PlanProvider.Entry plan(CommandSourceStack src) {
+	static PlanProvider.Entry plan(CommandSourceStack src) {
 		if (src.getLevel().getChunkSource().getGenerator() instanceof PlannedChunkGenerator g && g.plan() != null) {
 			return g.plan();
 		}
@@ -103,7 +103,7 @@ public final class HoloCommand {
 		return null;
 	}
 
-	private static HoloModel.Ground ground(PlanProvider.Entry e) {
+	static HoloModel.Ground ground(PlanProvider.Entry e) {
 		return (x, z) -> {
 			Column c = e.sampler().column((int) Math.floor(x), (int) Math.floor(z));
 			return Math.max(c.top() + 1, c.water());
@@ -111,7 +111,7 @@ public final class HoloCommand {
 	}
 
 	/** Resolution of the plan, read once per plan and kept (the file is small, but follow mode asks often). */
-	private static synchronized BakedPlan.Resolution resolution(PlanProvider.Entry e) {
+	static synchronized BakedPlan.Resolution resolution(PlanProvider.Entry e) {
 		if (cachedEntry != e || cachedResolution == null) {
 			cachedResolution = null;
 			Optional<BakedPlan.Resolution> res = e.plan().resolved(PlanProvider.registry());
