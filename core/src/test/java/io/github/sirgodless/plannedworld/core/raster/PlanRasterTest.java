@@ -143,6 +143,96 @@ class PlanRasterTest {
 			md.update(t.surface());
 			md.update(t.shade());
 		}
-		assertEquals("1d25daae57f8271d9d98bca4e569fcb7678b372631805b30d29094c2f98546fd", HexFormat.of().formatHex(md.digest()));
+		assertEquals("a9dacfca7cb6d4561351e7a8d312b594886f54267be2ddbecdf3e767af31c748", HexFormat.of().formatHex(md.digest()));
+	}
+
+	private static PlanRaster.Surface[] grid(int n, PlanRaster.Surface fill) {
+		PlanRaster.Surface[] g = new PlanRaster.Surface[n * n];
+		java.util.Arrays.fill(g, fill);
+		return g;
+	}
+
+	private static boolean[] allInside(int n) {
+		boolean[] b = new boolean[n * n];
+		java.util.Arrays.fill(b, true);
+		return b;
+	}
+
+	@Test
+	void smoothingRemovesDetachedPatchesButKeepsEdgesAndBigAreas() {
+		int n = 40;
+		PlanRaster.Surface[] g = grid(n, PlanRaster.Surface.FOREST);
+		// A single pixel, a 3 x 3 blob, and a left half of plains with a straight edge
+		g[20 * n + 20] = PlanRaster.Surface.DESERT;
+		for (int j = 10; j < 13; j++) {
+			for (int i = 25; i < 28; i++) {
+				g[j * n + i] = PlanRaster.Surface.SAVANNA;
+			}
+		}
+		for (int j = 0; j < n; j++) {
+			for (int i = 0; i < 8; i++) {
+				g[j * n + i] = PlanRaster.Surface.PLAINS;
+			}
+		}
+		PlanRaster.Surface[] out = PlanRaster.smooth(g, allInside(n), n);
+		assertEquals(PlanRaster.Surface.FOREST, out[20 * n + 20], "single pixel gone");
+		assertEquals(PlanRaster.Surface.FOREST, out[11 * n + 26], "small blob gone");
+		for (int j = 5; j < n - 5; j++) {
+			assertEquals(PlanRaster.Surface.PLAINS, out[j * n + 7], "straight edge stays (last plains column)");
+			assertEquals(PlanRaster.Surface.FOREST, out[j * n + 8], "straight edge stays (first forest column)");
+		}
+		// A 7 x 7 area is a real area and stays
+		PlanRaster.Surface[] big = grid(n, PlanRaster.Surface.FOREST);
+		for (int j = 15; j < 22; j++) {
+			for (int i = 15; i < 22; i++) {
+				big[j * n + i] = PlanRaster.Surface.DESERT;
+			}
+		}
+		PlanRaster.Surface[] outBig = PlanRaster.smooth(big, allInside(n), n);
+		assertEquals(PlanRaster.Surface.DESERT, outBig[18 * n + 18]);
+	}
+
+	@Test
+	void smoothingNeverExchangesLandAndWaterAndKeepsThinThings() {
+		int n = 40;
+		PlanRaster.Surface[] g = grid(n, PlanRaster.Surface.OCEAN);
+		g[20 * n + 20] = PlanRaster.Surface.FOREST;
+		assertEquals(PlanRaster.Surface.FOREST, PlanRaster.smooth(g, allInside(n), n)[20 * n + 20], "an islet stays an islet");
+		PlanRaster.Surface[] l = grid(n, PlanRaster.Surface.FOREST);
+		l[20 * n + 20] = PlanRaster.Surface.OCEAN;
+		assertEquals(PlanRaster.Surface.OCEAN, PlanRaster.smooth(l, allInside(n), n)[20 * n + 20], "a pond stays a pond");
+		// Roads and rivers are thin on purpose
+		PlanRaster.Surface[] r = grid(n, PlanRaster.Surface.FOREST);
+		for (int j = 0; j < n; j++) {
+			r[j * n + 20] = PlanRaster.Surface.ROAD;
+			r[j * n + 30] = PlanRaster.Surface.RIVER;
+		}
+		PlanRaster.Surface[] outR = PlanRaster.smooth(r, allInside(n), n);
+		assertEquals(PlanRaster.Surface.ROAD, outR[20 * n + 20]);
+		assertEquals(PlanRaster.Surface.RIVER, outR[20 * n + 30]);
+		// A beach next to water is a shore; one far inland is a patch
+		PlanRaster.Surface[] b = grid(n, PlanRaster.Surface.FOREST);
+		b[20 * n + 20] = PlanRaster.Surface.BEACH;
+		assertEquals(PlanRaster.Surface.FOREST, PlanRaster.smooth(b, allInside(n), n)[20 * n + 20], "inland beach patch gone");
+		PlanRaster.Surface[] s = grid(n, PlanRaster.Surface.FOREST);
+		s[20 * n + 20] = PlanRaster.Surface.BEACH;
+		s[20 * n + 22] = PlanRaster.Surface.OCEAN;
+		assertEquals(PlanRaster.Surface.BEACH, PlanRaster.smooth(s, allInside(n), n)[20 * n + 20], "shore beach stays");
+	}
+
+	@Test
+	void smoothingIgnoresPixelsOutsideTheWorld() {
+		int n = 40;
+		boolean[] inside = allInside(n);
+		PlanRaster.Surface[] g = grid(n, PlanRaster.Surface.FOREST);
+		for (int j = 0; j < n; j++) {
+			for (int i = 0; i < 12; i++) {
+				inside[j * n + i] = false;
+				g[j * n + i] = null;
+			}
+		}
+		PlanRaster.Surface[] out = PlanRaster.smooth(g, inside, n);
+		assertEquals(null, out[20 * n + 5]);
+		assertEquals(PlanRaster.Surface.FOREST, out[20 * n + 13]);
 	}
 }

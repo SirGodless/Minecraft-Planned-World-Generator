@@ -87,7 +87,80 @@ public final class PlanRaster {
 		}
 	}
 
+	/** Radius of the window of the smoothing filter (a 9 x 9 window) and number of passes. */
+	private static final int FILTER_RADIUS = 4;
+	private static final int FILTER_PASSES = 1;
+	/** Border around a tile that is computed as well, so that the filter gives the same pixels whichever tile they are in. */
+	private static final int PAD = FILTER_RADIUS * FILTER_PASSES;
+	private static final int WINDOW = (2 * FILTER_RADIUS + 1) * (2 * FILTER_RADIUS + 1);
+	/** A pixel is replaced if its class fills at most 40 percent of the window ... */
+	private static final int OWN_MAX = WINDOW * 40 / 100;
+	/** ... and another class of the same kind (land or water) fills at least 45 percent. */
+	private static final int OTHER_MIN = WINDOW * 45 / 100;
+
 	private PlanRaster() {
+	}
+
+	private static boolean linear(Surface s) {
+		return s == Surface.ROAD || s == Surface.RIVER || s == Surface.FROZEN_RIVER;
+	}
+
+	private static boolean beach(Surface s) {
+		return s == Surface.BEACH || s == Surface.SNOWY_BEACH;
+	}
+
+	/**
+	 * Removes patches that are detached from the mass: the biome of a column depends on fine noise, so at the edge of a
+	 * region single pixels and small blobs of another class show up. A pixel whose class fills at most 40 percent of the
+	 * 9 x 9 pixels around it, while another class fills at least 45 percent, takes that class. Straight edges, rounded
+	 * corners of larger areas and anything bigger than about 5 x 5 pixels stay. Land and water are never exchanged (the coast stays as it is),
+	 * roads and rivers are thin on purpose and are neither changed nor counted, and a beach next to water is a
+	 * shore and stays.
+	 */
+	static Surface[] smooth(Surface[] in, boolean[] inside, int n) {
+		Surface[] cur = in;
+		int[] count = new int[SURFACES.length];
+		for (int pass = 0; pass < FILTER_PASSES; pass++) {
+			Surface[] out = cur.clone();
+			for (int j = FILTER_RADIUS; j < n - FILTER_RADIUS; j++) {
+				for (int i = FILTER_RADIUS; i < n - FILTER_RADIUS; i++) {
+					int k = j * n + i;
+					Surface own = cur[k];
+					if (!inside[k] || linear(own)) {
+						continue;
+					}
+					java.util.Arrays.fill(count, 0);
+					boolean waterNear = false;
+					for (int dj = -FILTER_RADIUS; dj <= FILTER_RADIUS; dj++) {
+						for (int di = -FILTER_RADIUS; di <= FILTER_RADIUS; di++) {
+							int q = (j + dj) * n + (i + di);
+							if (!inside[q]) {
+								continue;
+							}
+							Surface o = cur[q];
+							if (o.water()) {
+								waterNear = true;
+							}
+							if (!linear(o) && o.water() == own.water()) {
+								count[o.ordinal()]++;
+							}
+						}
+					}
+					int best = own.ordinal();
+					for (int c = 0; c < count.length; c++) {
+						if (count[c] > count[best]) {
+							best = c;
+						}
+					}
+					if (best != own.ordinal() && count[own.ordinal()] <= OWN_MAX && count[best] >= OTHER_MIN
+							&& !(beach(own) && waterNear)) {
+						out[k] = SURFACES[best];
+					}
+				}
+			}
+			cur = out;
+		}
+		return cur;
 	}
 
 	/** Blocks per pixel at the zoom level. */
@@ -134,8 +207,8 @@ public final class PlanRaster {
 		long z0 = (long) tz * TILE * step;
 		long half = worldSize / 2;
 		int sea = sampler.seaLevel();
-		int n = TILE + 2;
-		// Heights with a border of one pixel for the relief
+		int n = TILE + 2 * PAD;
+		// Everything with a border of PAD pixels: one for the relief, a few more for the smoothing filter
 		int[] h = new int[n * n];
 		boolean[] inside = new boolean[n * n];
 		byte[] surface = new byte[TILE * TILE];
@@ -144,9 +217,9 @@ public final class PlanRaster {
 		int[] depth = new int[n * n];
 		int[] top = new int[n * n];
 		for (int j = 0; j < n; j++) {
-			long z = z0 + (long) (j - 1) * step + step / 2;
+			long z = z0 + (long) (j - PAD) * step + step / 2;
 			for (int i = 0; i < n; i++) {
-				long x = x0 + (long) (i - 1) * step + step / 2;
+				long x = x0 + (long) (i - PAD) * step + step / 2;
 				int k = j * n + i;
 				if (x < -half || x >= half || z < -half || z >= half) {
 					continue;
@@ -159,10 +232,11 @@ public final class PlanRaster {
 				h[k] = c.underwater() ? c.water() : c.top();
 			}
 		}
+		surf = smooth(surf, inside, n);
 		double exaggeration = 0.6 * (1 + level);
 		for (int j = 0; j < TILE; j++) {
 			for (int i = 0; i < TILE; i++) {
-				int k = (j + 1) * n + (i + 1);
+				int k = (j + PAD) * n + (i + PAD);
 				int p = j * TILE + i;
 				if (!inside[k]) {
 					surface[p] = (byte) Surface.UNKNOWN.ordinal();

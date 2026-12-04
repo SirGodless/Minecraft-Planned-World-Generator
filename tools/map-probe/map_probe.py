@@ -7,6 +7,7 @@ stitched tiles as PNG and can request a teleport.
 
 Needs the player to be an operator (the map needs permission level 2): run `op <name>` on the server console first.
 Usage: map_probe.py NAME OUT.png [LEVEL] [teleport X Z]     (LEVEL: zoom level of the tiles, default 5)
+Environment: REGION="x0,z0,x1,z1" (blocks) asks only for the tiles that touch that area (needed for fine levels).
 Packet IDs apply to Minecraft 26.3 (see vanilla_probe.py; custom_payload serverbound in play is 22).
 """
 import os
@@ -232,8 +233,14 @@ def main():
             lo = -(-half // step) * -1 if half % step else -half // step
             lo = (-half) // step
             hi = (half - 1) // step
-            for tz in range(lo, hi + 1):
-                for tx in range(lo, hi + 1):
+            tx_lo, tx_hi, tz_lo, tz_hi = lo, hi, lo, hi
+            region = os.environ.get("REGION")
+            if region:
+                # REGION="x0,z0,x1,z1" in blocks: only the tiles that touch it (the server answers 48 requests at a time)
+                x0, z0, x1, z1 = [int(v) for v in region.split(",")]
+                tx_lo, tx_hi, tz_lo, tz_hi = x0 // step, x1 // step, z0 // step, z1 // step
+            for tz in range(tz_lo, tz_hi + 1):
+                for tx in range(tx_lo, tx_hi + 1):
                     wanted.add((level, tx, tz))
                     c.send(P_S_CUSTOM_PAYLOAD, payload("plannedworld:tile_request", varint(level) + varint(tx) + varint(tz)))
             print("requested %d tiles" % len(wanted), flush=True)
@@ -260,8 +267,9 @@ def main():
         from PIL import Image
         lo = min(k[1] for k in tiles)
         hi = max(k[1] for k in tiles)
-        n = hi - lo + 1
-        img = Image.new("RGB", (n * TILE, n * TILE))
+        zlo = min(k[2] for k in tiles)
+        zhi = max(k[2] for k in tiles)
+        img = Image.new("RGB", ((hi - lo + 1) * TILE, (zhi - zlo + 1) * TILE))
         for (lv, tx, tz), (surf, shade) in tiles.items():
             px = []
             for i in range(TILE * TILE):
@@ -271,7 +279,7 @@ def main():
                 px.append(tuple(max(0, min(255, round(((base >> sh) & 0xFF) * f))) for sh in (16, 8, 0)))
             tile = Image.new("RGB", (TILE, TILE))
             tile.putdata(px)
-            img.paste(tile, ((tx - lo) * TILE, (tz - lo) * TILE))
+            img.paste(tile, ((tx - lo) * TILE, (tz - zlo) * TILE))
         img.save(out_png)
         print("wrote", out_png, img.size, "from", len(tiles), "tiles")
     return 0
