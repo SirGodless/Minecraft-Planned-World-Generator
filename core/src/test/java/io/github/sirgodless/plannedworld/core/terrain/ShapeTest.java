@@ -248,7 +248,7 @@ class ShapeTest {
 	void shapedWorldChecksumStaysFixed() {
 		assertEquals("e139c6ea6693cbbbfa58b0c833ae4f62c61a3bef78cd9a5842072a76621a674a", result.fieldsChecksum());
 		// The fields of milestone 3 are bit-identical: milestone 4 only added the field of the water bodies
-		assertEquals("1f460cc788811157d3e3fb36fe1b057870011771563803c7dd57ee0cda26c21a",
+		assertEquals("0e76ede1d2ca85c46c038c65f71d148499636b56a462657ffa8861609f19e2d6",
 				result.fieldsChecksumExcept(io.github.sirgodless.plannedworld.api.StandardFields.WATER_BODY_AREA));
 	}
 

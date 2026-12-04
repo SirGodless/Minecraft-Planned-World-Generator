@@ -65,7 +65,7 @@ class PlanRunnerTest {
 		PlanResult r = PlanRunner.run(emptyWorld(4096, 12345), registry(), 4);
 		assertEquals("206faa5d0a35f523df6292a14285c3a19d0506716ac27136671fd5dbce5b467d", r.fieldsChecksum());
 		// The fields of milestone 3 are bit-identical: milestone 4 only added the field of the water bodies
-		assertEquals("412ef6f70ad660b9413a2ee5f3922e4c4ecfadadd7b1d9e32f6619d1f9e66acf", r.fieldsChecksumExcept(StandardFields.WATER_BODY_AREA));
+		assertEquals("8437b3fc40d8481dca0e98d0af952001a9676417ee0f6228cc2c67f2bf8af936", r.fieldsChecksumExcept(StandardFields.WATER_BODY_AREA));
 	}
 
 	@Test

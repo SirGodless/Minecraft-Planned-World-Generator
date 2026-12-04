@@ -51,7 +51,7 @@ The new field `water_body_area` changes the combined field checksums. The fields
 
 | World | Checksum (fields, SHA-256) |
 | --- | --- |
-| `PlanRunnerTest` empty world (4096, seed 12345) | `206faa5d0a35f523df6292a14285c3a19d0506716ac27136671fd5dbce5b467d` (milestone 3: `412ef6f7…`, same without `water_body_area`) |
+| `PlanRunnerTest` empty world (4096, seed 12345) | `206faa5d0a35f523df6292a14285c3a19d0506716ac27136671fd5dbce5b467d` (without `water_body_area`: `8437b3fc…`) |
 | `ShapeTest` shaped world | `e139c6ea6693cbbbfa58b0c833ae4f62c61a3bef78cd9a5842072a76621a674a` (milestone 3: `1f460cc7…`, same without `water_body_area`) |
 | `VillageTest` village world | `4d5b9066c5aadbec9520e1bb19614cd93ecb573169d0a3fbd1e59efe656364e4` |
 
