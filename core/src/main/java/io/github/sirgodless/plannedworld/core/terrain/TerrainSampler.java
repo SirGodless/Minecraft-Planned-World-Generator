@@ -31,15 +31,31 @@ public final class TerrainSampler {
 	}
 
 	public Column column(int x, int z) {
+		Probe p = compute(x, z, false);
+		return new Column(p.top(), p.water(), p.surface(), p.filler(), p.biome());
+	}
+
+	/**
+	 * Everything the sampler works with at a position, for the debug views: for every value the one stored in the plan and
+	 * the one that is really used (after blending with the features and the fine noise). {@link #column} gives the same
+	 * result for the same position.
+	 */
+	public Probe probe(int x, int z) {
+		return compute(x, z, true);
+	}
+
+	private Probe compute(int x, int z, boolean full) {
 		double px = x + 0.5;
 		double pz = z + 0.5;
 		double base = fields.sample(StandardFields.HEIGHT, px, pz);
 		// Fine layers of the features: target height with weight, protection from fine detail, water level, surface
 		double w = fields.nearest(StandardFields.TERRAIN_WEIGHT, px, pz);
 		double protect = 0;
+		double target = 0;
 		double ground = base;
 		if (w > 0) {
-			ground = base * (1 - w) + fields.nearest(StandardFields.TERRAIN_TARGET, px, pz) * w;
+			target = fields.nearest(StandardFields.TERRAIN_TARGET, px, pz);
+			ground = base * (1 - w) + target * w;
 			protect = fields.nearest(StandardFields.TERRAIN_PROTECT, px, pz);
 		}
 		double above = Math.max(0, ground - seaLevel);
@@ -54,16 +70,22 @@ public final class TerrainSampler {
 		int pathBlock = (int) fields.nearest(StandardFields.SURFACE, px, pz);
 
 		// Climate values, shifted with noise so that biome borders run irregularly
-		double t = fields.sample(StandardFields.TEMPERATURE, px, pz) + 0.07 * 2 * (Noise.fbm(seed, 101, px / 28.0, pz / 28.0, 2) - 0.5);
-		double m = fields.sample(StandardFields.MOISTURE, px, pz) + 0.09 * 2 * (Noise.fbm(seed, 102, px / 28.0, pz / 28.0, 2) - 0.5);
+		double planT = fields.sample(StandardFields.TEMPERATURE, px, pz);
+		double planM = fields.sample(StandardFields.MOISTURE, px, pz);
+		double t = planT + 0.07 * 2 * (Noise.fbm(seed, 101, px / 28.0, pz / 28.0, 2) - 0.5);
+		double m = planM + 0.09 * 2 * (Noise.fbm(seed, 102, px / 28.0, pz / 28.0, 2) - 0.5);
 		double band = 2.5 + 2.5 * Noise.fbm(seed, 103, px / 20.0, pz / 20.0, 2);
 		double dx = fields.sample(StandardFields.HEIGHT, px + 4, pz) - fields.sample(StandardFields.HEIGHT, px - 4, pz);
 		double dz = fields.sample(StandardFields.HEIGHT, px, pz + 4) - fields.sample(StandardFields.HEIGHT, px, pz - 4);
 		double slope = Math.sqrt(dx * dx + dz * dz) / 8.0;
 
-		String biome = BiomeRules.choose(top - seaLevel + 0.5, band, slope, t, m);
+		BiomeRules.Decision decision = BiomeRules.decide(top - seaLevel + 0.5, band, slope, t, m);
+		String biome = decision.biome();
+		String rule = decision.rule();
 		if (water > seaLevel && top < water) {
-			biome = t < 0.18 ? "minecraft:frozen_river" : "minecraft:river";
+			boolean frozen = t < 0.18;
+			biome = frozen ? "minecraft:frozen_river" : "minecraft:river";
+			rule = frozen ? "river.frozen" : "river";
 		}
 		int surface;
 		int filler;
@@ -94,7 +116,24 @@ public final class TerrainSampler {
 		if (pathBlock != 0 && top >= water) {
 			surface = pathBlock;
 		}
-		return new Column(top, water, surface, filler, biome);
+		String planBiome = null;
+		String planRule = null;
+		double planWaterBody = 0;
+		if (full) {
+			// What the plan alone says: the same rules with the stored values, without any fine noise (the beach band at its mean)
+			double planGround = ground;
+			BiomeRules.Decision plan = BiomeRules.decide(planGround - seaLevel + 0.5, 3.75, slope, planT, planM);
+			planBiome = plan.biome();
+			planRule = plan.rule();
+			if (wl != StandardFields.NO_WATER && Math.max(seaLevel, (int) wl) > seaLevel && Math.floor(planGround) < Math.max(seaLevel, (int) wl)) {
+				boolean frozen = planT < 0.18;
+				planBiome = frozen ? "minecraft:frozen_river" : "minecraft:river";
+				planRule = frozen ? "river.frozen" : "river";
+			}
+			planWaterBody = fields.nearest(StandardFields.WATER_BODY_AREA, px, pz);
+		}
+		return new Probe(base, ground, planT, planM, w, target, protect, wl, pathBlock, planWaterBody, planBiome, planRule,
+				h, top, detail * (1 - protect), t, m, band, slope, water, surface, filler, biome, rule);
 	}
 
 	/** Only the biome, for the biome source. */

@@ -34,4 +34,5 @@ Milestone 5 is done (`docs/milestone-5.md`). Questions for what comes next:
 4. **Richer layouts:** plot kinds such as "near the market", rectangular plots, rotation. Needed before houses.
 5. **Houses and the build stage:** the resolution is stored (`resolved.bin`), so the build stage can read it.
 6. **Plan map follow-ups (see `docs/plan-map.md`):** settings for the 3D overlay (range, filter by type or state, switch off labels), a permission setting for the map (today level 2), translations of the message keys, exploration state and waypoints.
-7. **Test on a real client:** random worlds (hills, lakes, villages), the bake time of about 26 s for a world of 16384 blocks at the first start.
+7. **Field views (see `docs/field-views.md`):** check the panel and the map overlay on a real client; then the ground carpet in the 3D world, radius and opacity settings, and a closer look at how close the values were to a biome threshold.
+8. **Test on a real client:** random worlds (hills, lakes, villages), the bake time of about 26 s for a world of 16384 blocks at the first start.

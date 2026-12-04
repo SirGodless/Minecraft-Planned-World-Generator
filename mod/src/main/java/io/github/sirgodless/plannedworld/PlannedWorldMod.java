@@ -28,6 +28,7 @@ public class PlannedWorldMod implements ModInitializer {
 		LocateCommand.register();
 		MapPayloads.register();
 		MapServer.register();
+		io.github.sirgodless.plannedworld.map.LayerServer.register();
 		// The world directory is known before the worlds are loaded; the baked plan lives there.
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> PlanProvider.setWorldDir(server.getWorldPath(LevelResource.ROOT)));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> PlanProvider.close());

@@ -87,6 +87,11 @@ public final class PlanRaster {
 		}
 	}
 
+	/** Surface class of every biome name (for the colors of the layer views). */
+	public static Map<String, Surface> biomeSurfaces() {
+		return Map.copyOf(BY_BIOME);
+	}
+
 	/** Radius of the window of the smoothing filter (a 9 x 9 window) and number of passes. */
 	private static final int FILTER_RADIUS = 4;
 	private static final int FILTER_PASSES = 1;

@@ -70,7 +70,7 @@ public final class MapServer {
 		ServerLifecycleEvents.SERVER_STOPPED.register(MapServer::stop);
 	}
 
-	private static synchronized ExecutorService pool() {
+	static synchronized ExecutorService pool() {
 		if (pool == null) {
 			pool = Executors.newFixedThreadPool(2, r -> {
 				Thread t = new Thread(r, "plannedworld-map");
@@ -100,7 +100,7 @@ public final class MapServer {
 		return Commands.LEVEL_GAMEMASTERS.check(player.permissions());
 	}
 
-	private static PlanProvider.Entry entryOf(ServerPlayer player) {
+	static PlanProvider.Entry entryOf(ServerPlayer player) {
 		if (player.level().getChunkSource().getGenerator() instanceof PlannedChunkGenerator g) {
 			return g.plan();
 		}

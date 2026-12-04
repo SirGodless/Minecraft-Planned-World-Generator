@@ -422,3 +422,8 @@ Der Stand steht in der englischen Datei `docs/plan-map.md`. Kurz: Die Mod bekomm
 ## 33. Umsetzungsstand Meilenstein 6b (Overlay in der Welt)
 
 Auch hier steht der Stand in `docs/plan-map.md`. Kurz: Die Taste O schaltet ein 3D-Overlay um. Bounds, Formen, Plots (Kreis), eine Säule am Ankerpunkt und die Beschriftung der Features werden in der Welt gezeichnet, dem Gelände folgend und nur in der Nähe der Kamera (192 Blöcke, höchstens 4000 Abtastpunkte je Bild). Gezeichnet wird mit den Vanilla-Gizmos über das Fabric-Ereignis `BEFORE_GIZMOS`, also ohne eigene Render-Pipeline. Die Pfadgeometrie liegt rein im Kern (`OverlayPath`) und ist getestet. Daten und Berechtigung sind die der Karte (Stufe 2). Die Zeichnung selbst ist in dieser Umgebung nicht prüfbar (kein grafischer Client).
+
+## 34. Umsetzungsstand Meilenstein 7 (Feld-Ansichten)
+
+Der Stand steht in der englischen Datei `docs/field-views.md`. Kurz: Zum Debuggen zeigt der Client jedes Feld und jeden abgeleiteten Wert zweifach, **wie der Plan es speichert** und **wie das Terrain es tatsächlich benutzt** (nach dem Mischen mit den Features und mit dem feinen Rauschen). Der Kern bekommt `TerrainSampler.probe` (alle Zwischenwerte; `column` nutzt denselben Code, die Welt bleibt gleich) und das Paket `core.layers` (14 Ebenen, Farbskalen, Kacheln und Umgebungswerte). Im Client schaltet **J** ein Seitenpanel (Plan und tatsächlich, je zehn Werte von Maximum bis Minimum mit Farbe, bei Kategorien die Anteile, dazu alle Ebenen an der Position), **.** und **,** wechseln die Ebene, und auf der Karte liegt die gewählte Ebene als Overlay (Liste links, Plan oder tatsächlich). Die Ebene `biome_rule` zeigt, welche Regel das Biom gewählt hat. Rechte wie bei der Karte (Stufe 2).
+

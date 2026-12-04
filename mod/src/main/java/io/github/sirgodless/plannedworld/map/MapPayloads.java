@@ -161,6 +161,145 @@ public final class MapPayloads {
 		}
 	}
 
+	/** Client to server: asks for one tile of a layer (see {@code LayerRaster}); {@code mode} is the ordinal of {@code Mode}. */
+	public record LayerTileRequest(String layer, int mode, int level, int tx, int tz) implements CustomPacketPayload {
+		public static final Type<LayerTileRequest> TYPE = typeOf("layer_tile_request");
+		public static final StreamCodec<RegistryFriendlyByteBuf, LayerTileRequest> CODEC = CustomPacketPayload.codec(LayerTileRequest::write, LayerTileRequest::new);
+
+		LayerTileRequest(RegistryFriendlyByteBuf b) {
+			this(b.readUtf(64), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt());
+		}
+
+		void write(RegistryFriendlyByteBuf b) {
+			b.writeUtf(layer, 64);
+			b.writeVarInt(mode);
+			b.writeVarInt(level);
+			b.writeVarInt(tx);
+			b.writeVarInt(tz);
+		}
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Server to client: one layer tile, {@code TILE * TILE} quantized values of 16 bits (big endian), row by row. */
+	public record LayerTileData(String layer, int mode, int level, int tx, int tz, byte[] values) implements CustomPacketPayload {
+		public static final Type<LayerTileData> TYPE = typeOf("layer_tile_data");
+		public static final StreamCodec<RegistryFriendlyByteBuf, LayerTileData> CODEC = CustomPacketPayload.codec(LayerTileData::write, LayerTileData::new);
+
+		LayerTileData(RegistryFriendlyByteBuf b) {
+			this(b.readUtf(64), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readByteArray(1 << 17));
+		}
+
+		void write(RegistryFriendlyByteBuf b) {
+			b.writeUtf(layer, 64);
+			b.writeVarInt(mode);
+			b.writeVarInt(level);
+			b.writeVarInt(tx);
+			b.writeVarInt(tz);
+			b.writeByteArray(values);
+		}
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client to server: asks for the values of a layer around a position; {@code radius} in blocks (the server clamps it). */
+	public record AroundRequest(String layer, int x, int z, int radius) implements CustomPacketPayload {
+		public static final Type<AroundRequest> TYPE = typeOf("around_request");
+		public static final StreamCodec<RegistryFriendlyByteBuf, AroundRequest> CODEC = CustomPacketPayload.codec(AroundRequest::write, AroundRequest::new);
+
+		AroundRequest(RegistryFriendlyByteBuf b) {
+			this(b.readUtf(64), b.readInt(), b.readInt(), b.readVarInt());
+		}
+
+		void write(RegistryFriendlyByteBuf b) {
+			b.writeUtf(layer, 64);
+			b.writeInt(x);
+			b.writeInt(z);
+			b.writeVarInt(radius);
+		}
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * Server to client: answer to an {@link AroundRequest}. {@code plan} and {@code actual}: {@code n x n} values of the
+	 * layer on a grid with {@code spacing} blocks, centered on (x, z). {@code ids}, {@code centerPlan}, {@code centerActual}:
+	 * every layer at the center, so the client can match them by name.
+	 */
+	public record AroundData(String layer, int x, int z, int n, float spacing, float[] plan, float[] actual,
+			String[] ids, float[] centerPlan, float[] centerActual) implements CustomPacketPayload {
+		public static final Type<AroundData> TYPE = typeOf("around_data");
+		public static final StreamCodec<RegistryFriendlyByteBuf, AroundData> CODEC = CustomPacketPayload.codec(AroundData::write, AroundData::new);
+		private static final int MAX_GRID = 129 * 129;
+		private static final int MAX_LAYERS = 64;
+
+		AroundData(RegistryFriendlyByteBuf b) {
+			this(b.readUtf(64), b.readInt(), b.readInt(), b.readVarInt(), b.readFloat(), floats(b, MAX_GRID), floats(b, MAX_GRID),
+					strings(b), floats(b, MAX_LAYERS), floats(b, MAX_LAYERS));
+		}
+
+		private static float[] floats(RegistryFriendlyByteBuf b, int max) {
+			int len = b.readVarInt();
+			if (len < 0 || len > max) {
+				throw new IllegalArgumentException("Too many values: " + len);
+			}
+			float[] out = new float[len];
+			for (int i = 0; i < len; i++) {
+				out[i] = b.readFloat();
+			}
+			return out;
+		}
+
+		private static String[] strings(RegistryFriendlyByteBuf b) {
+			int len = b.readVarInt();
+			if (len < 0 || len > MAX_LAYERS) {
+				throw new IllegalArgumentException("Too many layers: " + len);
+			}
+			String[] out = new String[len];
+			for (int i = 0; i < len; i++) {
+				out[i] = b.readUtf(64);
+			}
+			return out;
+		}
+
+		private static void write(RegistryFriendlyByteBuf b, float[] v) {
+			b.writeVarInt(v.length);
+			for (float f : v) {
+				b.writeFloat(f);
+			}
+		}
+
+		void write(RegistryFriendlyByteBuf b) {
+			b.writeUtf(layer, 64);
+			b.writeInt(x);
+			b.writeInt(z);
+			b.writeVarInt(n);
+			b.writeFloat(spacing);
+			write(b, plan);
+			write(b, actual);
+			b.writeVarInt(ids.length);
+			for (String id : ids) {
+				b.writeUtf(id, 64);
+			}
+			write(b, centerPlan);
+			write(b, centerActual);
+		}
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Registers all types, on server and client alike (called from the common entry point). */
 	public static void register() {
 		PayloadTypeRegistry.serverboundPlay().register(MapRequest.TYPE, MapRequest.CODEC);
@@ -169,5 +308,9 @@ public final class MapPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(MapInfo.TYPE, MapInfo.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(FeatureBlock.TYPE, FeatureBlock.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(TileData.TYPE, TileData.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(LayerTileRequest.TYPE, LayerTileRequest.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(AroundRequest.TYPE, AroundRequest.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(LayerTileData.TYPE, LayerTileData.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(AroundData.TYPE, AroundData.CODEC);
 	}
 }

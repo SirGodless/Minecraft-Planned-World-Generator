@@ -7,6 +7,8 @@ stitched tiles as PNG and can request a teleport.
 
 Needs the player to be an operator (the map needs permission level 2): run `op <name>` on the server console first.
 Usage: map_probe.py NAME OUT.png [LEVEL] [teleport X Z]     (LEVEL: zoom level of the tiles, default 5)
+Layer views: LAYER=temperature MODE=0|1 (0 plan, 1 actual) asks for layer tiles instead of terrain tiles and writes them colored;
+AROUND="x,z" (with LAYER) asks for the values around a position and prints them.
 Environment: REGION="x0,z0,x1,z1" (blocks) asks only for the tiles that touch that area (needed for fine levels).
 Packet IDs apply to Minecraft 26.3 (see vanilla_probe.py; custom_payload serverbound in play is 22).
 """
@@ -22,7 +24,7 @@ import vanilla_probe as vp  # noqa: E402
 
 P_S_CUSTOM_PAYLOAD = 22
 C_S_CUSTOM_PAYLOAD = 2
-CHANNELS = ["plannedworld:map_info", "plannedworld:feature_block", "plannedworld:tile_data"]
+CHANNELS = ["plannedworld:map_info", "plannedworld:feature_block", "plannedworld:tile_data", "plannedworld:layer_tile_data", "plannedworld:around_data"]
 TILE = 128
 # Colors of PlanRaster.Surface (same order as the enum)
 SURFACE_RGB = [0x1b1b1f, 0x2a4f9c, 0x3566c4, 0x2fa6c4, 0xa9c9e8, 0x4a80e8, 0xbfd9f0, 0xe3d6a1, 0xe9e7d3, 0x8db75c, 0x4f8a3a,
@@ -107,6 +109,33 @@ def decode_features(block):
     return out
 
 
+RAMPS = {
+    "heat": ([0, 0.25, 0.5, 0.75, 1], [0x2c2cc8, 0x2cc8c8, 0x4cc84c, 0xe8e82c, 0xd62020]),
+    "moisture": ([0, 0.35, 0.65, 1], [0xb8862f, 0xc8c060, 0x4caf50, 0x1f5fbf]),
+    "terrain": ([0, 0.29, 0.31, 0.33, 0.5, 0.7, 0.85, 1], [0x0b1d51, 0x2d63b8, 0x8fc7e8, 0x7cb87a, 0xc8c070, 0x8b6a45, 0x9a9a9a, 0xffffff]),
+    "viridis": ([0, 0.25, 0.5, 0.75, 1], [0x440154, 0x3b528b, 0x21918c, 0x5ec962, 0xfde725]),
+    "signed": ([0, 0.5, 1], [0x2166ac, 0xf7f7f7, 0xb2182b]),
+}
+LAYER_RAMP = {"height": "terrain", "temperature": "heat", "moisture": "moisture", "terrain_target": "terrain", "detail": "signed"}
+CATEGORICAL = {"surface", "biome", "biome_rule"}
+
+
+def ramp_rgb(name, t):
+    stops, cols = RAMPS[name]
+    t = max(0.0, min(1.0, t))
+    for i in range(1, len(stops)):
+        if t <= stops[i]:
+            f = (t - stops[i - 1]) / (stops[i] - stops[i - 1])
+            a, b = cols[i - 1], cols[i]
+            return tuple(round(((a >> sh) & 0xFF) * (1 - f) + ((b >> sh) & 0xFF) * f) for sh in (16, 8, 0))
+    return tuple((cols[-1] >> sh) & 0xFF for sh in (16, 8, 0))
+
+
+def read_floats(body, p):
+    n, p = read_varint(body, p)
+    return list(struct.unpack(">%df" % n, body[p:p + 4 * n])), p + 4 * n
+
+
 def main():
     name = sys.argv[1]
     out_png = sys.argv[2]
@@ -124,6 +153,10 @@ def main():
     info = None
     blocks = {}
     tiles = {}
+    layer_tiles = {}
+    around = {}
+    layer = os.environ.get("LAYER")
+    layer_mode = int(os.environ.get("MODE", "1"))
     wanted = set()
     asked = False
     teleported = False
@@ -212,6 +245,32 @@ def main():
                         if info["status"] != "OK":
                             print("no features follow, stopping")
                             return 0 if info["status"] == "UNCHANGED" else 3
+                    elif ch.endswith("layer_tile_data"):
+                        layer_id, p = read_utf(body, 0)
+                        mode, p = read_varint(body, p)
+                        lv, p = read_varint(body, p)
+                        tx, p = read_varint(body, p)
+                        tz, p = read_varint(body, p)
+                        raw, p = read_bytes(body, p)
+                        layer_tiles[(signed(lv), signed(tx), signed(tz))] = raw
+                    elif ch.endswith("around_data"):
+                        layer_id, p = read_utf(body, 0)
+                        ax, az = struct.unpack(">ii", body[p:p + 8])
+                        p += 8
+                        n, p = read_varint(body, p)
+                        spacing = struct.unpack(">f", body[p:p + 4])[0]
+                        p += 4
+                        plan, p = read_floats(body, p)
+                        actual, p = read_floats(body, p)
+                        cnt, p = read_varint(body, p)
+                        ids = []
+                        for _ in range(cnt):
+                            sid, p = read_utf(body, p)
+                            ids.append(sid)
+                        cplan, p = read_floats(body, p)
+                        cact, p = read_floats(body, p)
+                        around["data"] = (layer_id, ax, az, n, spacing, plan, actual, ids, cplan, cact)
+                        print("around_data received", flush=True)
                     elif ch.endswith("feature_block"):
                         chk, p = read_utf(body, 0)
                         idx, p = read_varint(body, p)
@@ -242,9 +301,16 @@ def main():
             for tz in range(tz_lo, tz_hi + 1):
                 for tx in range(tx_lo, tx_hi + 1):
                     wanted.add((level, tx, tz))
-                    c.send(P_S_CUSTOM_PAYLOAD, payload("plannedworld:tile_request", varint(level) + varint(tx) + varint(tz)))
+                    if layer:
+                        c.send(P_S_CUSTOM_PAYLOAD, payload("plannedworld:layer_tile_request", vp.mc_string(layer) + varint(layer_mode) + varint(level) + varint(tx) + varint(tz)))
+                    else:
+                        c.send(P_S_CUSTOM_PAYLOAD, payload("plannedworld:tile_request", varint(level) + varint(tx) + varint(tz)))
             print("requested %d tiles" % len(wanted), flush=True)
-        if wanted and wanted <= set(tiles) and not teleported:
+            if layer and os.environ.get("AROUND"):
+                ax, az = [int(v) for v in os.environ["AROUND"].split(",")]
+                c.send(P_S_CUSTOM_PAYLOAD, payload("plannedworld:around_request", vp.mc_string(layer) + struct.pack(">ii", ax, az) + varint(128)))
+        got = set(layer_tiles) if layer else set(tiles)
+        if wanted and wanted <= got and (not os.environ.get("AROUND") or around) and not teleported:
             teleported = True
             if tp:
                 c.send(P_S_CUSTOM_PAYLOAD, payload("plannedworld:teleport_request", struct.pack(">ii", tp[0], tp[1])))
@@ -263,6 +329,39 @@ def main():
     print("by status:", by_status)
     for f in feats[:5]:
         print(" ", f["id"], f["type"], f["status"], "bounds", [round(v) for v in f["bounds"]], f["kind"], len(f["shape"]) // 2, "points")
+    if around:
+        lid, ax, az, n, spacing, plan, actual, ids, cplan, cact = around["data"]
+        print("around %s at (%d, %d): %dx%d points, spacing %.1f" % (lid, ax, az, n, n, spacing))
+        for label, vals in (("plan", plan), ("actual", actual)):
+            good = [v for v in vals if v == v]
+            print("  %s: min %.3f max %.3f center %.3f" % (label, min(good), max(good), vals[(n // 2) * n + n // 2]))
+        for i, lid2 in enumerate(ids):
+            print("  at center %-16s plan %10.3f actual %10.3f" % (lid2, cplan[i], cact[i]))
+    if layer_tiles:
+        from PIL import Image
+        lo = min(k[1] for k in layer_tiles)
+        hi = max(k[1] for k in layer_tiles)
+        zlo = min(k[2] for k in layer_tiles)
+        zhi = max(k[2] for k in layer_tiles)
+        img = Image.new("RGB", ((hi - lo + 1) * TILE, (zhi - zlo + 1) * TILE))
+        ramp = LAYER_RAMP.get(layer, "viridis")
+        values = []
+        for (lv, tx, tz), raw in layer_tiles.items():
+            q = struct.unpack(">%dH" % (TILE * TILE), raw)
+            px = []
+            for v in q:
+                if v == 0xFFFF:
+                    px.append((27, 27, 31))
+                elif layer in CATEGORICAL:
+                    px.append(((v * 67) % 256, (v * 131 + 50) % 256, (v * 29 + 100) % 256))
+                else:
+                    px.append(ramp_rgb(ramp, v / 65534.0))
+                    values.append(v)
+            tile = Image.new("RGB", (TILE, TILE))
+            tile.putdata(px)
+            img.paste(tile, ((tx - lo) * TILE, (tz - zlo) * TILE))
+        img.save(out_png)
+        print("wrote", out_png, img.size, "from", len(layer_tiles), "layer tiles", ("; quantized min %d max %d" % (min(values), max(values))) if values else "")
     if tiles:
         from PIL import Image
         lo = min(k[1] for k in tiles)

@@ -1,7 +1,10 @@
 package io.github.sirgodless.plannedworld.client;
 
+import io.github.sirgodless.plannedworld.client.LayerClient.LayerTileKey;
 import io.github.sirgodless.plannedworld.client.MapClient.TileKey;
 import io.github.sirgodless.plannedworld.client.MapClient.TileTexture;
+import io.github.sirgodless.plannedworld.core.layers.Layers;
+import io.github.sirgodless.plannedworld.core.layers.Mode;
 import io.github.sirgodless.plannedworld.core.raster.MapFeature;
 import io.github.sirgodless.plannedworld.core.raster.MapGeometry;
 import io.github.sirgodless.plannedworld.core.raster.PlanRaster;
@@ -15,6 +18,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import com.mojang.blaze3d.platform.InputConstants;
 
 /**
@@ -44,6 +48,8 @@ public final class PlanMapScreen extends Screen {
 	private double downX;
 	private double downY;
 	private int ticks;
+	/** A click that started on the layer list: no drag, no selection. */
+	private boolean listClick;
 
 	/** Entry of the right click menu. */
 	private record Entry(Component label, Runnable action) {
@@ -104,6 +110,12 @@ public final class PlanMapScreen extends Screen {
 		ticks++;
 		if (MapClient.state() == MapClient.State.READY && ticks % 3 == 0) {
 			requestVisibleTiles();
+			if (LayerClient.overlayOn()) {
+				requestVisibleLayerTiles();
+			}
+		}
+		if (MapClient.state() == MapClient.State.READY) {
+			LayerClient.tick(minecraft);
 		}
 	}
 
@@ -169,10 +181,17 @@ public final class PlanMapScreen extends Screen {
 			return;
 		}
 		drawTiles(g);
+		if (LayerClient.overlayOn()) {
+			drawLayerOverlay(g);
+		}
 		drawWorldBorder(g);
 		drawFeatures(g, mouseX, mouseY);
 		drawPlayer(g);
 		drawHud(g, mouseX, mouseY);
+		drawLayerList(g, mouseX, mouseY);
+		if (LayerClient.panelVisible()) {
+			FieldPanel.draw(g, font, width - 240, 18, height - 34);
+		}
 		if (menu.isEmpty()) {
 			drawHover(g, mouseX, mouseY);
 		} else {
@@ -219,6 +238,149 @@ public final class PlanMapScreen extends Screen {
 				return;
 			}
 		}
+	}
+
+	// --- layer overlay and list ---
+
+	private void requestVisibleLayerTiles() {
+		String layer = LayerClient.layer().id();
+		Mode mode = LayerClient.overlayMode();
+		int level = level();
+		long span = (long) PlanRaster.TILE * PlanRaster.step(level);
+		long half = MapClient.worldSize() / 2;
+		long x0 = Math.max(-half, (long) Math.floor(toWorldX(0)));
+		long x1 = Math.min(half - 1, (long) Math.floor(toWorldX(width)));
+		long z0 = Math.max(-half, (long) Math.floor(toWorldZ(0)));
+		long z1 = Math.min(half - 1, (long) Math.floor(toWorldZ(height)));
+		if (x0 > x1 || z0 > z1) {
+			return;
+		}
+		int top = PlanRaster.MAX_LEVEL;
+		long topSpan = (long) PlanRaster.TILE * PlanRaster.step(top);
+		for (long tz = Math.floorDiv(-half, topSpan); tz <= Math.floorDiv(half - 1, topSpan); tz++) {
+			for (long tx = Math.floorDiv(-half, topSpan); tx <= Math.floorDiv(half - 1, topSpan); tx++) {
+				LayerClient.requestTile(new LayerTileKey(layer, mode, top, (int) tx, (int) tz));
+			}
+		}
+		List<LayerTileKey> wanted = new ArrayList<>();
+		for (long tz = Math.floorDiv(z0, span); tz <= Math.floorDiv(z1, span); tz++) {
+			for (long tx = Math.floorDiv(x0, span); tx <= Math.floorDiv(x1, span); tx++) {
+				wanted.add(new LayerTileKey(layer, mode, level, (int) tx, (int) tz));
+			}
+		}
+		double cx = centerX;
+		double cz = centerZ;
+		wanted.sort((a, b) -> Double.compare(Math.hypot((a.tx() + 0.5) * span - cx, (a.tz() + 0.5) * span - cz),
+				Math.hypot((b.tx() + 0.5) * span - cx, (b.tz() + 0.5) * span - cz)));
+		for (LayerTileKey k : wanted) {
+			LayerClient.requestTile(k);
+		}
+	}
+
+	private void drawLayerOverlay(GuiGraphicsExtractor g) {
+		String layer = LayerClient.layer().id();
+		Mode mode = LayerClient.overlayMode();
+		int level = level();
+		long span = (long) PlanRaster.TILE * PlanRaster.step(level);
+		long half = MapClient.worldSize() / 2;
+		long tx0 = Math.floorDiv(Math.max(-half, (long) Math.floor(toWorldX(0))), span);
+		long tx1 = Math.floorDiv(Math.min(half - 1, (long) Math.floor(toWorldX(width))), span);
+		long tz0 = Math.floorDiv(Math.max(-half, (long) Math.floor(toWorldZ(0))), span);
+		long tz1 = Math.floorDiv(Math.min(half - 1, (long) Math.floor(toWorldZ(height))), span);
+		for (long tz = tz0; tz <= tz1; tz++) {
+			for (long tx = tx0; tx <= tx1; tx++) {
+				int sx0 = (int) Math.round(toScreenX(tx * span));
+				int sx1 = (int) Math.round(toScreenX((tx + 1) * span));
+				int sy0 = (int) Math.round(toScreenY(tz * span));
+				int sy1 = (int) Math.round(toScreenY((tz + 1) * span));
+				Identifier id = LayerClient.tile(new LayerTileKey(layer, mode, level, (int) tx, (int) tz));
+				if (id != null) {
+					g.blit(id, sx0, sy0, sx1, sy1, 0f, 1f, 0f, 1f);
+					continue;
+				}
+				// The real tile is on its way: show the part of the nearest coarser one
+				for (int l = level + 1; l <= PlanRaster.MAX_LEVEL; l++) {
+					int d = l - level;
+					int ptx = Math.floorDiv((int) tx, 1 << d);
+					int ptz = Math.floorDiv((int) tz, 1 << d);
+					Identifier p = LayerClient.tile(new LayerTileKey(layer, mode, l, ptx, ptz));
+					if (p != null) {
+						float n = 1 << d;
+						float u0 = ((int) tx - ptx * (1 << d)) / n;
+						float v0 = ((int) tz - ptz * (1 << d)) / n;
+						g.blit(p, sx0, sy0, sx1, sy1, u0, u0 + 1 / n, v0, v0 + 1 / n);
+						break;
+					}
+				}
+			}
+		}
+	}
+
+	private static final int LIST_X = 4;
+	private static final int LIST_Y = 18;
+	private static final int LIST_W = 124;
+	/** Rows of the list: title, off, the layers, then the two modes. */
+	private static int listRows() {
+		return 2 + Layers.ALL.size() + 2;
+	}
+
+	private int listRowHeight() {
+		return Math.max(8, Math.min(11, (height - LIST_Y - 20) / listRows()));
+	}
+
+	private boolean inLayerList(double x, double y) {
+		return x >= LIST_X && x < LIST_X + LIST_W && y >= LIST_Y && y < LIST_Y + listRows() * listRowHeight();
+	}
+
+	private void drawLayerList(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		int rh = listRowHeight();
+		g.fill(LIST_X, LIST_Y, LIST_X + LIST_W, LIST_Y + listRows() * rh, PANEL);
+		int y = LIST_Y;
+		g.text(font, Component.translatable("plannedworld.map.layers"), LIST_X + 4, y + 1, TEXT);
+		y += rh;
+		listRow(g, y, rh, Component.translatable("plannedworld.map.layer_off").getString(), !LayerClient.overlayOn(), mouseX, mouseY);
+		y += rh;
+		for (int i = 0; i < Layers.ALL.size(); i++) {
+			boolean on = LayerClient.overlayOn() && LayerClient.selectedIndex() == i;
+			boolean current = LayerClient.selectedIndex() == i;
+			listRow(g, y, rh, Component.translatable("plannedworld.layer." + Layers.ALL.get(i).id()).getString(), on, mouseX, mouseY, current);
+			y += rh;
+		}
+		listRow(g, y, rh, Component.translatable("plannedworld.map.mode.plan").getString(), LayerClient.overlayMode() == Mode.PLAN, mouseX, mouseY);
+		y += rh;
+		listRow(g, y, rh, Component.translatable("plannedworld.map.mode.actual").getString(), LayerClient.overlayMode() == Mode.ACTUAL, mouseX, mouseY);
+	}
+
+	private void listRow(GuiGraphicsExtractor g, int y, int rh, String text, boolean on, int mouseX, int mouseY) {
+		listRow(g, y, rh, text, on, mouseX, mouseY, on);
+	}
+
+	private void listRow(GuiGraphicsExtractor g, int y, int rh, String text, boolean on, int mouseX, int mouseY, boolean marked) {
+		boolean hover = mouseX >= LIST_X && mouseX < LIST_X + LIST_W && mouseY >= y && mouseY < y + rh;
+		if (hover) {
+			g.fill(LIST_X, y, LIST_X + LIST_W, y + rh, 0x40FFFFFF);
+		}
+		g.text(font, (on ? "> " : "  ") + text, LIST_X + 4, y + 1, marked ? 0xFFFFD866 : TEXT);
+	}
+
+	/** Handles a click on the list; returns whether it hit a row. */
+	private boolean clickLayerList(double x, double y) {
+		if (!inLayerList(x, y)) {
+			return false;
+		}
+		int row = (int) ((y - LIST_Y) / listRowHeight());
+		int n = Layers.ALL.size();
+		if (row == 1) {
+			LayerClient.setOverlay(false);
+		} else if (row >= 2 && row < 2 + n) {
+			LayerClient.select(row - 2);
+			LayerClient.setOverlay(true);
+		} else if (row == 2 + n) {
+			LayerClient.setOverlayMode(Mode.PLAN);
+		} else if (row == 3 + n) {
+			LayerClient.setOverlayMode(Mode.ACTUAL);
+		}
+		return true;
 	}
 
 	private void drawWorldBorder(GuiGraphicsExtractor g) {
@@ -545,6 +707,14 @@ public final class PlanMapScreen extends Screen {
 		if (MapClient.state() != MapClient.State.READY) {
 			return super.mouseClicked(event, doubleClick);
 		}
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && clickLayerList(event.x(), event.y())) {
+			listClick = true;
+			return true;
+		}
+		if (inLayerList(event.x(), event.y())) {
+			return true;
+		}
+		listClick = false;
 		if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
 			openMenu((int) event.x(), (int) event.y());
 			return true;
@@ -560,7 +730,7 @@ public final class PlanMapScreen extends Screen {
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && menu.isEmpty() && MapClient.state() == MapClient.State.READY) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && !listClick && menu.isEmpty() && MapClient.state() == MapClient.State.READY) {
 			if (!dragging && Math.hypot(event.x() - downX, event.y() - downY) > 3) {
 				dragging = true;
 			}
@@ -576,13 +746,14 @@ public final class PlanMapScreen extends Screen {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
-		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && !dragging && menu.isEmpty() && MapClient.state() == MapClient.State.READY
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && !listClick && !dragging && menu.isEmpty() && MapClient.state() == MapClient.State.READY
 				&& event.y() >= 14 && event.y() <= height - 12) {
 			List<MapFeature> at = MapGeometry.at(MapClient.features(), toWorldX(event.x()), toWorldZ(event.y()), 4 * blocksPerPixel);
 			selected = at.isEmpty() ? null : at.get(0);
 			return true;
 		}
 		dragging = false;
+		listClick = false;
 		return super.mouseReleased(event);
 	}
 
@@ -620,6 +791,19 @@ public final class PlanMapScreen extends Screen {
 		}
 		if (PlannedWorldClient.openMapKey().matches(event)) {
 			onClose();
+			return true;
+		}
+		// Layers and the side panel work here as well (the keys of the game are not read while a screen is open)
+		if (PlannedWorldClient.nextLayerKey().matches(event)) {
+			LayerClient.step(1);
+			return true;
+		}
+		if (PlannedWorldClient.previousLayerKey().matches(event)) {
+			LayerClient.step(-1);
+			return true;
+		}
+		if (PlannedWorldClient.panelKey().matches(event)) {
+			LayerClient.togglePanel();
 			return true;
 		}
 		if (MapClient.state() == MapClient.State.READY) {
