@@ -230,7 +230,7 @@ public final class PlanMapScreen extends Screen {
 		g.outline(x0, y0, x1 - x0, y1 - y0, 0x99FFFFFF);
 	}
 
-	private static int statusColor(MapFeature.Status s) {
+	static int statusColor(MapFeature.Status s) {
 		return switch (s) {
 			case ACTIVE -> 0xFF55FF55;
 			case WARNING -> 0xFFFFFF55;

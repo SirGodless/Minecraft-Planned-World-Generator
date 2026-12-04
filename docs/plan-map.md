@@ -1,4 +1,4 @@
-# Plan map (milestone 6a)
+# Plan map and world overlay (milestones 6a and 6b)
 
 A full screen map of the plan in the game, opened with the key **M**. It shows the whole world from the plan, also where nobody has been, with all features on top. It is part of the optional client side of the mod: the server and the world work as before for clients without the mod (vanilla clients, and clients with the mod on servers without it).
 
@@ -35,8 +35,20 @@ The whole map needs permission level 2 (gamemaster), like `/plannedworld holo` a
 - `tools/map-probe/map_probe.py`: a test client without Minecraft that speaks the protocol with the mod channels. It asks for the plan, the features and all tiles of a level, writes the stitched tiles as PNG and can request a teleport. Checked against the dev server: 324 features, 16 tiles of level 5 (a plausible map of the 16384 world), teleport (`Teleported ... -478.5, 115.0, -763.5`), `UNCHANGED` on a second request with the checksum, `DENIED` without operator rights, and the vanilla probe still passes.
 - **Not tested here:** the screen itself (drawing, mouse, menu), because this environment has no graphical client (the asset host of Minecraft is blocked). It compiles against the 26.3 client classes. Please check on a real client: key, drawing, zoom and drag, selection, right click menu, teleport, translations (English and German).
 
-## Not in milestone 6a
-- The 3D overlay of bounds and markers in the world (milestone 6b).
+## World overlay (milestone 6b)
+The key **O** (binding "Toggle plan overlay", same category) draws the plan into the 3D world: for every feature near the camera (bounds within 192 blocks)
+- the **bounds** as a thin, see-through rectangle in the status color (green, yellow, red as on the map),
+- the **shape** (line or polygon) in the status color, thicker,
+- the **plot** as a cyan circle,
+- a **pillar** of 24 blocks at the anchor of the feature, so a feature can be found from afar, and its **label** (the ID) on top of it, visible through blocks, for features within 128 blocks (at most 24 labels).
+
+All lines follow the terrain: every sample (6 blocks apart) is lifted to the surface height of the loaded chunks; where a chunk is not loaded the line stays at the height of the player. At most 4000 samples per frame are drawn over all features; `core.raster.OverlayPath` (pure, tested in `OverlayPathTest`) cuts every outline to the part near the camera, so a huge feature costs no more than a small one. Drawing uses the vanilla gizmos (`Gizmos.line`, `Gizmos.billboardText`, the same primitives as the debug renderers) from the Fabric event `LevelRenderEvents.BEFORE_GIZMOS`; the mod has no render pipeline of its own.
+
+The overlay uses the same data and the same permission as the map (level 2). Switching it on asks the server for the plan (a cheap `UNCHANGED` answer if the client has it already), so a re-baked plan shows up without reconnecting. It is only drawn in the overworld and it is switched off again on disconnect or if the server denies the plan. A message in the action bar tells the state.
+
+Not tested here: the drawing itself (no graphical client in this environment). The geometry is covered by `OverlayPathTest`; the calls compile against the 26.3 classes.
+
+## Not in milestones 6a and 6b
 - Exploration state (what has been visited), a minimap, waypoints, a legend window.
 - Translation files for the message keys shown in the details (the keys are shown as they are).
 - Rendering of the real chunks: the map shows the plan, not the placed blocks. Houses and other things that only exist after the build stage do not appear in the tiles.

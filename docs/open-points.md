@@ -33,5 +33,5 @@ Milestone 5 is done (`docs/milestone-5.md`). Questions for what comes next:
 3. **Biome conditions:** publish the biome (or a coarse biome field) from a stage so that conditions can read it.
 4. **Richer layouts:** plot kinds such as "near the market", rectangular plots, rotation. Needed before houses.
 5. **Houses and the build stage:** the resolution is stored (`resolved.bin`), so the build stage can read it.
-6. **Plan map follow-ups (see `docs/plan-map.md`):** the 3D overlay of bounds and markers in the world (milestone 6b, needs a look at the render API of 26.3), a permission setting for the map (today level 2), translations of the message keys, exploration state and waypoints.
+6. **Plan map follow-ups (see `docs/plan-map.md`):** settings for the 3D overlay (range, filter by type or state, switch off labels), a permission setting for the map (today level 2), translations of the message keys, exploration state and waypoints.
 7. **Test on a real client:** random worlds (hills, lakes, villages), the bake time of about 26 s for a world of 16384 blocks at the first start.
