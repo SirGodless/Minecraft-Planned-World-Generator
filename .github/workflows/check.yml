@@ -1,0 +1,27 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      # Unit tests, determinism runs (interpreter, C1, one CPU) and the mod jar
+      - run: ./gradlew clean check :mod:build --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plannedworld-jar
+          path: mod/build/libs/plannedworld-*-SNAPSHOT.jar
+          if-no-files-found: error

@@ -22,7 +22,7 @@ See `docs/milestone-4.md`, section "Not in milestone 4". Short: no houses yet (p
 
 ## Housekeeping
 - The design document `docs/entwurf-v2.md`, `docs/decisions.md` and the spec are German (translation on request). New documents are English.
-- No CI yet. A workflow running `./gradlew check` (JDK 25) is the obvious next addition.
+- CI: `.github/workflows/check.yml` runs `./gradlew clean check :mod:build` on JDK 25 and keeps the mod jar as artifact. It was written without a run on GitHub; check the first run.
 - Nether and End stay vanilla (decided); nothing to do.
 
 ## Milestone 5 (random mode: a seed produces a document)
