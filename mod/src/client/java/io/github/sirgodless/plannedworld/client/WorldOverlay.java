@@ -3,6 +3,7 @@ package io.github.sirgodless.plannedworld.client;
 import io.github.sirgodless.plannedworld.core.raster.MapFeature;
 import io.github.sirgodless.plannedworld.core.raster.MapGeometry;
 import io.github.sirgodless.plannedworld.core.raster.OverlayPath;
+import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
@@ -31,6 +32,10 @@ final class WorldOverlay {
 	/** Upper limit of terrain samples per frame over all features. */
 	private static final int MAX_SAMPLES = 4000;
 	private static final int MAX_LABELS = 24;
+	/** Height of one text row in blocks per unit of text scale (a glyph row is 9 font pixels, one pixel is scale/16 blocks, plus a gap). */
+	private static final double LINE_HEIGHT = 0.8;
+	/** Width of one character in blocks per unit of text scale (about 6 font pixels). */
+	private static final double CHAR_WIDTH = 0.4;
 	private static final int PLOT_SEGMENTS = 48;
 	private static final float PILLAR_HEIGHT = 24;
 	private static final int PLOT_COLOR = 0xFF55FFFF;
@@ -67,7 +72,7 @@ final class WorldOverlay {
 		Vec3 cam = ctx.levelState().cameraRenderState.pos;
 		double fallbackY = mc.player.getY();
 		int[] budget = {MAX_SAMPLES};
-		int labels = 0;
+		List<Label> placed = new ArrayList<>();
 		for (MapFeature f : MapClient.features()) {
 			if (budget[0] <= 0) {
 				break;
@@ -93,13 +98,39 @@ final class WorldOverlay {
 			if (dist <= RANGE) {
 				Gizmos.line(new Vec3(a[0], ground, a[1]), new Vec3(a[0], ground + PILLAR_HEIGHT, a[1]), color, 4);
 			}
-			if (dist <= LABEL_RANGE && labels < MAX_LABELS) {
-				labels++;
+			if (dist <= LABEL_RANGE && placed.size() < MAX_LABELS) {
 				float scale = (float) (0.4 + dist * 0.004);
-				Gizmos.billboardText(f.id(), new Vec3(a[0], ground + PILLAR_HEIGHT + 1.5, a[1]),
+				int row = freeLevel(placed, a[0], a[1], f.id().length(), scale);
+				placed.add(new Label(a[0], a[1], f.id().length(), row));
+				// Labels of features at the same spot (a village and its market) are stacked instead of written over each other
+				double y = ground + PILLAR_HEIGHT + 1.5 + row * LINE_HEIGHT * scale;
+				Gizmos.billboardText(f.id(), new Vec3(a[0], y, a[1]),
 						TextGizmo.Style.forColorAndCentered(color).withScale(scale)).setAlwaysOnTop();
 			}
 		}
+	}
+
+	/** A label that is already placed: where, how many characters, and in which row of its stack. */
+	private record Label(double x, double z, int chars, int level) {
+	}
+
+	/**
+	 * Lowest row for a new label such that it does not overlap a placed label. Two labels overlap if their anchors are
+	 * closer than their text widths allow (the same spot, or just a few blocks apart).
+	 */
+	static int freeLevel(List<Label> placed, double x, double z, int chars, float scale) {
+		boolean[] used = new boolean[placed.size() + 1];
+		for (Label l : placed) {
+			double reach = CHAR_WIDTH * scale * Math.max(chars, l.chars());
+			if (Math.hypot(x - l.x(), z - l.z()) < reach) {
+				used[l.level()] = true;
+			}
+		}
+		int level = 0;
+		while (used[level]) {
+			level++;
+		}
+		return level;
 	}
 
 	/** Draws a path as lines that follow the terrain. */

@@ -40,7 +40,7 @@ The key **O** (binding "Toggle plan overlay", same category) draws the plan into
 - the **bounds** as a thin, see-through rectangle in the status color (green, yellow, red as on the map),
 - the **shape** (line or polygon) in the status color, thicker,
 - the **plot** as a cyan circle,
-- a **pillar** of 24 blocks at the anchor of the feature, so a feature can be found from afar, and its **label** (the ID) on top of it, visible through blocks, for features within 128 blocks (at most 24 labels).
+- a **pillar** of 24 blocks at the anchor of the feature, so a feature can be found from afar, and its **label** (the ID) on top of it, visible through blocks, for features within 128 blocks (at most 24 labels). Labels of features at the same spot (a village and its market) are stacked upwards instead of being written over each other.
 
 All lines follow the terrain: every sample (6 blocks apart) is lifted to the surface height of the loaded chunks; where a chunk is not loaded the line stays at the height of the player. At most 4000 samples per frame are drawn over all features; `core.raster.OverlayPath` (pure, tested in `OverlayPathTest`) cuts every outline to the part near the camera, so a huge feature costs no more than a small one. Drawing uses the vanilla gizmos (`Gizmos.line`, `Gizmos.billboardText`, the same primitives as the debug renderers) from the Fabric event `LevelRenderEvents.BEFORE_GIZMOS`; the mod has no render pipeline of its own.
 
