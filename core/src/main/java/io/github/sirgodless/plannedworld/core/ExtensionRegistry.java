@@ -3,6 +3,7 @@ package io.github.sirgodless.plannedworld.core;
 import io.github.sirgodless.plannedworld.api.Condition;
 import io.github.sirgodless.plannedworld.api.ConditionSpec;
 import io.github.sirgodless.plannedworld.api.Extension;
+import io.github.sirgodless.plannedworld.api.FeatureGenerator;
 import io.github.sirgodless.plannedworld.api.FeatureType;
 import io.github.sirgodless.plannedworld.api.FieldDef;
 import io.github.sirgodless.plannedworld.api.Id;
@@ -39,6 +40,8 @@ public final class ExtensionRegistry {
 	private final TreeMap<Id, String> fieldSource = new TreeMap<>();
 	private final TreeMap<Id, Condition> conditions = new TreeMap<>();
 	private final TreeMap<Id, String> conditionSource = new TreeMap<>();
+	private final TreeMap<Id, FeatureGenerator> generators = new TreeMap<>();
+	private final TreeMap<Id, String> generatorSource = new TreeMap<>();
 	private final TreeMap<Id, Stage> stages = new TreeMap<>();
 	private final TreeMap<Id, String> stageSource = new TreeMap<>();
 	private List<Stage> order = List.of();
@@ -84,6 +87,11 @@ public final class ExtensionRegistry {
 				public void condition(Condition condition) {
 					reg.addCondition(source, condition);
 				}
+
+				@Override
+				public void generator(FeatureGenerator generator) {
+					reg.addGenerator(source, generator);
+				}
 			});
 		}
 		reg.addResolveStage();
@@ -112,6 +120,13 @@ public final class ExtensionRegistry {
 
 	public List<Condition> conditions() {
 		return List.copyOf(conditions.values());
+	}
+
+	/** Generators of the random mode in the order in which they run: by phase, then by ID. */
+	public List<FeatureGenerator> generators() {
+		List<FeatureGenerator> list = new ArrayList<>(generators.values());
+		list.sort(Comparator.comparingInt(FeatureGenerator::phase).thenComparing(FeatureGenerator::id));
+		return List.copyOf(list);
 	}
 
 	public Optional<FieldDef> field(Id id) {
@@ -217,6 +232,20 @@ public final class ExtensionRegistry {
 		conditionSource.put(c.id(), source);
 	}
 
+	private void addGenerator(String source, FeatureGenerator g) {
+		if (generators.containsKey(g.id())) {
+			throw new RegistryException(source, "Generator " + g.id() + " is already registered by " + generatorSource.get(g.id()));
+		}
+		if (g.phase() < 0) {
+			throw new RegistryException(source, "Generator " + g.id() + ": the phase must not be negative");
+		}
+		if (g.produces().isEmpty()) {
+			throw new RegistryException(source, "Generator " + g.id() + " names no feature type that it produces");
+		}
+		generators.put(g.id(), g);
+		generatorSource.put(g.id(), source);
+	}
+
 	private void addField(String source, FieldDef f) {
 		if (fields.containsKey(f.id())) {
 			throw new RegistryException(source, "Field " + f.id() + " is already registered by " + fieldSource.get(f.id()));
@@ -234,6 +263,13 @@ public final class ExtensionRegistry {
 	}
 
 	private void checkConsistency() {
+		for (FeatureGenerator g : generators.values()) {
+			for (Id produced : g.produces()) {
+				if (!types.containsKey(produced)) {
+					throw new RegistryException(generatorSource.get(g.id()), "Generator " + g.id() + " produces the unknown type " + produced);
+				}
+			}
+		}
 		for (FeatureType t : types.values()) {
 			for (String a : t.attachesTo()) {
 				if (!a.startsWith("tag:") && !types.containsKey(Id.parse(a))) {

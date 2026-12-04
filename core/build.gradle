@@ -45,6 +45,7 @@ tasks.named('test') {
 			includeTestsMatching '*VillageTest.aVillageReferenceChecksumStaysFixed'
 			includeTestsMatching '*VillageTest.theResultIsTheSameForAnyThreadCount'
 			includeTestsMatching '*ResolveTest.theResultIsTheSameForAnyThreadCountAndExtensionOrder'
+			includeTestsMatching '*RandomModeTest.theGeneratedDocumentChecksumStaysFixed'
 		}
 	}
 	tasks.named('check') { dependsOn "test${name}" }

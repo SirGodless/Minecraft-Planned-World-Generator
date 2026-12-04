@@ -17,6 +17,7 @@ public record PlanDocument(
 		Dimensions dimensions,
 		List<ExtensionRef> extensions,
 		SortedSet<String> blocked,
+		boolean random,
 		List<Feature> features,
 		List<RawField> unknown) {
 
@@ -53,26 +54,31 @@ public record PlanDocument(
 	}
 
 	public static PlanDocument empty(long worldSize, long seed) {
-		return new PlanDocument(worldSize, seed, Dimensions.DEFAULT, List.of(), new TreeSet<>(), List.of(), List.of());
+		return new PlanDocument(worldSize, seed, Dimensions.DEFAULT, List.of(), new TreeSet<>(), false, List.of(), List.of());
 	}
 
 	public PlanDocument withDimensions(Dimensions d) {
-		return new PlanDocument(worldSize, seed, d, extensions, blocked, features, unknown);
+		return new PlanDocument(worldSize, seed, d, extensions, blocked, random, features, unknown);
 	}
 
 	public PlanDocument withFeatures(List<Feature> f) {
-		return new PlanDocument(worldSize, seed, dimensions, extensions, blocked, f, unknown);
+		return new PlanDocument(worldSize, seed, dimensions, extensions, blocked, random, f, unknown);
 	}
 
 	public PlanDocument withExtensions(List<ExtensionRef> e) {
-		return new PlanDocument(worldSize, seed, dimensions, e, blocked, features, unknown);
+		return new PlanDocument(worldSize, seed, dimensions, e, blocked, random, features, unknown);
 	}
 
 	public PlanDocument withBlocked(java.util.Collection<String> b) {
-		return new PlanDocument(worldSize, seed, dimensions, extensions, new TreeSet<>(b), features, unknown);
+		return new PlanDocument(worldSize, seed, dimensions, extensions, new TreeSet<>(b), random, features, unknown);
+	}
+
+	/** Random mode on or off: whether the generators of the extensions add features from the seed when the plan is baked. */
+	public PlanDocument withRandom(boolean r) {
+		return new PlanDocument(worldSize, seed, dimensions, extensions, blocked, r, features, unknown);
 	}
 
 	public PlanDocument withUnknown(List<RawField> u) {
-		return new PlanDocument(worldSize, seed, dimensions, extensions, blocked, features, u);
+		return new PlanDocument(worldSize, seed, dimensions, extensions, blocked, random, features, u);
 	}
 }

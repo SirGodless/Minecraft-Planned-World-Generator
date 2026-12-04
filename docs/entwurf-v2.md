@@ -232,7 +232,7 @@ Offen:
 | 2 (erledigt, Abschnitt 28) | Backen und Speichern (Kachelpyramide), Prüfsumme, Box-Bau-API mit Zerlegungstest, Chunk-Generator liest den Plan. Vorgenerieren entfällt (siehe Abschnitt 28) | Spielbare einfache Landschaft ohne Features |
 | 3 (erledigt, Abschnitt 29) | Features: Gewässer und Straßen als erste Features, Beiträge zu Feldern, Ansprüche und Kollisionsregeln | Gelände um Gewässer und Straßen |
 | 4 (erledigt, Abschnitt 30) | Bedingungen, Abhängigkeiten, Teile und Plätze (erster Elternteil: einfaches Dorf) | Schmied-Beispiel läuft |
-| 5 | Zufallsmodus (Generator) als Erweiterung | Seed erzeugt ein Dokument |
+| 5 (erledigt, Abschnitt 31) | Zufallsmodus (Generator) als Erweiterung | Seed erzeugt ein Dokument |
 | 6 | Editor außerhalb von Minecraft, 2D mit Zoom | Features setzen und einstellen |
 | später | Untergrund, Bäume, Erze, Dörfer mit Stilen, Hub im Spiel | |
 
@@ -411,3 +411,7 @@ Fünf Felder mit **einer Zelle je Block**, nur dort in Kacheln gespeichert, wo F
 ## 30. Umsetzungsstand Meilenstein 4 (Bedingungen, Abhängigkeiten, Teile und Plätze)
 
 Der Stand steht in der englischen Datei `docs/milestone-4.md` (neue Dokumente sind englisch, siehe `CLAUDE.md`). Kurz: Bedingungen (`Condition`, mit `all`, `any`, `not`), Abhängigkeiten (`needs`, Erzeugen wenn fehlt) und Plätze (Elternteil legt sie aus, Kind braucht eine Parzelle) laufen in der Kernstufe `plannedworld:resolve`. Erstes Beispiel: Dorf, Markt und Schmied in der Erweiterung `plannedworld:base` 0.4.0. Abweichungen vom Entwurf: Bedingungen sehen das Eingabedokument (ohne erzeugte Features), Plätze sind Kreise, `Stage.observesFields()` ist neu (Stufen lesen einen Zustand an ihrer Stelle, ohne auf alle Schreiber zu warten), die Auflösung wird noch nicht mit dem gebackenen Plan gespeichert.
+
+## 31. Umsetzungsstand Meilenstein 5 (Zufallsmodus)
+
+Der Stand steht in der englischen Datei `docs/milestone-5.md`. Kurz: Ein Dokument im Zufallsmodus (`random on`) bekommt beim Backen Features von den Generatoren der Erweiterungen (`FeatureGenerator`, Phasen, Rejection Sampling mit den Gewichten der Bedingungen). Das Ergebnis ist ein normales Dokument mit Ursprung `generiert` und wird mit dem Plan gespeichert; `generated.txt` zeigt es zum Lesen. Ohne `plan.txt` ist der Zufallsmodus an. Erste Generatoren in `plannedworld:base` 0.5.0: Hügel, Seen (Phase 0) und Dörfer mit Schmied (Phase 1). Nicht dabei: Flüsse und Straßen, Biom-Bedingungen, Einstellungen im Dokument.

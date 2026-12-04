@@ -151,6 +151,8 @@ public final class HoloModel {
 		StringBuilder state = new StringBuilder(r.active() ? "active" : "not generated");
 		if (r.created()) {
 			state.append(", created");
+		} else if (r.placed().feature().origin().kind() == io.github.sirgodless.plannedworld.api.Feature.OriginKind.GENERATED) {
+			state.append(", generated");
 		}
 		if (r.active() && r.weight() < 0.9995) {
 			state.append(String.format(Locale.ROOT, ", weight %.2f", r.weight()));

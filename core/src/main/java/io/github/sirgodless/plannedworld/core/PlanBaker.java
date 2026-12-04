@@ -85,28 +85,18 @@ public final class PlanBaker {
 		return area;
 	}
 
-	public static BakeResult bake(PlanDocument doc, ExtensionRegistry reg, Path target, BakeOptions opt) {
+	/**
+	 * Bakes the document. If it is in random mode, the generators add their features first (see {@link Generation}); the
+	 * document that is stored is the one with these features.
+	 */
+	public static BakeResult bake(PlanDocument input, ExtensionRegistry reg, Path target, BakeOptions opt) {
+		PlanDocument doc = input;
 		Path abs = target.toAbsolutePath().normalize();
 		Path parent = abs.getParent();
 		if (parent == null) {
 			throw new BakeException(LocalizedText.of("bake.error.bad_target", abs.toString()));
 		}
-		BakeEstimate est = estimate(doc, reg);
-		long allowed = (long) (opt.maxHeapBytes() * opt.maxHeapFraction());
-		if (est.memoryBytes() > allowed) {
-			throw new BakeRejectedException(LocalizedText.of("bake.rejected.memory", Long.toString(est.memoryBytes() >> 20),
-					Long.toString(allowed >> 20)));
-		}
-		try {
-			Files.createDirectories(parent);
-			long free = Files.getFileStore(parent).getUsableSpace();
-			if (est.diskBytes() + (64L << 20) > free) {
-				throw new BakeRejectedException(LocalizedText.of("bake.rejected.disk", Long.toString(est.diskBytes() >> 20),
-						Long.toString(free >> 20)));
-			}
-		} catch (IOException e) {
-			throw new BakeException(LocalizedText.of("bake.error.io", abs.toString(), String.valueOf(e.getMessage())), e);
-		}
+		checkResources(doc, reg, opt, abs, parent);
 
 		Path temp = abs.resolveSibling(abs.getFileName() + SUFFIX_TEMP);
 		Path old = abs.resolveSibling(abs.getFileName() + SUFFIX_OLD);
@@ -115,14 +105,22 @@ public final class PlanBaker {
 			deleteTree(temp); // leftover of an earlier aborted bake
 			deleteTree(old);
 			check(opt);
-			opt.progress().report("bake.step.validate", 0);
+			List<Message> messages = new ArrayList<>();
+			if (doc.random()) {
+				Generation.Result gen = Generation.run(doc, reg, opt);
+				doc = gen.document();
+				messages.addAll(gen.messages());
+				checkResources(doc, reg, opt, abs, parent); // the generated features can enlarge the fine layers
+			}
+			opt.progress().report("bake.step.validate", 0.3);
 			PlanResult result = PlanRunner.run(doc, reg, opt.threads());
+			messages.addAll(result.messages());
 			check(opt);
 			Files.createDirectories(temp.resolve(FIELDS_DIR));
 			opt.progress().report("bake.step.write", 0.4);
 			byte[] docBytes = DocumentCodec.encode(doc);
 			Files.write(temp.resolve(DOCUMENT), docBytes);
-			Files.write(temp.resolve(RESOLVED), ResolvedFile.encode(result.resolved(), result.messages()));
+			Files.write(temp.resolve(RESOLVED), ResolvedFile.encode(result.resolved(), messages));
 
 			List<String> names = new ArrayList<>();
 			List<String> ids = new ArrayList<>();
@@ -159,7 +157,7 @@ public final class PlanBaker {
 			done = true;
 			deleteTree(old);
 			opt.progress().report("bake.step.done", 1);
-			return new BakeResult(abs, List.copyOf(result.messages()), result.documentChecksum(), fieldsChecksum);
+			return new BakeResult(abs, List.copyOf(messages), result.documentChecksum(), fieldsChecksum);
 		} catch (BakeException | PlanValidationException | MissingExtensionException e) {
 			throw e;
 		} catch (OutOfMemoryError e) {
@@ -170,6 +168,26 @@ public final class PlanBaker {
 			if (!done) {
 				deleteTree(temp);
 			}
+		}
+	}
+
+	/** Rejects the bake beforehand if the fields would not fit into the memory or onto the disk. */
+	private static void checkResources(PlanDocument doc, ExtensionRegistry reg, BakeOptions opt, Path abs, Path parent) {
+		BakeEstimate est = estimate(doc, reg);
+		long allowed = (long) (opt.maxHeapBytes() * opt.maxHeapFraction());
+		if (est.memoryBytes() > allowed) {
+			throw new BakeRejectedException(LocalizedText.of("bake.rejected.memory", Long.toString(est.memoryBytes() >> 20),
+					Long.toString(allowed >> 20)));
+		}
+		try {
+			Files.createDirectories(parent);
+			long free = Files.getFileStore(parent).getUsableSpace();
+			if (est.diskBytes() + (64L << 20) > free) {
+				throw new BakeRejectedException(LocalizedText.of("bake.rejected.disk", Long.toString(est.diskBytes() >> 20),
+						Long.toString(free >> 20)));
+			}
+		} catch (IOException e) {
+			throw new BakeException(LocalizedText.of("bake.error.io", abs.toString(), String.valueOf(e.getMessage())), e);
 		}
 	}
 

@@ -126,20 +126,20 @@ public final class PlanProvider {
 		Path text = key.dir().resolveSibling("plan.txt");
 		PlanDocument empty = PlanDocument.empty(key.worldSize(), key.seed()).withDimensions(key.dims()).withExtensions(reg.extensions());
 		if (!Files.isRegularFile(text)) {
-			PlannedWorldMod.LOGGER.info("No plan.txt found at {} (the file name must be exactly plan.txt, not plan.txt.txt), the default plan applies", text);
-			return empty;
+			PlannedWorldMod.LOGGER.info("No plan.txt found at {} (the file name must be exactly plan.txt, not plan.txt.txt), the random mode applies: the seed creates the plan", text);
+			return empty.withRandom(true);
 		}
 		try {
 			String content = Files.readString(text);
 			PlanDocument doc = DocumentText.parse(content, key.seed(), reg);
 			boolean hasWorldLine = content.lines().anyMatch(l -> l.strip().startsWith("world"));
 			if (!hasWorldLine) {
-				doc = new PlanDocument(key.worldSize(), key.seed(), key.dims(), doc.extensions(), doc.blocked(), doc.features(), doc.unknown());
+				doc = new PlanDocument(key.worldSize(), key.seed(), key.dims(), doc.extensions(), doc.blocked(), doc.random(), doc.features(), doc.unknown());
 			}
 			if (doc.extensions().isEmpty()) {
 				doc = doc.withExtensions(reg.extensions());
 			}
-			PlannedWorldMod.LOGGER.info("Plan read from {}: {} features", text, doc.features().size());
+			PlannedWorldMod.LOGGER.info("Plan read from {}: {} features, random mode {}", text, doc.features().size(), doc.random() ? "on" : "off (add the line 'random on' to let the seed add features)");
 			return doc;
 		} catch (IOException | RuntimeException e) {
 			PlannedWorldMod.LOGGER.error("plan.txt ({}) is not readable: {}", text, e.getMessage());
@@ -165,6 +165,24 @@ public final class PlanProvider {
 			PlannedWorldMod.LOGGER.error("Baking failed: {} {}", e.text().key(), e.text().args());
 			throw new IllegalStateException("Plan could not be baked: " + e.text().key() + " " + e.text().args(), e);
 		}
-		return open(key, reg);
+		BakedPlan plan = open(key, reg);
+		if (plan.document().random()) {
+			exportGenerated(key, plan.document());
+		}
+		return plan;
+	}
+
+	/**
+	 * Writes the document with the generated features next to {@code plan.txt} for inspection. It is only an output: it is
+	 * never read, hand-placed features belong into {@code plan.txt}.
+	 */
+	private static void exportGenerated(Key key, PlanDocument doc) {
+		Path file = key.dir().resolveSibling("generated.txt");
+		try {
+			Files.writeString(file, "# Output of the random mode, for inspection only. Never read. Put your own features into plan.txt.\n" + DocumentText.export(doc));
+			PlannedWorldMod.LOGGER.info("Generated plan written to {}", file);
+		} catch (IOException | RuntimeException e) {
+			PlannedWorldMod.LOGGER.warn("The generated plan could not be written to {}: {}", file, e.getMessage());
+		}
 	}
 }

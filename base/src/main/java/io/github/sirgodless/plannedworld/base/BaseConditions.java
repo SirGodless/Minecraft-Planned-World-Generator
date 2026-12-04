@@ -25,12 +25,13 @@ final class BaseConditions {
 	static final Id HEIGHT_RANGE = new Id("plannedworld", "height_range");
 	static final Id TEMPERATURE_RANGE = new Id("plannedworld", "temperature_range");
 	static final Id NEAR_FEATURE = new Id("plannedworld", "near_feature");
+	static final Id GENTLE_SLOPE = new Id("plannedworld", "gentle_slope");
 
 	private BaseConditions() {
 	}
 
 	static List<Condition> all() {
-		return List.of(new NearWater(), new HeightRange(), new TemperatureRange(), new NearFeature());
+		return List.of(new NearWater(), new HeightRange(), new TemperatureRange(), new NearFeature(), new GentleSlope());
 	}
 
 	private static String fmt(double v) {
@@ -142,6 +143,38 @@ final class BaseConditions {
 						String.format(java.util.Locale.ROOT, "%.2f", min), String.format(java.util.Locale.ROOT, "%.2f", max)));
 			}
 			return ConditionResult.pass();
+		}
+	}
+
+	/**
+	 * The ground is not steeper than {@code max_slope} (rise per block), measured over {@code sample_distance} blocks to
+	 * each side. The weight falls linearly from 1 on flat ground to 0 at the limit, so flatter places are more likely in the random
+	 * mode.
+	 */
+	static final class GentleSlope implements Condition {
+		@Override
+		public Id id() {
+			return GENTLE_SLOPE;
+		}
+
+		@Override
+		public List<ParamSpec> params() {
+			return List.of(ParamSpec.number("max_slope", 0.01, 4, 0.3), ParamSpec.number("sample_distance", 1, 200, 12));
+		}
+
+		@Override
+		public ConditionResult evaluate(ConditionContext ctx, ConditionSpec spec) {
+			double max = number(spec, "max_slope");
+			double d = number(spec, "sample_distance");
+			double x = ctx.x();
+			double z = ctx.z();
+			double slope = Math.max(Math.abs(ctx.groundHeight(x + d, z) - ctx.groundHeight(x - d, z)),
+					Math.abs(ctx.groundHeight(x, z + d) - ctx.groundHeight(x, z - d))) / (2 * d);
+			if (slope > max) {
+				return ConditionResult.fail(LocalizedText.of("condition.gentle_slope.failed", String.format(java.util.Locale.ROOT, "%.2f", slope),
+						String.format(java.util.Locale.ROOT, "%.2f", max)));
+			}
+			return ConditionResult.pass(1 - slope / max);
 		}
 	}
 

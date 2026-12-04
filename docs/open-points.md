@@ -1,6 +1,6 @@
 # Open points
 
-State: after milestone 4 (see `docs/milestone-4.md`, and `docs/entwurf-v2.md`, sections 18, 29 and 30). The design document is German, this list is English.
+State: after milestone 5 (see `docs/milestone-5.md`, `docs/milestone-4.md`, and `docs/entwurf-v2.md`, sections 18, 29 and 30). The design document is German, this list is English.
 
 ## Needs the project owner (tests on a real client or decisions)
 - **License:** decide the final license before any publication (README currently names PolyForm Noncommercial 1.0.0 with additional permissions, written without legal review).
@@ -25,10 +25,11 @@ See `docs/milestone-4.md`, section "Not in milestone 4". Short: no houses yet (p
 - CI: `.github/workflows/check.yml` runs `./gradlew clean check :mod:build` on JDK 25 and keeps the mod jar as artifact. It was written without a run on GitHub; check the first run.
 - Nether and End stay vanilla (decided); nothing to do.
 
-## Milestone 5 (random mode: a seed produces a document)
-Design: section 18, row 5, and the generator side of sections 6 to 8. To decide before starting:
-1. **First generator:** which feature types does the generator place first (hills, lakes and rivers on the base landscape, then villages)? Suggestion: terrain features first, so the plan from a seed can be checked in the dev server before villages are placed.
-2. **Weights:** conditions already return weights (`ResolvedFeature.weight`). Decide how weights turn into probabilities and counts (for example expected villages per area, rejection sampling with the weight).
-3. **Where generated documents live:** the generator writes a normal document (origin `generated`, generator ID) that is baked like any other. Does the generated document replace `plan.txt` or sit beside it for inspection?
-4. **Biome conditions:** publish the biome (or a coarse biome field) from a stage so that conditions can read it.
-5. **Richer layouts:** plot kinds such as "near the market", rectangular plots, rotation. Needed before houses.
+## Next: rivers and roads in the random mode, houses, editor
+Milestone 5 is done (`docs/milestone-5.md`). Questions for what comes next:
+1. **Generated rivers and roads:** a river generator needs sources and a path to the sea or a lake (the shaper warns about a missing start anchor today), a road generator needs a graph between the settlements. Suggestion: springs and rivers first, then roads between villages.
+2. **Per-world settings:** densities and the set of generators belong into the document (not the server configuration), so that a world keeps its meaning. Needs a document field and, later, the editor.
+3. **Biome conditions:** publish the biome (or a coarse biome field) from a stage so that conditions can read it.
+4. **Richer layouts:** plot kinds such as "near the market", rectangular plots, rotation. Needed before houses.
+5. **Houses and the build stage:** the resolution is stored (`resolved.bin`), so the build stage can read it.
+6. **Test on a real client:** random worlds (hills, lakes, villages), the bake time of about 26 s for a world of 16384 blocks at the first start.

@@ -65,6 +65,7 @@ public final class DocumentText {
 		PlanDocument.Dimensions dims = PlanDocument.Dimensions.DEFAULT;
 		List<PlanDocument.ExtensionRef> exts = new ArrayList<>();
 		TreeSet<String> blocked = new TreeSet<>();
+		boolean random = false;
 		List<Builder> builders = new ArrayList<>();
 		java.util.Map<String, Builder> byId = new java.util.HashMap<>();
 		java.util.ArrayDeque<CondBuilder> open = new java.util.ArrayDeque<>();
@@ -96,6 +97,10 @@ public final class DocumentText {
 					case "extension" -> {
 						need(t.length == 3, n, "extension <id> <version>");
 						exts.add(new PlanDocument.ExtensionRef(Id.parse(t[1]), t[2]));
+					}
+					case "random" -> {
+						need(t.length == 2 && (t[1].equals("on") || t[1].equals("off")), n, "random on|off");
+						random = t[1].equals("on");
 					}
 					case "block" -> {
 						need(t.length == 2, n, "block <type-or-namespace>");
@@ -197,7 +202,7 @@ public final class DocumentText {
 		for (Builder b : roots) {
 			features.add(assemble(b, childrenOf));
 		}
-		return new PlanDocument(size, seed, dims, exts, blocked, features, List.of());
+		return new PlanDocument(size, seed, dims, exts, blocked, random, features, List.of());
 	}
 
 	private static Feature assemble(Builder b, java.util.Map<String, List<Builder>> childrenOf) {
@@ -391,6 +396,9 @@ public final class DocumentText {
 				.append(" sea_level=").append(doc.dimensions().seaLevel()).append('\n');
 		for (PlanDocument.ExtensionRef e : doc.extensions()) {
 			sb.append("extension ").append(e.id()).append(' ').append(e.version()).append('\n');
+		}
+		if (doc.random()) {
+			sb.append("random on\n");
 		}
 		for (String b : doc.blocked()) {
 			sb.append("block ").append(b).append('\n');

@@ -23,7 +23,7 @@ Shows what the plan contains inside the world, as outlines made of vanilla displ
 - **Beam and label** per feature: id, type, status, weight (if below 1), and the message keys of the plan run. Labels of features at the same place are stacked at different heights.
 - **Color of the bounds, beam and label**: green = active, yellow = active with a warning, red = not generated (the reason is in the label, for example `resolve.not_generated`).
 
-Features that were created by a dependency (`needs`) are marked "created" in the label.
+Features that were created by a dependency (`needs`) are marked "created" in the label, features of the random mode "generated".
 
 ## Field colors
 

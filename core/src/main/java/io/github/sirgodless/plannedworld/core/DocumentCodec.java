@@ -37,6 +37,7 @@ public final class DocumentCodec {
 	private static final int D_BLOCKED = 4;
 	private static final int D_FEATURE = 5;
 	private static final int D_DIMENSIONS = 6;
+	private static final int D_RANDOM = 7;
 
 	// feature
 	private static final int F_ID = 1;
@@ -86,6 +87,9 @@ public final class DocumentCodec {
 			p = new Bin.Writer();
 			p.string(b);
 			w.field(D_BLOCKED, p.toBytes());
+		}
+		if (doc.random()) {
+			w.field(D_RANDOM, new byte[] {1}); // written only when on: documents without random mode keep their bytes
 		}
 		for (Feature f : doc.features()) {
 			w.field(D_FEATURE, encodeFeature(f));
@@ -138,6 +142,7 @@ public final class DocumentCodec {
 		PlanDocument.Dimensions dimensions = PlanDocument.Dimensions.DEFAULT;
 		List<PlanDocument.ExtensionRef> extensions = new ArrayList<>();
 		List<String> blocked = new ArrayList<>();
+		boolean random = false;
 		List<Feature> features = new ArrayList<>();
 		List<RawField> unknown = new ArrayList<>();
 		while (r.hasMore()) {
@@ -151,6 +156,7 @@ public final class DocumentCodec {
 				case D_DIMENSIONS -> dimensions = new PlanDocument.Dimensions((int) f.zigzag(), (int) f.zigzag(), (int) f.zigzag());
 				case D_EXTENSION -> extensions.add(new PlanDocument.ExtensionRef(Id.parse(f.string()), f.string()));
 				case D_BLOCKED -> blocked.add(f.string());
+				case D_RANDOM -> random = f.u8() != 0;
 				case D_FEATURE -> features.add(decodeFeature(payload, 0));
 				default -> unknown.add(new RawField(tag, payload));
 			}
@@ -158,7 +164,7 @@ public final class DocumentCodec {
 		if (worldSize == null || seed == null) {
 			throw new DocumentFormatException("World size or seed missing");
 		}
-		return new PlanDocument(worldSize, seed, dimensions, extensions, new java.util.TreeSet<>(blocked), features, unknown);
+		return new PlanDocument(worldSize, seed, dimensions, extensions, new java.util.TreeSet<>(blocked), random, features, unknown);
 	}
 
 	// ---- feature ----

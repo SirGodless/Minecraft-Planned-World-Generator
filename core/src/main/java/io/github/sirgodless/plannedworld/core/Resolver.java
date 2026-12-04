@@ -53,11 +53,7 @@ final class Resolver {
 	private final ExtensionRegistry reg;
 	private final GridIndex inputIndex;
 	private final PlanDocument doc;
-	private final double seaLevel;
-	private final FieldGrid height;
-	private final FieldGrid target;
-	private final FieldGrid weight;
-	private final FieldGrid water;
+	private final TerrainView terrain;
 	private final Map<String, Node> byId = new HashMap<>();
 
 	private enum Status { ACTIVE, NOT_GENERATED }
@@ -104,11 +100,8 @@ final class Resolver {
 		this.reg = reg;
 		this.inputIndex = inputIndex;
 		this.doc = ctx.document();
-		this.seaLevel = doc.dimensions().seaLevel();
-		this.height = field(StandardFields.HEIGHT);
-		this.target = field(StandardFields.TERRAIN_TARGET);
-		this.weight = field(StandardFields.TERRAIN_WEIGHT);
-		this.water = field(StandardFields.WATER_LEVEL);
+		this.terrain = new TerrainView(doc.dimensions().seaLevel(), field(StandardFields.HEIGHT), field(StandardFields.TERRAIN_TARGET),
+				field(StandardFields.TERRAIN_WEIGHT), field(StandardFields.WATER_LEVEL));
 	}
 
 	private FieldGrid field(Id id) {
@@ -336,18 +329,11 @@ final class Resolver {
 	// ---- terrain access ----
 
 	private double ground(double x, double z) {
-		double base = height == null ? 0 : height.sample(x, z);
-		if (weight == null) {
-			return base;
-		}
-		double w = weight.nearest(x, z);
-		return w == 0 ? base : base * (1 - w) + target.nearest(x, z) * w;
+		return terrain.ground(x, z);
 	}
 
 	private boolean underwater(double x, double z) {
-		double wl = water == null ? StandardFields.NO_WATER : water.nearest(x, z);
-		double level = wl == StandardFields.NO_WATER ? seaLevel : Math.max(seaLevel, wl);
-		return Math.floor(ground(x, z)) < level;
+		return terrain.underwater(x, z);
 	}
 
 	// ---- contexts ----

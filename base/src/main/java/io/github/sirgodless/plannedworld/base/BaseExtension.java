@@ -28,7 +28,7 @@ public final class BaseExtension implements Extension {
 
 	@Override
 	public String version() {
-		return "0.4.0";
+		return "0.5.0";
 	}
 
 	@Override
@@ -53,6 +53,9 @@ public final class BaseExtension implements Extension {
 		registry.featureType(BaseFeatures.smith());
 		for (var condition : BaseConditions.all()) {
 			registry.condition(condition);
+		}
+		for (var generator : RandomGenerators.all()) {
+			registry.generator(generator);
 		}
 		registry.stage(new BaseFieldsStage());
 		registry.stage(new ClimateStage());
