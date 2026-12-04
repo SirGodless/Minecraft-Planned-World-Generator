@@ -529,6 +529,7 @@ public final class PlanMapScreen extends Screen {
 	}
 
 	// --- input ---
+	// Mouse buttons are numbered differently in 26.3 (left 1, right 3): always compare with InputConstants.MOUSE_BUTTON_*.
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
@@ -536,7 +537,7 @@ public final class PlanMapScreen extends Screen {
 			int row = menuRowAt(event.x(), event.y());
 			List<Entry> m = menu;
 			menu = List.of();
-			if (row >= 0 && event.button() == 0) {
+			if (row >= 0 && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 				m.get(row).action().run();
 			}
 			return true;
@@ -544,11 +545,11 @@ public final class PlanMapScreen extends Screen {
 		if (MapClient.state() != MapClient.State.READY) {
 			return super.mouseClicked(event, doubleClick);
 		}
-		if (event.button() == 1) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
 			openMenu((int) event.x(), (int) event.y());
 			return true;
 		}
-		if (event.button() == 0) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			downX = event.x();
 			downY = event.y();
 			dragging = false;
@@ -559,7 +560,7 @@ public final class PlanMapScreen extends Screen {
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-		if (event.button() == 0 && menu.isEmpty() && MapClient.state() == MapClient.State.READY) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && menu.isEmpty() && MapClient.state() == MapClient.State.READY) {
 			if (!dragging && Math.hypot(event.x() - downX, event.y() - downY) > 3) {
 				dragging = true;
 			}
@@ -575,7 +576,7 @@ public final class PlanMapScreen extends Screen {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
-		if (event.button() == 0 && !dragging && menu.isEmpty() && MapClient.state() == MapClient.State.READY
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && !dragging && menu.isEmpty() && MapClient.state() == MapClient.State.READY
 				&& event.y() >= 14 && event.y() <= height - 12) {
 			List<MapFeature> at = MapGeometry.at(MapClient.features(), toWorldX(event.x()), toWorldZ(event.y()), 4 * blocksPerPixel);
 			selected = at.isEmpty() ? null : at.get(0);
