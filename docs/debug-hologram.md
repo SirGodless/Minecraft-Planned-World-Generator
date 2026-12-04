@@ -7,7 +7,7 @@ Shows what the plan contains inside the world, as outlines made of vanilla displ
 | Command | Effect |
 | --- | --- |
 | `/plannedworld holo show [radius]` | Features around your position (default 128, 16 to 1024 blocks). |
-| `/plannedworld holo field <name> [radius]` | Flat colored tiles of a field (default 48, 8 to 128 blocks), blue = low, red = high. The message names the value range. |
+| `/plannedworld holo field <name> [radius]` | Flat colored tiles of a field (default 48, 8 to 128 blocks), blue = low, red = high. The message names the scale (see below). |
 | `/plannedworld holo follow [radius]` | Like `show`, but renewed while you move (default 96, 16 to 256 blocks). `follow off` stops it. |
 | `/plannedworld holo clear` | Removes all hologram entities again and stops all following. |
 
@@ -24,6 +24,14 @@ Shows what the plan contains inside the world, as outlines made of vanilla displ
 - **Color of the bounds, beam and label**: green = active, yellow = active with a warning, red = not generated (the reason is in the label, for example `resolve.not_generated`).
 
 Features that were created by a dependency (`needs`) are marked "created" in the label.
+
+## Field colors
+
+The tiles run through six colors: blue, cyan, green, yellow, orange, red (stained glass). What a color means depends on the field:
+
+- `temperature`, `moisture`, `terrain_weight`, `terrain_protect`: fixed scale 0 to 1. The same color always means the same value, also between calls.
+- All other fields (`height`, `water_body_area`, `terrain_target`, ...): the colors are stretched over the smallest and largest value in the shown area. A flat area then still shows the whole rainbow, and colors cannot be compared between calls. The message gives the scale and the real value range.
+- Sparse fields (`terrain_weight`, `terrain_protect`, `terrain_target`, `water_level`, `surface`) leave out cells that hold their default value. Dense fields draw every cell.
 
 ## Limits
 

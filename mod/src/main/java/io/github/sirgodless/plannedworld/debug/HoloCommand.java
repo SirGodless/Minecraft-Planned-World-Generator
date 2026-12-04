@@ -43,6 +43,8 @@ public final class HoloCommand {
 	static final String LAYER_FEATURES = "features";
 	static final String LAYER_FIELD = "field";
 	private static final int MAX_PRIMS = 3500;
+	/** Fields whose values always lie between 0 and 1. */
+	private static final java.util.Set<String> FIXED_RANGE = java.util.Set.of("temperature", "moisture", "terrain_weight", "terrain_protect");
 	/** A followed view is renewed after the player moved this far (blocks), checked once per second. */
 	private static final double FOLLOW_STEP = 16;
 
@@ -273,10 +275,16 @@ public final class HoloCommand {
 				values[i][j] = v;
 			}
 		}
-		List<HoloModel.Prim> tiles = HoloModel.tiles(x0 + 0.5, z0 + 0.5, step, values, ground(e));
+		// Fields with a known range use it, so that the same color always means the same value. For the others the
+		// colors are stretched over the values of this area, which the message says.
+		boolean fixed = FIXED_RANGE.contains(id.name());
+		double lo = fixed ? 0 : min;
+		double hi = fixed ? 1 : max;
+		List<HoloModel.Prim> tiles = HoloModel.tiles(x0 + 0.5, z0 + 0.5, step, values, ground(e), lo, hi);
 		HoloSpawner.Shown shown = HoloSpawner.show(src.getLevel(), LAYER_FIELD, tiles);
 		String text = tiles.isEmpty() ? "Field " + id + " has no data in this area."
-				: String.format(java.util.Locale.ROOT, "Field %s: %d tiles of %d blocks, blue = %.3f ... red = %.3f.", id, shown.spawned(), step, min, max)
+				: String.format(java.util.Locale.ROOT, "Field %s: %d tiles of %d blocks, blue = %.3f ... red = %.3f (%s). Values in this area: %.3f to %.3f.",
+						id, shown.spawned(), step, lo, hi, fixed ? "fixed scale" : "stretched over this area, colors are not comparable between calls", min, max)
 						+ skippedNote(shown);
 		src.sendSuccess(() -> Component.literal(text), false);
 		return shown.spawned();

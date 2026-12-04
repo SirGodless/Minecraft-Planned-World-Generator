@@ -111,18 +111,11 @@ public final class HoloModel {
 		return new Result(List.copyOf(b.prims), features, plots, b.truncated);
 	}
 
-	/** Flat colored tiles for samples of one field; {@code values[i][j]} at {@code (x0 + i * step, z0 + j * step)}, NaN = no tile. */
-	public static List<Prim> tiles(double x0, double z0, int step, double[][] values, Ground ground) {
-		double min = Double.POSITIVE_INFINITY;
-		double max = Double.NEGATIVE_INFINITY;
-		for (double[] row : values) {
-			for (double v : row) {
-				if (!Double.isNaN(v)) {
-					min = Math.min(min, v);
-					max = Math.max(max, v);
-				}
-			}
-		}
+	/**
+	 * Flat colored tiles for samples of one field; {@code values[i][j]} at {@code (x0 + i * step, z0 + j * step)}, NaN = no tile.
+	 * The color ramp runs from {@code min} (blue) to {@code max} (red); values outside are clamped.
+	 */
+	public static List<Prim> tiles(double x0, double z0, int step, double[][] values, Ground ground, double min, double max) {
 		List<Prim> out = new ArrayList<>();
 		for (int i = 0; i < values.length; i++) {
 			for (int j = 0; j < values[i].length; j++) {
@@ -130,7 +123,7 @@ public final class HoloModel {
 				if (Double.isNaN(v)) {
 					continue;
 				}
-				int s = max > min ? (int) Math.min(RAMP - 1, Math.floor((v - min) / (max - min) * RAMP)) : RAMP / 2;
+				int s = max > min ? (int) Math.max(0, Math.min(RAMP - 1, Math.floor((v - min) / (max - min) * RAMP))) : RAMP / 2;
 				double x = x0 + i * step;
 				double z = z0 + j * step;
 				out.add(new Tile(x - step / 2.0, ground.at(x, z) + 0.2, z - step / 2.0, step, s));
