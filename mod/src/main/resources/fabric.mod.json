@@ -16,6 +16,9 @@
 	"entrypoints": {
 		"main": [
 			"io.github.sirgodless.plannedworld.PlannedWorldMod"
+		],
+		"client": [
+			"io.github.sirgodless.plannedworld.client.PlannedWorldClient"
 		]
 	},
 	"depends": {

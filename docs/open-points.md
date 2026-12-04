@@ -5,6 +5,7 @@ State: after milestone 5 (see `docs/milestone-5.md`, `docs/milestone-4.md`, and 
 ## Needs the project owner (tests on a real client or decisions)
 - **License:** decide the final license before any publication (README currently names PolyForm Noncommercial 1.0.0 with additional permissions, written without legal review).
 - **Distant Horizons and shaders with the new terrain:** retest after deleting the old DH data of the world. The vertical streaks in the sky seen in the milestone 2 test are unexplained (suspected stale DH data). The seed of the tested world is needed to reproduce coordinates (log line `Plan ready: ... seed N`).
+- **Plan map screen (milestone 6a):** drawing, drag and zoom, selection, right click menu and teleport on a real client. The packets and tiles are tested with `tools/map-probe`, the screen is only compiled (`docs/plan-map.md`).
 - **Singleplayer with the mod:** only the dedicated server and the vanilla protocol probe were tested (`tools/vanilla-probe`). Singleplayer is checked together with the editor.
 
 ## Known limitations of milestone 3
@@ -32,4 +33,5 @@ Milestone 5 is done (`docs/milestone-5.md`). Questions for what comes next:
 3. **Biome conditions:** publish the biome (or a coarse biome field) from a stage so that conditions can read it.
 4. **Richer layouts:** plot kinds such as "near the market", rectangular plots, rotation. Needed before houses.
 5. **Houses and the build stage:** the resolution is stored (`resolved.bin`), so the build stage can read it.
-6. **Test on a real client:** random worlds (hills, lakes, villages), the bake time of about 26 s for a world of 16384 blocks at the first start.
+6. **Plan map follow-ups (see `docs/plan-map.md`):** the 3D overlay of bounds and markers in the world (milestone 6b, needs a look at the render API of 26.3), a permission setting for the map (today level 2), translations of the message keys, exploration state and waypoints.
+7. **Test on a real client:** random worlds (hills, lakes, villages), the bake time of about 26 s for a world of 16384 blocks at the first start.

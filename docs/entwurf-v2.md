@@ -415,3 +415,7 @@ Der Stand steht in der englischen Datei `docs/milestone-4.md` (neue Dokumente si
 ## 31. Umsetzungsstand Meilenstein 5 (Zufallsmodus)
 
 Der Stand steht in der englischen Datei `docs/milestone-5.md`. Kurz: Ein Dokument im Zufallsmodus (`random on`) bekommt beim Backen Features von den Generatoren der Erweiterungen (`FeatureGenerator`, Phasen, Rejection Sampling mit den Gewichten der Bedingungen). Das Ergebnis ist ein normales Dokument mit Ursprung `generiert` und wird mit dem Plan gespeichert; `generated.txt` zeigt es zum Lesen. Ohne `plan.txt` ist der Zufallsmodus an. Erste Generatoren in `plannedworld:base` 0.5.0: Hügel, Seen (Phase 0) und Dörfer mit Schmied (Phase 1). Nicht dabei: Flüsse und Straßen, Biom-Bedingungen, Einstellungen im Dokument.
+
+## 32. Umsetzungsstand Meilenstein 6a (Plan-Karte)
+
+Der Stand steht in der englischen Datei `docs/plan-map.md`. Kurz: Die Mod bekommt einen optionalen Client-Teil. Mit der Taste M öffnet sich eine Vollbild-Karte des Plans (Terrain als Kacheln aus dem `TerrainSampler`, ohne dass Chunks existieren, dazu alle Features mit Status, Auswahl, Rechtsklick-Menü mit Teleport). Die Daten kommen über eigene Pakete vom Server (Kern: `PlanRaster`, `MapFeatures`, `MapGeometry`; Mod: `MapPayloads`, `MapServer`; Client: `PlanMapScreen`). Vanilla-Clients sind nicht betroffen: Der Server schickt nur auf Anfrage eines Clients mit Mod. Die Karte braucht Berechtigungsstufe 2. Das 3D-Overlay in der Welt (Meilenstein 6b) folgt.

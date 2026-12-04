@@ -111,7 +111,7 @@ public final class HoloCommand {
 	}
 
 	/** Resolution of the plan, read once per plan and kept (the file is small, but follow mode asks often). */
-	static synchronized BakedPlan.Resolution resolution(PlanProvider.Entry e) {
+	public static synchronized BakedPlan.Resolution resolution(PlanProvider.Entry e) {
 		if (cachedEntry != e || cachedResolution == null) {
 			cachedResolution = null;
 			Optional<BakedPlan.Resolution> res = e.plan().resolved(PlanProvider.registry());
