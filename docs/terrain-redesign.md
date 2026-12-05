@@ -32,6 +32,15 @@ Every feature type gets a tier. The tier orders generation and shaping roughly; 
 | 4 settlement | village, market, smith |
 | 5 network | roads, plots |
 
+The generator mechanism of milestone 5 already runs generators in integer phases, and before every phase the whole plan
+is computed, so a generator sees everything created so far (`docs/milestone-5.md`). The tiers map onto these phases, so
+no new mechanism is needed. Two consequences:
+
+- Every phase is one full plan run (16384 blocks with two runs took about 26 s). More phases cost more; the effect on
+  very large worlds is not measured.
+- Generated features that shape the terrain cannot carry the conditions of their place (they would see their own
+  shape). The generator checks the place beforehand, as hills and lakes do today.
+
 Open: tier as a field of the feature type or as a convention.
 
 ## 4. Fields
@@ -41,8 +50,13 @@ Open: tier as a field of the feature type or as a convention.
 - **Landform field** from tier 2: one class per cell with soft transitions. Biomes, generators and the settlement
   search read this field instead of iterating over features.
 - **Climate from geography** (feeds the biome rules, which stay as they are):
-  - temperature from a zone and the height
-  - moisture from the distance to water and coast
+  - temperature: a mode chosen in the plan. Default `latitude`: colder towards the north and south border, warmest
+    on the equator line (z = 0; the point (0, 0) is only its middle), minus the cooling with height. Further modes,
+    for example `noise` (as today) and `flat`. The strength is a setting, so that small worlds can still contain all
+    zones.
+  - moisture from the distance to water and coast.
+  - Features may influence the climate (a volcano warms its surroundings, a lake moistens). `ShapeContext` has no
+    climate contribution today (only height, water and surface), so this is a new channel.
 - The biome rules in `BiomeRules` keep their structure. Their inputs become meaningful.
 
 ## 5. Adaptive shapers: one shared mechanism
@@ -74,15 +88,23 @@ line and area with an adjustable profile) are extracted when repetition shows up
 
 Settlements, buildings and roads on the finished natural world come after that and are not part of this draft.
 
-## 7. Risks and open points (not yet checked)
+## 7. Decisions
+
+- **Continents** are polygon features. The seed produces as many as its density gives; hand-drawn polygons are added
+  or fixed in the plan, and the generators plan around them (as for every feature today). The whole world stays
+  computable from the seed. The same holds for every other area (landforms, water areas).
+- **Climate** has modes in the plan; the default is the latitude gradient (section 4).
+- **Canyon** is its own feature of tier 3 that is attached to a mountain region as its child (`in=<parent>`), not a
+  modifier. Whether it may also be placed freely follows the "bound" setting of the type, as for market and smith
+  (milestone 4; how `bound` is declared was not read yet). The plot mechanism of milestone 4 lays out circles, so it is
+  not used for a line shaped canyon.
+
+## 8. Risks and open points (not yet checked)
 
 - The base replacement changes the map, the biomes and the reference checksums everywhere.
 - Resolution of the landform field for worlds up to 1 million blocks per side: it has to be coarse; not measured.
-- Plan size with many natural features in large worlds: not measured.
-- Whether the generator mechanism (milestone 5) can run in phases by tier: not checked yet. Conditions currently see
-  the input document without generated features (`docs/milestone-4.md`).
-- Canyon as a modifier of a mountain region or as its own landform.
-- How climate zones run: as strips or free, tied to height and coast.
-- One or several continents.
-- Shaping by priority already lets later features see earlier results (`groundHeight`, `protection`); how the tiers
-  interact with that order has to be decided.
+- Plan size with many natural features in large worlds: not measured. Cost of several generator phases: see section 3.
+- No generator produces polygons yet. Continent outlines and landform partitions need a method (for example noisy
+  blobs, or regions inside a continent); open.
+- How the tiers interact with the shaping order by priority (later features see earlier results through
+  `groundHeight` and `protection`).
