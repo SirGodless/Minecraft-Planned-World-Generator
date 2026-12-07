@@ -108,3 +108,39 @@ Settlements, buildings and roads on the finished natural world come after that a
   blobs, or regions inside a continent); open.
 - How the tiers interact with the shaping order by priority (later features see earlier results through
   `groundHeight` and `protection`).
+
+## 9. Zones inside a feature (new requirement)
+
+Today a child declares a circular plot (`PlotSpec`) and the parent lays plots out in Java (`PlotProvider`, one
+`Optional<Plot>` per child). Wanted: a feature declares as data where other features may lie inside it.
+
+- A parent has zones. A zone has a shape (circle, polygon, corridor), a kind (tag), the types or tags it accepts, a
+  capacity (count or density) and a minimum distance.
+- Zones are drawn into the plan or produced by the type (for example valley floors with low slope inside a mountain
+  region, an outskirts zone of a town).
+- A child searches its place only inside matching zones.
+- The same mechanism works on every level: continent holds landforms, a mountain region holds canyon, volcano and
+  valleys for settlements, a town holds houses.
+- Today's plot is the special case: a circular zone for one child that gets levelled.
+- A zone says where something may go; a claim says where it may not. Both stay separate.
+- A hand-placed feature outside a zone stays and gets a warning, like `resolve.not_met` and `plot.terrain_change`.
+- The zones of a parent must be known before its children are placed (see section 10).
+
+## 10. Generation order: level by level
+
+Proposal: generate one level of the hierarchy at a time. First every direct child of every parent, then the children of
+those, and so on, instead of finishing one child with all its descendants first.
+
+- Later levels see all earlier levels complete, so no subtree takes space that a sibling of the same level needs.
+- The generator mechanism of milestone 5 already computes the whole plan before every phase. One run per level means
+  the number of runs follows the depth of the hierarchy, not the number of features.
+- It prevents overlap only together with reservation: a parent has to claim its whole space (zones, claims) on its own
+  level.
+- Today the resolver creates the children of a village (market, smith) in the same pass as the village. That is
+  close to depth first and hardly visible while villages are far apart.
+- Dependencies between siblings (smith needs market) stay on one level.
+- Stage tiers (section 3) and hierarchy depth are different orders; features without a parent (rivers, roads) have no
+  depth. Proposal: the tier is the main order, level by level applies inside it.
+
+Open: is a settlement a child of the landform it lies in (removed with it) or only inside one of its zones; an
+exception for a child that only exists if its subtree works (no example yet).
