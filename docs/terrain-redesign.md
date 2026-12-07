@@ -134,7 +134,7 @@ baked again (delete `<world>/plannedworld/plan`), as with the island border.
   growing-blobs method (inside the continent, types by weights).
 - Landform field (one class per cell, soft transitions) for biomes, generators and the settlement search.
 - Shapers: plain (flat, a few blocks above sea), mountain region (ridge and peak profile with seeded noise per feature),
-  plateau, water area. Claims: a plain refuses strong elevations (section 7 of the existing claim mechanism).
+  plateau, water area. Claims: a plain refuses strong elevations (existing claim mechanism, `docs/entwurf-v2.md` section 22).
 - Tests: plain stays within its height band, mountains reach their target, seam invariant (see 9c).
 
 *9c: shared adaptation mechanism and detail features (L).*
