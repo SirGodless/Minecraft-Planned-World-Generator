@@ -36,8 +36,8 @@ The generator mechanism of milestone 5 already runs generators in integer phases
 is computed, so a generator sees everything created so far (`docs/milestone-5.md`). The tiers map onto these phases, so
 no new mechanism is needed. Two consequences:
 
-- Every phase is one full plan run (16384 blocks with two runs took about 26 s). More phases cost more; the effect on
-  very large worlds is not measured.
+- Every phase is one full plan run (16384 blocks with two runs took about 26 s). More phases cost more. A world of 65536
+  blocks needed 251 s for the generation and 194 s for one plan run (spike 3 in section 6).
 - Generated features that shape the terrain cannot carry the conditions of their place (they would see their own
   shape). The generator checks the place beforehand, as hills and lakes do today.
 
@@ -88,15 +88,49 @@ relative (S small, M medium, L large), not time estimates. Every milestone ends 
 the dev server, docs and an entry in `docs/entwurf-v2.md`. Worlds baked before keep their fields; the plan has to be
 baked again (delete `<world>/plannedworld/plan`), as with the island border.
 
-### Spikes before milestone 8 (small, time-boxed)
+### Spikes before milestone 8 (done, results)
 
-1. **Polygon support.** `Geometry.Polygon` exists. Check that the binary codec, the text format, the validator,
-   the plan map and the overlay can store, read and draw polygons. Missing parts become tasks of milestone 8a.
-2. **Grid resolution at world scale.** The prototype grows blobs on 320 by 320 cells (51 blocks per cell at 16384
-   blocks). For a world of 1 million blocks a cell would be about 3000 blocks. Decide the grid size per world size and
-   whether the coast needs noise displacement below the grid (section 8).
-3. **Cost of generator phases** on a larger world (section 3), measured, not assumed.
-4. **How `bound` is declared** on a feature type (section 7), for the canyon as a child.
+1. **Polygon support: works, with gaps.** Tested with a polygon type of 200, 5000 and 50000 vertices: text and binary
+   round trips give identical documents, the validator reports nothing, `PlanRunner` runs with the feature, the large
+   entry goes into the list of large entries of the `GridIndex`. Map and overlay have a drawing path for polygons
+   (read in the code, not looked at: there is no graphical client in the build container). Gaps, all for 8a:
+   - `GeometryMath.distance` between two polygons is quadratic: two polygons of 5000 vertices took 1.5 s per query
+     (measured while another job ran). Conditions and claims with continents need a bounding box prefilter or a
+     spatial structure. A public "contains point" test for geometries is missing too (needed to assign parents by
+     containment); `MapGeometry.inPolygon` works on float arrays in the raster package only.
+   - A single polygon of about 49000 vertices or more does not fit into one map block (`MAX_BLOCK_BYTES` 400000,
+     8 bytes per vertex in the map payload). Not relevant at the planned vertex counts.
+   - The check of generated features tests only the anchor (first vertex of a polygon) against the world, and the
+     validator does not check a ring for self-intersection.
+   - The anchor of a polygon is its first vertex and children lie relative to the anchor of their parent, so
+     generated polygons need a stable first vertex.
+2. **Grid resolution: the shape does not depend on it.** The prototype was changed so that all noise scales, the
+   smoothing radius and the speck size follow the grid size. The same seeds at 160, 320, 640 and 1280 cells give the
+   same land: the overlap with the 320 result (intersection over union) was 0.89 to 0.96 at 160 and 0.92 to 0.98 at
+   640 and 1280; land share and number of continents stayed the same. Run time of the prototype (Node) grew about with
+   the cell count: 0.05 s at 160, 0.15 s at 320, 0.6 s at 640, 2.8 s at 1280. Consequence: the continent grid can be
+   coarse and fixed, for example 512 cells per side for every world size, and the coast below the cell size comes from
+   the simplification tolerance and a seeded noise displacement. Open: how the number of blobs follows the world size.
+3. **Cost of generator phases: much higher than assumed.** Measured with the base extension, random mode, 4 threads
+   (container with 4 cores):
+
+   | World size | Features | Generation (all phases) | One plan run |
+   |---|---|---|---|
+   | 4096 | 16 | 0.9 s | 0.2 s |
+   | 16384 | 260 | 8.8 s | 6.3 s |
+   | 65536 | 4166 | 251 s | 194 s |
+
+   One plan run grows by a factor of about 31 for 16 times the area, so faster than the area. The measurement does not
+   say which part costs most (coarse base fields, fine feature layers or the feature work). Extrapolated, 262144 would
+   need on the order of an hour and a million blocks on the order of a day per plan run; this is an extrapolation, not
+   a measurement. The assumption of section 16 of `docs/entwurf-v2.md` (about 5 hours for 1 million by 1 million) does
+   not hold for the current pipeline. Consequences: a profile of the plan run (per stage) is the first task of
+   milestone 8a, the continent and landform fields have to be coarse (a grid per world, not per 8 blocks), and the
+   number of generator phases has to stay small until the cost is understood.
+4. **`bound`: exists.** A type is `FREE` (can stand alone, default) or `BOUND` (needs a parent, otherwise the
+   validation error `validation.bound_without_parent`). Both name accepted parents with `attachesTo` (a type ID or
+   `tag:...`); a `BOUND` type without `attachesTo` is a startup error. A canyon can therefore be `FREE` with
+   `attachesTo` a mountain region (alone or attached) or `BOUND` (only as a child). No new mechanism is needed.
 
 ### Milestone 8: continents (tier 1)
 
@@ -106,6 +140,11 @@ baked again (delete `<world>/plannedworld/plan`), as with the island border.
 - `BaseFieldsStage` is replaced: no large noise. Height from the coast distance: sea floor, shelf, low plain a few
   blocks above sea level (inland height is a continent parameter). Fine detail noise stays small.
 - Map, overlay and field views show the new fields (`land_mask`, `coast_distance`) and the polygons.
+- First task: a per-stage profile of the plan run (spike 3), then the decision about the coarse grid of the
+  continent fields.
+- Polygon gaps of spike 1: bounding box prefilter or spatial structure for distances, a public contains-point test,
+  a ring validity check (no self-intersection) in the validator, the world check of generated features on the bounds,
+  stable first vertex for generated polygons.
 - Tests: land mask matches the polygon (inside, outside, border), height rises monotonically from the coast to the
   plain, no land on the border, determinism in all modes of the filter list, new reference checksums.
 - Risk: the biggest change so far for the map and every reference value; the biome patches change as well.
@@ -119,7 +158,8 @@ baked again (delete `<world>/plannedworld/plan`), as with the island border.
 - Settings in the plan (default blob count, land share, minimum land share), all with hard bounds.
 - Tests: determinism for any thread count, land share reached, simplified outline against the traced contour
   (deviation and point count), border without land over many seeds, outlines are valid rings.
-- Risk: raster to polygon at large worlds (spike 2); the generator needs a polygon-capable `GeneratorContext`.
+- Grid: fixed coarse grid (for example 512 cells per side) for every world size (spike 2). Risk: the generator needs
+  a polygon-capable `GeneratorContext`; coast detail below the cell size needs the noise displacement.
 
 ### Milestone 9: landforms (tier 2) and the shared adaptation (M to L)
 
