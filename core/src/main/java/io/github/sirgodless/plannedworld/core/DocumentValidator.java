@@ -4,6 +4,7 @@ import io.github.sirgodless.plannedworld.api.ConditionSpec;
 import io.github.sirgodless.plannedworld.api.Feature;
 import io.github.sirgodless.plannedworld.api.FeatureType;
 import io.github.sirgodless.plannedworld.api.Geometry;
+import io.github.sirgodless.plannedworld.api.GeometryMath;
 import io.github.sirgodless.plannedworld.api.LocalizedText;
 import io.github.sirgodless.plannedworld.api.Message;
 import io.github.sirgodless.plannedworld.api.ParamValue;
@@ -76,6 +77,9 @@ public final class DocumentValidator {
 		}
 		if (!geometryMatches(type.geometry(), f.geometry())) {
 			out.add(Message.error(f.id(), src, LocalizedText.of("validation.geometry_kind", f.id(), type.geometry().name())));
+		}
+		if (f.geometry() instanceof Geometry.Polygon ring && GeometryMath.selfIntersects(ring)) {
+			out.add(Message.warning(f.id(), src, LocalizedText.of("validation.polygon_self_intersects", f.id())));
 		}
 		checkParams(f, type, src, out);
 		for (ConditionSpec c : f.conditions()) {

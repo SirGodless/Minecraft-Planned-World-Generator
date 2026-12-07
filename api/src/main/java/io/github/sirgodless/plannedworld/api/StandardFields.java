@@ -39,5 +39,17 @@ public final class StandardFields {
 	 */
 	public static final Id WATER_BODY_AREA = new Id("plannedworld", "water_body_area");
 
+	/**
+	 * Signed distance in blocks to the nearest coast (coarse field, cell size {@link #COAST_CELL_BLOCKS}). Positive on land,
+	 * negative at sea, clamped to plus or minus {@link #COAST_RANGE}. Written from the continents of the plan.
+	 */
+	public static final Id COAST_DISTANCE = new Id("plannedworld", "coast_distance");
+
+	/** Cell size of {@link #COAST_DISTANCE} in blocks. */
+	public static final int COAST_CELL_BLOCKS = 32;
+
+	/** Clamp of {@link #COAST_DISTANCE} in blocks; farther from the coast the value stays at this distance. */
+	public static final double COAST_RANGE = 1024;
+
 	public static final double NO_WATER = -32768;
 }

@@ -52,6 +52,7 @@
 	"plannedworld.layer.terrain_protect": "Feature-Schutz",
 	"plannedworld.layer.water_level": "Wasserstand",
 	"plannedworld.layer.water_body_area": "Wasserkörper-Fläche",
+	"plannedworld.layer.coast_distance": "Küstenabstand",
 	"plannedworld.layer.surface": "Oberflächenblock",
 	"plannedworld.layer.slope": "Hang",
 	"plannedworld.layer.detail": "Feindetail (Rauschen)",

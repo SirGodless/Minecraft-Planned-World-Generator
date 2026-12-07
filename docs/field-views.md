@@ -32,6 +32,7 @@ The panel is scaled down on small windows so that it fits.
 | `terrain_protect` | protection of feature areas from the fine detail (0 to 1) | the same |
 | `water_level` | stored water level of rivers and lakes (nothing where none is set) | level up to which water stands (at least the sea level) |
 | `water_body_area` | area of the water body in square blocks (logarithmic scale) | the same |
+| `coast_distance` | signed distance to the coast in blocks (positive on land, clamped to 1024) | the same |
 | `surface` | stored surface block of features (roads, plots) | surface block of the column |
 | `slope` | slope of the height field (height per block) | the same |
 | `detail` | 0 | fine noise added to the height, in blocks (reduced by the protection) |

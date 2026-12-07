@@ -119,6 +119,7 @@ public final class TerrainSampler {
 		String planBiome = null;
 		String planRule = null;
 		double planWaterBody = 0;
+		double planCoast = 0;
 		if (full) {
 			// What the plan alone says: the same rules with the stored values, without any fine noise (the beach band at its mean)
 			double planGround = ground;
@@ -131,8 +132,9 @@ public final class TerrainSampler {
 				planRule = frozen ? "river.frozen" : "river";
 			}
 			planWaterBody = fields.nearest(StandardFields.WATER_BODY_AREA, px, pz);
+			planCoast = fields.sample(StandardFields.COAST_DISTANCE, px, pz);
 		}
-		return new Probe(base, ground, planT, planM, w, target, protect, wl, pathBlock, planWaterBody, planBiome, planRule,
+		return new Probe(base, ground, planT, planM, w, target, protect, wl, pathBlock, planWaterBody, planCoast, planBiome, planRule,
 				h, top, detail * (1 - protect), t, m, band, slope, water, surface, filler, biome, rule);
 	}
 

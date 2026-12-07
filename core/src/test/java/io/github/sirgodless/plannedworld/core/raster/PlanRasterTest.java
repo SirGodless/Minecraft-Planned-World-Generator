@@ -81,7 +81,7 @@ class PlanRasterTest {
 		// Find two water pixels at different depth and compare their shade
 		int shallow = Integer.MAX_VALUE;
 		int deep = Integer.MIN_VALUE;
-		PlanRaster.Tile t = PlanRaster.render(sampler, DOC.worldSize(), 2, -4, -4);
+		PlanRaster.Tile t = PlanRaster.render(sampler, DOC.worldSize(), 4, -2, -1);
 		int bestShallow = 0;
 		int bestDeep = 0;
 		for (int p = 0; p < t.shade().length; p++) {
@@ -143,7 +143,7 @@ class PlanRasterTest {
 			md.update(t.surface());
 			md.update(t.shade());
 		}
-		assertEquals("a9dacfca7cb6d4561351e7a8d312b594886f54267be2ddbecdf3e767af31c748", HexFormat.of().formatHex(md.digest()));
+		assertEquals("3103a0694fa13296bd82f32da7c54ab02dd39d25b5d5dbb94e046635290810f9", HexFormat.of().formatHex(md.digest()));
 	}
 
 	private static PlanRaster.Surface[] grid(int n, PlanRaster.Surface fill) {

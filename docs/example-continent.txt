@@ -1,0 +1,39 @@
+# Example plan for milestone 8a: one hand-drawn continent with a bay, a hill, a lake and a village.
+# Copy to <world>/plannedworld/plan.txt (only read while no baked plan exists).
+# The polygon of a continent is its coast: land inside, sea outside. The base height follows the distance to the coast
+# (shelf out to 700 blocks, a plain 12 blocks above sea level from 180 blocks inland). Relief comes from features.
+# The ring has one loop (no self-intersection, no holes). Without any continent the world gets one implicit continent.
+
+world size=16384 seed=7
+
+feature mainland plannedworld:continent
+  area
+  v -5200 -3000
+  v -3600 -4800
+  v -1200 -5400
+  v 800 -4600
+  v 2600 -5200
+  v 5000 -3600
+  v 5600 -1000
+  v 4400 600
+  v 4800 2800
+  v 3000 4800
+  v 600 5000
+  v -400 3000
+  v -1800 1400
+  v -3400 3400
+  v -5000 2200
+  v -5600 -800
+
+feature lake1 plannedworld:lake
+  param radius=90
+  at 1500 -1800
+
+feature hill1 plannedworld:hill
+  param radius=250
+  param height=90
+  at -2600 -1600
+
+feature v1 plannedworld:village
+  param radius=120
+  at 1900 -1200

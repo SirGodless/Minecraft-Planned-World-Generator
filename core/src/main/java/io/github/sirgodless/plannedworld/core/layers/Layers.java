@@ -39,6 +39,8 @@ public final class Layers {
 						: p.water()));
 		l.add(new Layer("water_body_area", Ramp.VIRIDIS, s -> 0, s -> 10_000_000, true, "blocks²",
 				(p, m) -> p.planWaterBody() > 0 ? p.planWaterBody() : Double.NaN));
+		l.add(new Layer("coast_distance", Ramp.SIGNED, s -> -StandardFields.COAST_RANGE, s -> StandardFields.COAST_RANGE, false, "blocks",
+				(p, m) -> p.planCoast()));
 		l.add(blockLayer());
 		// Derived by the terrain
 		l.add(new Layer("slope", Ramp.VIRIDIS, s -> 0, s -> 1.5, false, "",

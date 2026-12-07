@@ -11,9 +11,10 @@ import io.github.sirgodless.plannedworld.api.NeedSpec;
 import io.github.sirgodless.plannedworld.api.PlotSpec;
 import java.util.List;
 
-/** The feature types of the base extension: hill, lake, spring, river, road and the first settlement (village, market, smith). */
+/** The feature types of the base extension: continent, hill, lake, spring, river, road and the first settlement (village, market, smith). */
 final class BaseFeatures {
 
+	static final Id CONTINENT = new Id("plannedworld", "continent");
 	static final Id HILL = new Id("plannedworld", "hill");
 	static final Id LAKE = new Id("plannedworld", "lake");
 	static final Id SPRING = new Id("plannedworld", "spring");
@@ -24,6 +25,13 @@ final class BaseFeatures {
 	static final Id SMITH = new Id("plannedworld", "smith");
 
 	private BaseFeatures() {
+	}
+
+	/** Land mass: the polygon is the coast. The distance to it shapes the base height (terrain redesign, section 8a). */
+	static FeatureType continent() {
+		return FeatureType.builder(CONTINENT, GeometryKind.POLYGON)
+				.tags("continent", "land").category("continent").priority(100)
+				.build();
 	}
 
 	static FeatureType hill() {

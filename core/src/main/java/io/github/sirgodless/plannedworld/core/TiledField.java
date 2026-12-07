@@ -31,7 +31,20 @@ public final class TiledField implements FieldGrid {
 	private final int tile;
 	private final int tilesPerSide;
 	private final int threads;
-	private final ConcurrentHashMap<Long, float[]> tiles = new ConcurrentHashMap<>();
+	/**
+	 * Key of a tile in the map. The plain {@code Long} hash is {@code tx ^ tz}, so a field with many tiles puts them into very
+	 * few buckets and every lookup walks a tree. The key value itself (stored in files and sorted for checksums) stays the
+	 * same; only the hash of the map key is mixed.
+	 */
+	private record TileKey(long key) {
+		@Override
+		public int hashCode() {
+			long h = key * 0x9E3779B97F4A7C15L;
+			return (int) (h ^ (h >>> 32));
+		}
+	}
+
+	private final ConcurrentHashMap<TileKey, float[]> tiles = new ConcurrentHashMap<>();
 
 	public TiledField(FieldDef def, long worldSize, int threads) {
 		this.def = def;
@@ -86,7 +99,7 @@ public final class TiledField implements FieldGrid {
 		if (!inside(cx, cz)) {
 			return def.defaultValue();
 		}
-		float[] t = tiles.get(key(cx / tile, cz / tile));
+		float[] t = tiles.get(new TileKey(key(cx / tile, cz / tile)));
 		return t == null ? def.defaultValue() : t[(cz % tile) * tile + (cx % tile)];
 	}
 
@@ -99,7 +112,7 @@ public final class TiledField implements FieldGrid {
 	}
 
 	private float[] tile(int tx, int tz) {
-		return tiles.computeIfAbsent(key(tx, tz), k -> {
+		return tiles.computeIfAbsent(new TileKey(key(tx, tz)), k -> {
 			float[] t = new float[tile * tile];
 			java.util.Arrays.fill(t, (float) def.defaultValue());
 			return t;
@@ -188,16 +201,16 @@ public final class TiledField implements FieldGrid {
 
 	/** Tile keys ascending. */
 	long[] sortedTileKeys() {
-		return tiles.keySet().stream().mapToLong(Long::longValue).sorted().toArray();
+		return tiles.keySet().stream().mapToLong(TileKey::key).sorted().toArray();
 	}
 
 	float[] tileData(long key) {
-		return tiles.get(key);
+		return tiles.get(new TileKey(key));
 	}
 
 	/** Sets a whole tile (when loading). */
 	void putTile(long key, float[] data) {
-		tiles.put(key, data);
+		tiles.put(new TileKey(key), data);
 	}
 
 	static long tileKey(int tx, int tz) {
@@ -209,13 +222,12 @@ public final class TiledField implements FieldGrid {
 		try {
 			MessageDigest md = MessageDigest.getInstance("SHA-256");
 			md.update(def.id().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-			List<Long> keys = new ArrayList<>(tiles.keySet());
-			java.util.Collections.sort(keys);
+			long[] keys = sortedTileKeys();
 			java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocate(8 + tile * tile * 4);
 			for (long k : keys) {
 				buf.clear();
 				buf.putLong(k);
-				for (float v : tiles.get(k)) {
+				for (float v : tiles.get(new TileKey(k))) {
 					buf.putInt(Float.floatToRawIntBits(v));
 				}
 				md.update(buf.array(), 0, buf.position());

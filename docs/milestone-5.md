@@ -27,7 +27,7 @@ A document in **random mode** (`random on` in the text format) gets features fro
 - The random stream of a generator depends on the seed, the generator ID and a key, never on the order or on threads. The result is the same for any thread count (tested, also in the interpreter, with C1 and with one core).
 - The bake checks memory and disk again after the generation, because the generated features enlarge the fine layers.
 
-## Island border (base 0.6.0)
+## Island border (base 0.6.0, replaced in 0.7.0 by the continents of [milestone-8a.md](milestone-8a.md))
 The base height falls to the ocean floor (60 blocks below sea level) towards the border of the world, over a zone of 6 percent of the world size (128 to 1024 blocks), so land never reaches the border. Found on a real client: with plain noise the landmasses were cut off at the border. Worlds that were baked before keep their fields; delete `<world>/plannedworld/plan` to bake again (the reference checksums of the tests changed with this version).
 
 ## Generators of the base extension (0.5.0)

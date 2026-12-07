@@ -242,7 +242,7 @@ class TerrainTest {
 	@Test
 	void referenceTerrainStaysFixed() throws Exception {
 		// If this value changes, the terrain has changed (raise the extension version).
-		assertEquals("bcb48554fbf5c87348a3fd497ec0789afb12d4783ca7235cf5d05cc0b88c8b0e", java.util.HexFormat.of().formatHex(digest(sampler).digest()));
+		assertEquals("34c3f2b46ea569e2461a1bba2a36ba94b4c2741a494f33264aa8c09c96916249", java.util.HexFormat.of().formatHex(digest(sampler).digest()));
 	}
 
 	private static MessageDigest digest(TerrainSampler s) throws Exception {

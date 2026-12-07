@@ -151,10 +151,9 @@ public final class Generation {
 				throw new IllegalStateException(who + "the ID is already used");
 			}
 			if (f == top) { // children are placed relative to their parent
-				double x = f.geometry().anchorX();
-				double z = f.geometry().anchorZ();
-				if (!(x >= -half && x < half && z >= -half && z < half)) {
-					throw new IllegalStateException(who + "the position lies outside the world");
+				io.github.sirgodless.plannedworld.api.Box b = f.geometry().bounds();
+				if (!(b.minX() >= -half && b.maxX() < half && b.minZ() >= -half && b.maxZ() < half)) {
+					throw new IllegalStateException(who + "the shape lies outside the world");
 				}
 			}
 			for (Feature child : f.children()) {

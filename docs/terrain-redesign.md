@@ -127,6 +127,15 @@ baked again (delete `<world>/plannedworld/plan`), as with the island border.
    not hold for the current pipeline. Consequences: a profile of the plan run (per stage) is the first task of
    milestone 8a, the continent and landform fields have to be coarse (a grid per world, not per 8 blocks), and the
    number of generator phases has to stay small until the cost is understood.
+   **Update (milestone 8a):** the gaps are closed except the vertex limit of a map block and the stable first vertex.
+   `GeometryMath.distance` computes the segment lists once and prunes with bounding boxes (the brute-force result is
+   tested), `GeometryMath.contains` and `GeometryMath.selfIntersects` are public, the validator warns with
+   `validation.polygon_self_intersects`, and the world check of generated features uses the bounds of the shape.
+   Rings of 6000 vertices run a distance query in well under 2 s.
+   **Update (measurement after a fix):** the cost in the table below was mostly a hash problem. `TiledField` keyed its
+   tiles with a `Long`, whose hash `x ^ z` collides massively for neighbouring tiles. With a mixed hash key the run at
+   65536 takes 56.0 s per plan run (generation 84.6 s, was 194 s and 251 s) and at 16384 3.4 s (generation 5.3 s).
+   The extrapolations in the text below are therefore too pessimistic; they are not measured again.
 4. **`bound`: exists.** A type is `FREE` (can stand alone, default) or `BOUND` (needs a parent, otherwise the
    validation error `validation.bound_without_parent`). Both name accepted parents with `attachesTo` (a type ID or
    `tag:...`); a `BOUND` type without `attachesTo` is a startup error. A canyon can therefore be `FREE` with
@@ -134,20 +143,19 @@ baked again (delete `<world>/plannedworld/plan`), as with the island border.
 
 ### Milestone 8: continents (tier 1)
 
-*8a: continents in the plan and the smooth base height (L).*
-- Feature type `continent` (polygon, tier 1) in `base`; hand-drawn continents in the text format.
-- Fields: land mask and coast distance, derived from the continent polygons (coarse, sparse where possible).
-- `BaseFieldsStage` is replaced: no large noise. Height from the coast distance: sea floor, shelf, low plain a few
-  blocks above sea level (inland height is a continent parameter). Fine detail noise stays small.
-- Map, overlay and field views show the new fields (`land_mask`, `coast_distance`) and the polygons.
-- First task: a per-stage profile of the plan run (spike 3), then the decision about the coarse grid of the
-  continent fields.
-- Polygon gaps of spike 1: bounding box prefilter or spatial structure for distances, a public contains-point test,
-  a ring validity check (no self-intersection) in the validator, the world check of generated features on the bounds,
-  stable first vertex for generated polygons.
-- Tests: land mask matches the polygon (inside, outside, border), height rises monotonically from the coast to the
-  plain, no land on the border, determinism in all modes of the filter list, new reference checksums.
-- Risk: the biggest change so far for the map and every reference value; the biome patches change as well.
+*8a: continents in the plan and the smooth base height (L). Done, record in `docs/milestone-8a.md`.*
+- Feature type `continent` (polygon) in `base`; hand-drawn continents in the text format.
+- Field `plannedworld:coast_distance` (dense, 32 blocks per cell): signed distance to the coast in blocks, positive on
+  land, clamped to plus or minus 1024. A separate land mask field was not needed: the sign is the mask.
+- `ContinentStage` writes it (exact distance to the polygon edges through a bucket grid, sign by scanline parity). With
+  no continent in the plan an implicit continent (rounded rectangle inset 10 percent of the world side, 128 to 640
+  blocks) keeps land away from the border.
+- `BaseFieldsStage` has no large noise any more: height is a profile over the coast distance (sea floor 60 below sea
+  level reached after 700 blocks, a coast 1 above sea level, a plain 12 above sea level after 180 blocks inland, a
+  gentle undulation of 6 blocks). Moisture is unchanged. Per-continent inland height is not done yet (constants).
+- Field view `coast_distance`; map and overlay already draw polygons.
+- The polygon gaps of spike 1 and the hash problem of spike 3 were fixed first (see the updates above).
+- Risk that came true: every reference value changed; the old "island border" behaviour (base 0.6.0) is replaced.
 
 *8b: generator by growing blobs (L).*
 - Generator `continents` (phase 0) with the method of section 11: blobs from the seed, ring of water blobs at the
@@ -156,6 +164,11 @@ baked again (delete `<world>/plannedworld/plan`), as with the island border.
 - Contour tracing and simplification to polygons (marching squares, tolerance about half a cell); lakes inside a
   continent are own water-area features (a polygon has no holes).
 - Settings in the plan (default blob count, land share, minimum land share), all with hard bounds.
+- **Blob count grows with the world size** (decision of the project owner). Default: proportional to the world side,
+  16 at 16384 blocks, so 4 at 4096 and 64 at 65536, clamped to 4 to 250. The factor is a setting. Rationale: with a
+  fixed count the continents of a huge world would be huge and few; proportional to the side makes them grow, but
+  slower than the world. To be judged with the prototype and real worlds in 8b; the recommendation "up to about 40"
+  of section 11 was made for a world of 16384 blocks.
 - Tests: determinism for any thread count, land share reached, simplified outline against the traced contour
   (deviation and point count), border without land over many seeds, outlines are valid rings.
 - Grid: fixed coarse grid (for example 512 cells per side) for every world size (spike 2). Risk: the generator needs
@@ -293,7 +306,8 @@ A single page prototype (HTML, not in the repository) showed that the method giv
 - The land is smoothed by a majority filter (5 by 5, 0 to 3 passes) and tiny specks are removed. Connected land is a
   continent; water that does not connect to the border is a lake.
 - The result is deterministic for a seed. A run on a 320 by 320 grid takes about 0.2 s in a browser.
-- **Number of blobs:** 4 to 250 are allowed, **the recommendation is up to about 40.** More blobs give more and more
+- **Number of blobs:** 4 to 250 are allowed, **the recommendation is up to about 40** (for 16384 blocks; the default
+  grows with the world size, see milestone 8b). More blobs give more and more
   fragmented archipelagos with winding coasts; fewer, larger continents come from fewer blobs.
 - With 16 blobs and 45 percent land blobs the result is typically 2 to 4 continents plus small islands, with 20 to
   35 percent land, because the water blobs limit the land. A minimum land share is part of the method, see below.

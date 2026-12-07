@@ -58,13 +58,104 @@ public final class GeometryMath {
 		if (insidePolygon(a, firstPoint(b)) || insidePolygon(b, firstPoint(a))) {
 			return 0;
 		}
+		List<Segment> sa = segments(a);
+		List<Segment> sb = segments(b);
+		int n = sb.size();
+		double[] minX = new double[n];
+		double[] maxX = new double[n];
+		double[] minZ = new double[n];
+		double[] maxZ = new double[n];
+		for (int i = 0; i < n; i++) {
+			Segment t = sb.get(i);
+			minX[i] = Math.min(t.ax(), t.bx());
+			maxX[i] = Math.max(t.ax(), t.bx());
+			minZ[i] = Math.min(t.az(), t.bz());
+			maxZ[i] = Math.max(t.az(), t.bz());
+		}
 		double best = Double.MAX_VALUE;
-		for (Segment s : segments(a)) {
-			for (Segment t : segments(b)) {
-				best = Math.min(best, segmentDistance(s, t));
+		// Segment pairs whose boxes are farther apart than the best distance so far cannot improve it. The small margin keeps
+		// the result identical to the plain minimum over all pairs.
+		double limit = Double.MAX_VALUE;
+		for (Segment s : sa) {
+			double sMinX = Math.min(s.ax(), s.bx());
+			double sMaxX = Math.max(s.ax(), s.bx());
+			double sMinZ = Math.min(s.az(), s.bz());
+			double sMaxZ = Math.max(s.az(), s.bz());
+			for (int i = 0; i < n; i++) {
+				double gx = Math.max(0, Math.max(sMinX - maxX[i], minX[i] - sMaxX));
+				double gz = Math.max(0, Math.max(sMinZ - maxZ[i], minZ[i] - sMaxZ));
+				if (gx * gx + gz * gz > limit) {
+					continue;
+				}
+				double d = segmentDistance(s, sb.get(i));
+				if (d < best) {
+					best = d;
+					if (best == 0) {
+						return 0;
+					}
+					double m = best + 1e-6;
+					limit = m * m;
+				}
 			}
 		}
 		return best;
+	}
+
+	/** Whether the point lies inside the geometry. Only polygons contain points (even-odd rule); everything else is false. */
+	public static boolean contains(Geometry g, double x, double z) {
+		return insidePolygon(g, new double[] {x, z});
+	}
+
+	/**
+	 * Whether two edges of the ring cross each other (proper crossings; edges that only touch at their ends or share a vertex
+	 * do not count). A grid over the edges keeps the test close to linear for rings with many points.
+	 */
+	public static boolean selfIntersects(Geometry.Polygon polygon) {
+		List<Segment> segs = segments(polygon);
+		int n = segs.size();
+		if (n < 4) {
+			return false;
+		}
+		Box box = polygon.bounds();
+		double total = 0;
+		for (Segment s : segs) {
+			total += Math.hypot(s.bx() - s.ax(), s.bz() - s.az());
+		}
+		double cell = Math.max(total / n * 2, Math.max(box.maxX() - box.minX(), box.maxZ() - box.minZ()) / 4096);
+		if (!(cell > 0)) {
+			return false;
+		}
+		java.util.Map<Long, List<Integer>> grid = new java.util.HashMap<>();
+		for (int i = 0; i < n; i++) {
+			Segment s = segs.get(i);
+			long x0 = (long) Math.floor((Math.min(s.ax(), s.bx()) - box.minX()) / cell);
+			long x1 = (long) Math.floor((Math.max(s.ax(), s.bx()) - box.minX()) / cell);
+			long z0 = (long) Math.floor((Math.min(s.az(), s.bz()) - box.minZ()) / cell);
+			long z1 = (long) Math.floor((Math.max(s.az(), s.bz()) - box.minZ()) / cell);
+			for (long x = x0; x <= x1; x++) {
+				for (long z = z0; z <= z1; z++) {
+					grid.computeIfAbsent(x * 1_000_003L + z, k -> new java.util.ArrayList<>()).add(i);
+				}
+			}
+		}
+		java.util.Set<Long> tested = new java.util.HashSet<>();
+		for (List<Integer> bucket : grid.values()) {
+			for (int p = 0; p < bucket.size(); p++) {
+				for (int q = p + 1; q < bucket.size(); q++) {
+					int i = bucket.get(p);
+					int j = bucket.get(q);
+					int lo = Math.min(i, j);
+					int hi = Math.max(i, j);
+					if (hi - lo == 1 || (lo == 0 && hi == n - 1)) {
+						continue; // neighbours share a vertex
+					}
+					if (tested.add((long) lo * n + hi) && properlyCross(segs.get(lo), segs.get(hi))) {
+						return true;
+					}
+				}
+			}
+		}
+		return false;
 	}
 
 	private static double[] firstPoint(Geometry g) {

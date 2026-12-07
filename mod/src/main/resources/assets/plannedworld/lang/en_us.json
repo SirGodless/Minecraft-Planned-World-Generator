@@ -52,6 +52,7 @@
 	"plannedworld.layer.terrain_protect": "Feature protection",
 	"plannedworld.layer.water_level": "Water level",
 	"plannedworld.layer.water_body_area": "Water body area",
+	"plannedworld.layer.coast_distance": "Distance to coast",
 	"plannedworld.layer.surface": "Surface block",
 	"plannedworld.layer.slope": "Slope",
 	"plannedworld.layer.detail": "Fine detail (noise)",
