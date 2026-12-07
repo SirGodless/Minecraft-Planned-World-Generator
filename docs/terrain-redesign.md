@@ -123,7 +123,7 @@ baked again (delete `<world>/plannedworld/plan`), as with the island border.
    One plan run grows by a factor of about 31 for 16 times the area, so faster than the area. The measurement does not
    say which part costs most (coarse base fields, fine feature layers or the feature work). Extrapolated, 262144 would
    need on the order of an hour and a million blocks on the order of a day per plan run; this is an extrapolation, not
-   a measurement. The assumption of section 16 of `docs/entwurf-v2.md` (about 5 hours for 1 million by 1 million) does
+   a measurement. The assumption of section 25 of `docs/entwurf-v2.md` (about 5 hours for 1 million by 1 million) does
    not hold for the current pipeline. Consequences: a profile of the plan run (per stage) is the first task of
    milestone 8a, the continent and landform fields have to be coarse (a grid per world, not per 8 blocks), and the
    number of generator phases has to stay small until the cost is understood.
