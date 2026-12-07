@@ -41,7 +41,8 @@ no new mechanism is needed. Two consequences:
 - Generated features that shape the terrain cannot carry the conditions of their place (they would see their own
   shape). The generator checks the place beforehand, as hills and lakes do today.
 
-Open: tier as a field of the feature type or as a convention.
+Decision: the tier is an **optional field of the feature type**. It only gives the rough phase in which the type is
+generated. The real order is computed dynamically (dependencies, parents, priority); a type without a tier gets a default.
 
 ## 4. Fields
 
@@ -104,8 +105,9 @@ Settlements, buildings and roads on the finished natural world come after that a
 - The base replacement changes the map, the biomes and the reference checksums everywhere.
 - Resolution of the landform field for worlds up to 1 million blocks per side: it has to be coarse; not measured.
 - Plan size with many natural features in large worlds: not measured. Cost of several generator phases: see section 3.
-- No generator produces polygons yet. Continent outlines and landform partitions need a method (for example noisy
-  blobs, or regions inside a continent); open.
+- Continent outlines come from the growing-blobs method (section 11). Still open: turning the raster result into
+  polygon outlines for the plan (contour tracing and simplification), and the same for landform partitions inside a
+  continent.
 - How the tiers interact with the shaping order by priority (later features see earlier results through
   `groundHeight` and `protection`).
 
@@ -142,5 +144,29 @@ those, and so on, instead of finishing one child with all its descendants first.
 - Stage tiers (section 3) and hierarchy depth are different orders; features without a parent (rivers, roads) have no
   depth. Proposal: the tier is the main order, level by level applies inside it.
 
-Open: is a settlement a child of the landform it lies in (removed with it) or only inside one of its zones; an
-exception for a child that only exists if its subtree works (no example yet).
+Decision: a settlement is a **child of the landform area it lies in** (removed with it). A hand-placed settlement is
+assigned automatically to the generated or drawn landform that contains it; without one to the continent; in the ocean it
+has no parent. When an area is moved in the editor, its children have to be taken into account (later).
+
+Open: an exception for a child that only exists if its subtree works (no example yet).
+
+## 11. Continents: growing blobs (prototyped)
+
+A single page prototype (HTML, not in the repository) showed that the method gives usable continents.
+
+- The seed produces the blobs: spawn point, growth speed (0.6 to 1.6) and type (land or water, by a land share).
+- Every blob grows until nothing is free any more. A cell belongs to the blob that reaches it first (weighted
+  distance, 8 neighbours). The cost of a step is noisy at two scales, which makes the borders irregular.
+- **A ring of water blobs along the world border.** 28 water blobs sit on the border line and own a band of cells
+  there from the start; they grow inwards slower than the others. Land therefore never touches the border (checked
+  over 40 seeds; the thinnest water layer was 11 of 320 cells).
+- The land is smoothed by a majority filter (5 by 5, 0 to 3 passes) and tiny specks are removed. Connected land is a
+  continent; water that does not connect to the border is a lake.
+- The result is deterministic for a seed. A run on a 320 by 320 grid takes about 0.2 s in a browser.
+- **Number of blobs:** 4 to 250 are allowed, **the recommendation is up to about 40.** More blobs give more and more
+  fragmented archipelagos with winding coasts; fewer, larger continents come from fewer blobs.
+- With 16 blobs and 45 percent land blobs the result is typically 2 to 4 continents plus small islands, with 20 to
+  35 percent land, because the water blobs limit the land. A fixed target for the land share is not part of the
+  method (open).
+- The plan stores polygon outlines, which can be finer than the grid (one cell was 51 blocks at 16384 blocks).
+  Hand-drawn polygons replace or add to generated ones.
