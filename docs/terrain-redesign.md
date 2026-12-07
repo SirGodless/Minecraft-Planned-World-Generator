@@ -105,9 +105,12 @@ Settlements, buildings and roads on the finished natural world come after that a
 - The base replacement changes the map, the biomes and the reference checksums everywhere.
 - Resolution of the landform field for worlds up to 1 million blocks per side: it has to be coarse; not measured.
 - Plan size with many natural features in large worlds: not measured. Cost of several generator phases: see section 3.
-- Continent outlines come from the growing-blobs method (section 11). Still open: turning the raster result into
-  polygon outlines for the plan (contour tracing and simplification), and the same for landform partitions inside a
-  continent.
+- Continent outlines come from the growing-blobs method (section 11). The raster result becomes polygon outlines by
+  contour tracing (marching squares on the lightly smoothed mask) and simplification with a small tolerance (about half
+  a cell), so bays and peninsulas stay. A test compares the simplified outline with the traced contour (deviation and
+  point count). `Geometry.Polygon` has one ring and no holes, so lakes inside a continent are own water-area features.
+  The same method is used for landform partitions inside a continent. Open: finer coast detail below the grid
+  resolution (for example displacement by seeded noise).
 - How the tiers interact with the shaping order by priority (later features see earlier results through
   `groundHeight` and `protection`).
 
@@ -148,7 +151,10 @@ Decision: a settlement is a **child of the landform area it lies in** (removed w
 assigned automatically to the generated or drawn landform that contains it; without one to the continent; in the ocean it
 has no parent. When an area is moved in the editor, its children have to be taken into account (later).
 
-Open: an exception for a child that only exists if its subtree works (no example yet).
+Decision: **dependencies only point downwards.** A child may depend on its parent and on siblings of the same level
+(smith needs market, as today). A parent never depends on its subtree: it does not disappear because a child could not
+be placed. If a parent wants a mandatory child (a village needs a market), the check belongs into the parent's site
+check and the zone capacity (section 9). If a child still does not fit, the parent stays and a warning is reported.
 
 ## 11. Continents: growing blobs (prototyped)
 
@@ -166,7 +172,15 @@ A single page prototype (HTML, not in the repository) showed that the method giv
 - **Number of blobs:** 4 to 250 are allowed, **the recommendation is up to about 40.** More blobs give more and more
   fragmented archipelagos with winding coasts; fewer, larger continents come from fewer blobs.
 - With 16 blobs and 45 percent land blobs the result is typically 2 to 4 continents plus small islands, with 20 to
-  35 percent land, because the water blobs limit the land. A fixed target for the land share is not part of the
-  method (open).
+  35 percent land, because the water blobs limit the land. A minimum land share is part of the method, see below.
 - The plan stores polygon outlines, which can be finer than the grid (one cell was 51 blocks at 16384 blocks).
   Hand-drawn polygons replace or add to generated ones.
+- **Minimum land share:** the plan has a setting (the prototype uses 30 percent as default, 0 switches it off). If the
+  land share is below it, the speed of all land blobs is multiplied by a common factor, found by a bisection between
+  1 and 4 (7 steps). Spawn points, types and layout stay the same; only the land grows. The result stays deterministic
+  for a seed, and a reroll of the whole layout is avoided. If even factor 4 does not reach the share, the best result
+  is used and a warning is reported.
+  Prototype, 40 seeds each: with 16 blobs the mean land share without the setting was 29.7 percent (lowest 13.7), with
+  30 percent set the lowest was 30.0 and the mean factor 1.28 (largest 2.41); with 40 blobs 32.8 percent (lowest 18.9)
+  and a mean factor of 1.08 (largest 1.66). The target was reached in all 80 runs. Cost: up to 9 runs, in the
+  prototype 2 s in the worst case instead of 0.3 s.
