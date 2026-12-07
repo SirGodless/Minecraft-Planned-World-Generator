@@ -80,14 +80,98 @@ the feature type declares how it fits the ground and the core provides the mecha
 Everything else stays Java in the shaper. A declarative rule language is not planned. Common building blocks (point,
 line and area with an adjustable profile) are extracted when repetition shows up.
 
-## 6. Order of work
+## 6. Milestones
 
-1. Continents and smooth base height (replaces the large noise in `BaseFieldsStage`).
-2. Landforms: new types and shapers (mountain, plain, water area, cliff, canyon modifier, volcano), tiers,
-   landform field, claims (a plain refuses strong elevations), the shared adaptation mechanism with the seam test.
-3. Climate from geography and the biome check.
+Order as decided: continents, then landforms, then biomes. Zones and level by level generation follow. Sizes are
+relative (S small, M medium, L large), not time estimates. Every milestone ends with the usual rule: full
+`./gradlew clean check :mod:build` green before the commit, new reference checksums where fields change, a check on
+the dev server, docs and an entry in `docs/entwurf-v2.md`. Worlds baked before keep their fields; the plan has to be
+baked again (delete `<world>/plannedworld/plan`), as with the island border.
 
-Settlements, buildings and roads on the finished natural world come after that and are not part of this draft.
+### Spikes before milestone 8 (small, time-boxed)
+
+1. **Polygon support.** `Geometry.Polygon` exists. Check that the binary codec, the text format, the validator,
+   the plan map and the overlay can store, read and draw polygons. Missing parts become tasks of milestone 8a.
+2. **Grid resolution at world scale.** The prototype grows blobs on 320 by 320 cells (51 blocks per cell at 16384
+   blocks). For a world of 1 million blocks a cell would be about 3000 blocks. Decide the grid size per world size and
+   whether the coast needs noise displacement below the grid (section 8).
+3. **Cost of generator phases** on a larger world (section 3), measured, not assumed.
+4. **How `bound` is declared** on a feature type (section 7), for the canyon as a child.
+
+### Milestone 8: continents (tier 1)
+
+*8a: continents in the plan and the smooth base height (L).*
+- Feature type `continent` (polygon, tier 1) in `base`; hand-drawn continents in the text format.
+- Fields: land mask and coast distance, derived from the continent polygons (coarse, sparse where possible).
+- `BaseFieldsStage` is replaced: no large noise. Height from the coast distance: sea floor, shelf, low plain a few
+  blocks above sea level (inland height is a continent parameter). Fine detail noise stays small.
+- Map, overlay and field views show the new fields (`land_mask`, `coast_distance`) and the polygons.
+- Tests: land mask matches the polygon (inside, outside, border), height rises monotonically from the coast to the
+  plain, no land on the border, determinism in all modes of the filter list, new reference checksums.
+- Risk: the biggest change so far for the map and every reference value; the biome patches change as well.
+
+*8b: generator by growing blobs (L).*
+- Generator `continents` (phase 0) with the method of section 11: blobs from the seed, ring of water blobs at the
+  border, weighted growth with noisy step costs, majority filter, removal of specks.
+- Minimum land share with the bisection factor, warning if it is not reached.
+- Contour tracing and simplification to polygons (marching squares, tolerance about half a cell); lakes inside a
+  continent are own water-area features (a polygon has no holes).
+- Settings in the plan (default blob count, land share, minimum land share), all with hard bounds.
+- Tests: determinism for any thread count, land share reached, simplified outline against the traced contour
+  (deviation and point count), border without land over many seeds, outlines are valid rings.
+- Risk: raster to polygon at large worlds (spike 2); the generator needs a polygon-capable `GeneratorContext`.
+
+### Milestone 9: landforms (tier 2) and the shared adaptation (M to L)
+
+*9a: tiers, parents and dependencies (M).*
+- Optional `tier` on the feature type; the generator phases follow from it. Default tier for types without one.
+- Parent assignment by containment: a hand-placed settlement is assigned to the landform that contains it, else to the
+  continent, in the ocean to none (section 10). The resolver checks that dependencies only point downwards.
+- Tests: assignment cases, rejection of upward dependencies, unchanged behaviour of existing example plans.
+
+*9b: landform types (L).*
+- Polygon types: mountain region, plain, plateau, water area. Partition of a continent into landforms by the same
+  growing-blobs method (inside the continent, types by weights).
+- Landform field (one class per cell, soft transitions) for biomes, generators and the settlement search.
+- Shapers: plain (flat, a few blocks above sea), mountain region (ridge and peak profile with seeded noise per feature),
+  plateau, water area. Claims: a plain refuses strong elevations (section 7 of the existing claim mechanism).
+- Tests: plain stays within its height band, mountains reach their target, seam invariant (see 9c).
+
+*9c: shared adaptation mechanism and detail features (L).*
+- Site check API on the feature type (maximum slope, maximum height difference under the footprint, allowed landforms),
+  anchor mode (relative or absolute, may reshape within bounds), blending limit at the border.
+- Seam invariant test per feature type (maximum height step at the border of the footprint), reported as a plan
+  warning, in the style of `noDryColumnNextToWaterIsLowerThanTheWaterSurface`.
+- Detail types: ridge, cliff (hard edge, 1 block wide transition is possible in the fine fields), volcano, canyon as a
+  child of a mountain region (`in=<parent>`, line shaped, not through the plot mechanism).
+- Existing hills, lakes and rivers are moved onto the mechanism where they violate the invariant; the others keep
+  their shapers.
+- Risk: every existing shaper may fail the new seam test and needs rework; keep the test as a warning first.
+
+### Milestone 10: climate and biomes (M)
+
+- Temperature mode in the plan: `latitude` (default), `noise`, `flat`, with a strength setting; cooling with height
+  stays. Moisture from the distance to water and coast.
+- New climate contribution channel in `ShapeContext` (volcano warms, lake moistens); no feature uses it before the
+  channel and its tests exist.
+- The biome rules stay; the biome map and the field views show the effect. The biome patches are checked again
+  (the smoothing from the map can be reviewed once the base is smooth).
+- Tests: temperature falls towards the poles and with height, moisture falls with the distance to water, the biome
+  reference values are set again.
+
+### Milestone 11: zones and level by level generation (L)
+
+- Zones as data on a feature (section 9); today's `PlotSpec` and `PlotProvider` become the circular special case.
+- Children search their place only inside matching zones; hand-placed children outside a zone stay and get a warning.
+- Generation runs level by level inside a tier (section 10); the parents reserve their space before children are placed.
+- Village, market and smith move onto zones; settlements get their parent by containment (9a).
+- Tests: zone capacity and spacing, reservation before the next level, determinism, unchanged plots of the existing
+  example plans (or new references with a reason).
+
+### Not part of this draft
+
+Buildings and their adaptation to the ground (resolved plan is ready), automatic rivers and roads (pathfinding
+generators), the editor, exploration state, and the permission setting for the map.
 
 ## 7. Decisions
 
