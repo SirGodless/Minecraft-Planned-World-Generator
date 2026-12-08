@@ -157,13 +157,15 @@ baked again (delete `<world>/plannedworld/plan`), as with the island border.
 - The polygon gaps of spike 1 and the hash problem of spike 3 were fixed first (see the updates above).
 - Risk that came true: every reference value changed; the old "island border" behaviour (base 0.6.0) is replaced.
 
-*8b: generator by growing blobs (L).*
+*8b: generator by growing blobs (L). Done, record in `docs/milestone-8b.md`.*
 - Generator `continents` (phase 0) with the method of section 11: blobs from the seed, ring of water blobs at the
   border, weighted growth with noisy step costs, majority filter, removal of specks.
 - Minimum land share with the bisection factor, warning if it is not reached.
 - Contour tracing and simplification to polygons (marching squares, tolerance about half a cell); lakes inside a
   continent are own water-area features (a polygon has no holes).
-- Settings in the plan (default blob count, land share, minimum land share), all with hard bounds.
+- Settings (default blob count, land share, minimum land share), all with hard bounds. **Not done:** the document has no
+  place for settings of a generator yet; the defaults are constants (`ContinentLayout.Params`) with the hard bounds
+  checked. A settings carrier needs its own decision (format change).
 - **Blob count grows with the world size** (decision of the project owner). Default: proportional to the world side,
   16 at 16384 blocks, so 4 at 4096 and 64 at 65536, clamped to 4 to 250. The factor is a setting. Rationale: with a
   fixed count the continents of a huge world would be huge and few; proportional to the side makes them grow, but
@@ -315,8 +317,8 @@ A single page prototype (HTML, not in the repository) showed that the method giv
   Hand-drawn polygons replace or add to generated ones.
 - **Minimum land share:** the plan has a setting (the prototype uses 30 percent as default, 0 switches it off). If the
   land share is below it, the speed of all land blobs is multiplied by a common factor, found by a bisection between
-  1 and 4 (7 steps). Spawn points, types and layout stay the same; only the land grows. The result stays deterministic
-  for a seed, and a reroll of the whole layout is avoided. If even factor 4 does not reach the share, the best result
+  1 and 8 (8 steps; 4 was not enough for one of 40 test seeds). Spawn points, types and layout stay the same; only the land grows. The result stays deterministic
+  for a seed, and a reroll of the whole layout is avoided. If even factor 8 does not reach the share, the best result
   is used and a warning is reported.
   Prototype, 40 seeds each: with 16 blobs the mean land share without the setting was 29.7 percent (lowest 13.7), with
   30 percent set the lowest was 30.0 and the mean factor 1.28 (largest 2.41); with 40 blobs 32.8 percent (lowest 18.9)

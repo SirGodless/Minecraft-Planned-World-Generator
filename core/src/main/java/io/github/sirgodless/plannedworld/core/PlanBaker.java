@@ -71,11 +71,15 @@ public final class PlanBaker {
 		return new BakeEstimate(doc.worldSize(), reg.fields().size(), cells, withPyramid + overhead, withPyramid);
 	}
 
-	/** Sum of the areas of the feature bounds (with influence radius), rough and rounded up. */
+	/** Sum of the areas of the feature bounds (with influence radius) of the features that write fine layers, rough and rounded up. */
 	private static long featureArea(PlanDocument doc, ExtensionRegistry reg) {
 		long area = 0;
 		try {
 			for (io.github.sirgodless.plannedworld.api.PlacedFeature f : GridIndex.build(doc, reg).all()) {
+				io.github.sirgodless.plannedworld.api.FeatureType t = reg.type(f.feature().type()).orElse(null);
+				if (t != null && t.shaper() == null && t.plot() == null && t.plots() == null) {
+					continue; // nothing writes the fine layers for this feature (a continent, for example): its area costs nothing
+				}
 				io.github.sirgodless.plannedworld.api.Box b = f.bounds();
 				area += (long) Math.ceil((b.maxX() - b.minX()) * (b.maxZ() - b.minZ()));
 			}
