@@ -178,10 +178,10 @@ baked again (delete `<world>/plannedworld/plan`), as with the island border.
 
 ### Milestone 9: landforms (tier 2) and the shared adaptation (M to L)
 
-*9a: tiers, parents and dependencies (M).*
+*9a: tiers, parents and dependencies (M). Done, record in `docs/milestone-9a.md`.*
 - Optional `tier` on the feature type; the generator phases follow from it. Default tier for types without one.
 - Parent assignment by containment: a hand-placed settlement is assigned to the landform that contains it, else to the
-  continent, in the ocean to none (section 10). The resolver checks that dependencies only point downwards.
+  continent, in the ocean to none (section 10). The registry checks that dependencies only point from the finer to the coarser level (at startup).
 - Tests: assignment cases, rejection of upward dependencies, unchanged behaviour of existing example plans.
 
 *9b: landform types (L).*

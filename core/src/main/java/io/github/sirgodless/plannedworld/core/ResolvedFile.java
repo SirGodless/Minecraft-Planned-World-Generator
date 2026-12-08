@@ -55,6 +55,8 @@ final class ResolvedFile {
 			} else {
 				p.u8(0);
 			}
+			// Added after version 1 was written; older files end before it
+			p.string(f.area().orElse(""));
 			w.field(T_FEATURE, p.toBytes());
 		}
 		for (Message m : messages) {
@@ -116,12 +118,17 @@ final class ResolvedFile {
 			if (p.u8() != 0) {
 				plot = Optional.of(new Plot(p.f64(), p.f64(), p.f64(), p.string()));
 			}
+			Optional<String> area = Optional.empty();
+			if (p.hasMore()) {
+				String a = p.string();
+				area = a.isEmpty() ? Optional.empty() : Optional.of(a);
+			}
 			ResolvedFeature.Status[] statuses = ResolvedFeature.Status.values();
 			if (status >= statuses.length) {
 				throw new DocumentFormatException("Unknown status " + status);
 			}
 			PlacedFeature placed = index.byId(id).orElseThrow(() -> new DocumentFormatException("Resolution names unknown feature " + id));
-			all.add(new ResolvedFeature(placed, statuses[status], created, weight, plot));
+			all.add(new ResolvedFeature(placed, statuses[status], created, weight, plot, area));
 		}
 		return new BakedPlan.Resolution(new ResolvedPlan(doc, index, all), List.copyOf(messages));
 	}

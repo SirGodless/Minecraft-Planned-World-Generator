@@ -8,6 +8,7 @@ import io.github.sirgodless.plannedworld.api.GeometryMath;
 import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.LocalizedText;
 import io.github.sirgodless.plannedworld.api.Message;
+import io.github.sirgodless.plannedworld.api.Tiers;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -35,7 +36,7 @@ final class ContinentGenerator implements FeatureGenerator {
 
 	@Override
 	public int phase() {
-		return 0;
+		return Tiers.phaseOf(Tiers.CONTINENT);
 	}
 
 	@Override

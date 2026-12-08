@@ -307,6 +307,6 @@ class RandomModeTest {
 	void theGeneratorsRunInPhasesAndByIdWithinAPhase() {
 		assertEquals(List.of("plannedworld:continents", "plannedworld:hills", "plannedworld:lakes", "plannedworld:villages"),
 				REG.generators().stream().map(g -> g.id().toString()).toList());
-		assertEquals(List.of(0, 1, 1, 2), REG.generators().stream().map(FeatureGenerator::phase).toList());
+		assertEquals(List.of(0, 2, 2, 3), REG.generators().stream().map(FeatureGenerator::phase).toList());
 	}
 }

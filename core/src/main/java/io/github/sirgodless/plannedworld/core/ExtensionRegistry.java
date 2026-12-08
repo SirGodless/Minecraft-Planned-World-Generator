@@ -288,6 +288,7 @@ public final class ExtensionRegistry {
 			checkConditionsAndNeeds(t);
 		}
 		checkNeedCycles();
+		checkTiers();
 		for (Stage s : stages.values()) {
 			String source = stageSource.get(s.id());
 			for (Id f : union(union(s.readsFields(), s.writesFields()), s.observesFields())) {
@@ -314,6 +315,32 @@ public final class ExtensionRegistry {
 			FeatureType needed = types.get(n.type());
 			if (needed == null) {
 				throw new RegistryException(source, "Type " + t.id() + ": needs unknown type " + n.type());
+			}
+		}
+	}
+
+	/**
+	 * Dependencies only point from the finer to the coarser level (terrain redesign, section 10): a type needs types of the same
+	 * or a coarser level (a tier number that is not greater), and a part is not coarser than its parent. A parent never depends
+	 * on its subtree. Types without a tier are exempt.
+	 */
+	private void checkTiers() {
+		for (FeatureType t : types.values()) {
+			if (t.tier() == 0) {
+				continue;
+			}
+			for (NeedSpec n : t.needs()) {
+				FeatureType needed = types.get(n.type());
+				if (needed.tier() != 0 && needed.tier() > t.tier()) {
+					throw new RegistryException(typeSource.get(t.id()), "Type " + t.id() + " (tier " + t.tier() + ") needs " + needed.id()
+							+ " of tier " + needed.tier() + ": a type may only need the same or a coarser level");
+				}
+			}
+			for (FeatureType parent : types.values()) {
+				if (parent.tier() != 0 && parent.tier() > t.tier() && parent.accepts(t)) {
+					throw new RegistryException(typeSource.get(t.id()), "Type " + t.id() + " (tier " + t.tier() + ") attaches to "
+							+ parent.id() + " of tier " + parent.tier() + ": a part must not be above its parent");
+				}
 			}
 		}
 	}

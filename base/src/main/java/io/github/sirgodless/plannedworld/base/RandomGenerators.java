@@ -14,6 +14,7 @@ import io.github.sirgodless.plannedworld.api.Message;
 import io.github.sirgodless.plannedworld.api.ParamValue;
 import io.github.sirgodless.plannedworld.api.PlacedFeature;
 import io.github.sirgodless.plannedworld.api.Rng;
+import io.github.sirgodless.plannedworld.api.Tiers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -21,8 +22,9 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * The generators of the random mode in the base extension (milestone 5): hills and lakes (phase 1, they need the land of the
- * continents of phase 0) and villages (phase 2, they look for the lakes of phase 1).
+ * The generators of the random mode in the base extension (milestone 5): hills and lakes (details, phase 2, they need the land of
+ * the continents of phase 0) and villages (settlements, phase 3, they look for the lakes of phase 2). The phases follow from the
+ * tiers of the types ({@link Tiers#phaseOf}); phase 1 is kept free for the landforms.
  *
  * <p>All three scatter points the same way ({@link Scatter}): the number of features follows from a density per square
  * kilometre, the positions are drawn uniformly, and a position is kept if it keeps its distance to other features and
@@ -201,7 +203,7 @@ final class RandomGenerators {
 	/** Hills on land and in shallow water. Hills may overlap each other, but keep away from water and settlements. */
 	static final class Hills extends Scatter {
 		Hills() {
-			super(HILLS, 1, BaseFeatures.HILL, "hill", 0.6, Set.of("water", "settlement"));
+			super(HILLS, Tiers.phaseOf(Tiers.DETAIL), BaseFeatures.HILL, "hill", 0.6, Set.of("water", "settlement"));
 		}
 
 		@Override
@@ -222,7 +224,7 @@ final class RandomGenerators {
 	/** Lakes on gentle land above the sea. Their weight falls with the slope. */
 	static final class Lakes extends Scatter {
 		Lakes() {
-			super(LAKES, 1, BaseFeatures.LAKE, "lake", 0.25, Set.of("water", "settlement", "landform"));
+			super(LAKES, Tiers.phaseOf(Tiers.DETAIL), BaseFeatures.LAKE, "lake", 0.25, Set.of("water", "settlement", "landform"));
 		}
 
 		@Override
@@ -241,10 +243,10 @@ final class RandomGenerators {
 		}
 	}
 
-	/** Villages on gentle land near water (lakes of phase 1 or the sea). */
+	/** Villages on gentle land near water (lakes of phase 2 or the sea). */
 	static final class Villages extends Scatter {
 		Villages() {
-			super(VILLAGES, 2, BaseFeatures.VILLAGE, "village", 0.12, Set.of("water", "settlement"));
+			super(VILLAGES, Tiers.phaseOf(Tiers.SETTLEMENT), BaseFeatures.VILLAGE, "village", 0.12, Set.of("water", "settlement"));
 		}
 
 		@Override

@@ -6,7 +6,7 @@ State: done (base extension 0.8.0). Design: `docs/terrain-redesign.md` (sections
 In random mode (no `plan.txt`, or `random on`) the generator `plannedworld:continents` (phase 0) makes the polygons of the continents from the seed. The base height of milestone 8a follows them. A world is no longer one rounded island but a set of continents and islands with irregular coasts.
 
 - **Hand-placed continents replace the generated ones.** If the document has any `continent` feature of its own, the generator makes nothing. Blocking the type (`block plannedworld:continent`) stops it too. Then the implicit continent applies, as without random mode.
-- Features of the other generators need land, so they now run one phase later: hills and lakes in phase 1, villages in phase 2 (they were 0 and 1). The documents of earlier bakes are not affected, but the random stream of a world with the same seed gives a new plan, because the land is different.
+- Features of the other generators need land, so they now run later: hills and lakes in phase 1, villages in phase 2 (they were 0 and 1). Milestone 9a moved them to 2 and 3, because the phases follow from the tiers of the types ([milestone-9a.md](milestone-9a.md)). The documents of earlier bakes are not affected, but the random stream of a world with the same seed gives a new plan, because the land is different.
 
 ## Method (`ContinentLayout`)
 On a **fixed grid of 512 x 512 cells** for every world size (spike 2: the shape does not depend on the resolution):

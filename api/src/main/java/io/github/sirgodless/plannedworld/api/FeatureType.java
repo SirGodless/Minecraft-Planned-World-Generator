@@ -19,6 +19,7 @@ public record FeatureType(
 		int maxPerParent,
 		String category,
 		int priority,
+		int tier,
 		TerrainShaper shaper,
 		List<ClaimSpec> claims,
 		java.util.SortedMap<String, ClaimResponse> responses,
@@ -75,6 +76,9 @@ public record FeatureType(
 		responses = Collections.unmodifiableSortedMap(new java.util.TreeMap<>(responses));
 		conditions = List.copyOf(conditions);
 		needs = List.copyOf(needs);
+		if (tier < 0 || tier > Tiers.MAX) {
+			throw new IllegalArgumentException("tier must be between 0 and " + Tiers.MAX);
+		}
 		if (maxPerParent < 0) {
 			throw new IllegalArgumentException("maxPerParent must not be negative");
 		}
@@ -105,6 +109,7 @@ public record FeatureType(
 		private int maxPerParent;
 		private String category = "misc";
 		private int priority;
+		private int tier;
 		private TerrainShaper shaper;
 		private final List<ClaimSpec> claims = new ArrayList<>();
 		private final java.util.TreeMap<String, ClaimResponse> responses = new java.util.TreeMap<>();
@@ -167,6 +172,16 @@ public record FeatureType(
 			return this;
 		}
 
+		/**
+		 * Level of the type in the hierarchy of the world, see {@link Tiers}. 0 (the default) means none: such a type is
+		 * not ordered by tier. The tier gives the rough order of generation; dependencies only point to the same or a coarser
+		 * level (a number that is not greater).
+		 */
+		public Builder tier(int t) {
+			this.tier = t;
+			return this;
+		}
+
 		/** Shapes the terrain for features of this type. */
 		public Builder shaper(TerrainShaper s) {
 			this.shaper = s;
@@ -210,7 +225,7 @@ public record FeatureType(
 		}
 
 		public FeatureType build() {
-			return new FeatureType(id, geometry, influenceRadius, tags, params, attachesTo, binding, maxPerParent, category, priority,
+			return new FeatureType(id, geometry, influenceRadius, tags, params, attachesTo, binding, maxPerParent, category, priority, tier,
 					shaper, claims, responses, influenceParam, influenceFactor, conditions, needs, plot, plots);
 		}
 	}

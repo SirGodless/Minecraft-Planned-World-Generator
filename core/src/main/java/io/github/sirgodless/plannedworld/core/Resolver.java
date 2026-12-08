@@ -55,6 +55,8 @@ final class Resolver {
 	private final PlanDocument doc;
 	private final TerrainView terrain;
 	private final Map<String, Node> byId = new HashMap<>();
+	/** Top-level features that are areas of a tier: candidates for the containment of other features. */
+	private final List<Node> areas = new ArrayList<>();
 
 	private enum Status { ACTIVE, NOT_GENERATED }
 
@@ -68,6 +70,8 @@ final class Resolver {
 		boolean evaluating;
 		double weight = 1;
 		Plot plot;
+		/** Area feature (continent, landform) that contains this feature, assigned by containment; {@code null} if none. */
+		Node area;
 		final List<Node> children = new ArrayList<>();
 		final List<Plot> taken = new ArrayList<>();
 
@@ -116,6 +120,11 @@ final class Resolver {
 		for (Feature f : doc.features()) {
 			root.children.add(build(f, root));
 		}
+		for (Node c : root.children) {
+			if (c.type != null && c.type.tier() != 0 && c.type.geometry() == FeatureType.GeometryKind.POLYGON) {
+				areas.add(c);
+			}
+		}
 		processChildren(root, 0);
 		markSkipped(root);
 		PlanDocument resolvedDoc = doc.withFeatures(root.children.stream().map(Resolver::rebuild).toList());
@@ -144,7 +153,7 @@ final class Resolver {
 		for (Node c : n.children) {
 			PlacedFeature placed = index.byId(c.id()).orElseThrow();
 			out.add(new ResolvedFeature(placed, c.status == Status.ACTIVE ? ResolvedFeature.Status.ACTIVE : ResolvedFeature.Status.NOT_GENERATED,
-					c.created, c.weight, Optional.ofNullable(c.plot)));
+					c.created, c.weight, Optional.ofNullable(c.plot), Optional.ofNullable(c.area).map(Node::id)));
 			collect(c, index, out);
 		}
 	}
@@ -190,11 +199,11 @@ final class Resolver {
 		} else if (isBlocked(type)) {
 			n.status = Status.NOT_GENERATED;
 		} else {
-			LocalizedText failure = null;
-			ConditionResult r = evaluateConditions(n, n.x(), n.z());
-			if (r.ok()) {
+			LocalizedText failure = assignArea(n, depth);
+			ConditionResult r = failure == null ? evaluateConditions(n, n.x(), n.z()) : null;
+			if (r != null && r.ok()) {
 				n.weight = r.weight();
-			} else {
+			} else if (r != null) {
 				failure = r.reason();
 			}
 			if (failure == null) {
@@ -214,6 +223,52 @@ final class Resolver {
 		if (n.status == Status.ACTIVE) {
 			processChildren(n, depth);
 		}
+	}
+
+	/**
+	 * A top-level point feature of a tier lies in the area of a higher level that contains it: the most specific one (highest
+	 * tier, then smallest bounds). It is removed with it: if that area does not exist, the feature fails (a generated one is not
+	 * generated, a hand-placed one stays with a warning). Without an area (in the ocean) there is no parent. Returns the reason
+	 * of a failure, otherwise {@code null}.
+	 */
+	private LocalizedText assignArea(Node n, int depth) {
+		if (n.parent == null || n.parent.feature != null || n.type == null || n.type.tier() == 0
+				|| n.type.geometry() != FeatureType.GeometryKind.POINT) {
+			return null;
+		}
+		Node best = null;
+		for (Node a : areas) {
+			if (a == n || a.type.tier() >= n.type.tier()
+					|| !io.github.sirgodless.plannedworld.api.GeometryMath.contains(a.abs, n.x(), n.z())) {
+				continue;
+			}
+			if (best == null || moreSpecific(a, best)) {
+				best = a;
+			}
+		}
+		n.area = best;
+		if (best == null) {
+			return null;
+		}
+		if (!best.evaluating) {
+			evaluate(best, depth);
+		}
+		if (best.status == Status.NOT_GENERATED) {
+			return LocalizedText.of("resolve.area_not_generated", n.id(), best.id());
+		}
+		return null;
+	}
+
+	private static boolean moreSpecific(Node a, Node b) {
+		if (a.type.tier() != b.type.tier()) {
+			return a.type.tier() > b.type.tier();
+		}
+		double areaA = (a.abs.bounds().maxX() - a.abs.bounds().minX()) * (a.abs.bounds().maxZ() - a.abs.bounds().minZ());
+		double areaB = (b.abs.bounds().maxX() - b.abs.bounds().minX()) * (b.abs.bounds().maxZ() - b.abs.bounds().minZ());
+		if (areaA != areaB) {
+			return areaA < areaB;
+		}
+		return a.id().compareTo(b.id()) < 0;
 	}
 
 	private boolean isBlocked(FeatureType t) {

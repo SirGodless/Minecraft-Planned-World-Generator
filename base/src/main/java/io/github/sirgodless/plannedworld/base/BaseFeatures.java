@@ -9,6 +9,7 @@ import io.github.sirgodless.plannedworld.api.FeatureType.ParamSpec;
 import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.NeedSpec;
 import io.github.sirgodless.plannedworld.api.PlotSpec;
+import io.github.sirgodless.plannedworld.api.Tiers;
 import java.util.List;
 
 /** The feature types of the base extension: continent, hill, lake, spring, river, road and the first settlement (village, market, smith). */
@@ -31,6 +32,7 @@ final class BaseFeatures {
 	static FeatureType continent() {
 		return FeatureType.builder(CONTINENT, GeometryKind.POLYGON)
 				.tags("continent", "land").category("continent").priority(100)
+				.tier(Tiers.CONTINENT)
 				.build();
 	}
 
@@ -38,6 +40,7 @@ final class BaseFeatures {
 		return FeatureType.builder(HILL, GeometryKind.POINT)
 				.influenceRadius(10).influenceFromParam("radius", 1)
 				.tags("landform").category("landform").priority(40)
+				.tier(Tiers.DETAIL)
 				.param(ParamSpec.number("radius", 10, 600, 150))
 				.param(ParamSpec.number("height", -150, 300, 40))
 				.claim(new ClaimSpec("water", 0, "radius", 0.6))
@@ -49,6 +52,7 @@ final class BaseFeatures {
 		return FeatureType.builder(LAKE, GeometryKind.POINT)
 				.influenceRadius(120).influenceFromParam("radius", 1.5)
 				.tags("water", "water_source", "water_sink").category("water").priority(30)
+				.tier(Tiers.DETAIL)
 				.param(ParamSpec.number("radius", 3, 600, 40))
 				.param(ParamSpec.number("depth", 1, 60, 6))
 				.param(ParamSpec.number("bank_width", 1, 100, 8))
@@ -61,6 +65,7 @@ final class BaseFeatures {
 		return FeatureType.builder(SPRING, GeometryKind.POINT)
 				.influenceRadius(80).influenceFromParam("radius", 1.5)
 				.tags("water", "water_source").category("water").priority(30)
+				.tier(Tiers.DETAIL)
 				.param(ParamSpec.number("radius", 1, 20, 3))
 				.param(ParamSpec.number("depth", 1, 10, 2))
 				.param(ParamSpec.number("bank_width", 1, 30, 5))
@@ -73,6 +78,7 @@ final class BaseFeatures {
 		return FeatureType.builder(RIVER, GeometryKind.POLYLINE)
 				.influenceRadius(160).influenceFromParam("width", 1)
 				.tags("water").category("water").priority(20)
+				.tier(Tiers.DETAIL)
 				.param(ParamSpec.number("width", 1, 200, 8))
 				.param(ParamSpec.number("depth", 0.5, 30, 3))
 				.param(ParamSpec.number("bank_width", 1, 60, 6))
@@ -89,6 +95,7 @@ final class BaseFeatures {
 		return FeatureType.builder(ROAD, GeometryKind.POLYLINE)
 				.influenceRadius(100).influenceFromParam("width", 1)
 				.tags("road").category("transport").priority(10)
+				.tier(Tiers.NETWORK)
 				.param(ParamSpec.number("width", 1, 40, 4))
 				.param(ParamSpec.choice("surface", List.of("dirt_path", "gravel", "cobblestone"), "dirt_path"))
 				.param(ParamSpec.number("max_grade", 0.05, 1, 0.3))
@@ -102,6 +109,7 @@ final class BaseFeatures {
 		return FeatureType.builder(VILLAGE, GeometryKind.POINT)
 				.influenceFromParam("radius", 1)
 				.tags("settlement").category("settlement").priority(50)
+				.tier(Tiers.SETTLEMENT)
 				.param(ParamSpec.number("radius", 20, 400, 80))
 				.plots(new VillagePlots())
 				.build();
@@ -111,6 +119,7 @@ final class BaseFeatures {
 	static FeatureType market() {
 		return FeatureType.builder(MARKET, GeometryKind.POINT)
 				.influenceRadius(0).tags("market").category("settlement").priority(40)
+				.tier(Tiers.SETTLEMENT)
 				.binding(FeatureType.Binding.BOUND).attachesTo("tag:settlement").maxPerParent(1)
 				.plot(PlotSpec.of("center", 9, 4, Blocks.COBBLESTONE))
 				.build();
@@ -120,6 +129,7 @@ final class BaseFeatures {
 	static FeatureType smith() {
 		return FeatureType.builder(SMITH, GeometryKind.POINT)
 				.influenceRadius(0).tags("craft").category("settlement").priority(30)
+				.tier(Tiers.SETTLEMENT)
 				.binding(FeatureType.Binding.BOUND).attachesTo("tag:settlement").maxPerParent(1)
 				.need(NeedSpec.createIfMissing(MARKET))
 				.plot(PlotSpec.of("inner", 6, 4, Blocks.GRAVEL))

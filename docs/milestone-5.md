@@ -33,10 +33,10 @@ The base height falls to the ocean floor (60 blocks below sea level) towards the
 ## Generators of the base extension (0.5.0)
 | Generator | Phase | Makes | Conditions of the place |
 | --- | --- | --- | --- |
-| `plannedworld:continents` | 0 | `continent` polygons (since 8b, see [milestone-8b.md](milestone-8b.md)); the phases below were 0 and 1 before | none |
-| `plannedworld:hills` | 1 | `hill` (radius 60 to 250, height from the radius) | ground not deeper than 5 blocks under the sea; keeps away from water and settlements |
-| `plannedworld:lakes` | 1 | `lake` (radius 15 to 70, depth 3 to 10) | ground 4 to 70 blocks above the sea, `gentle_slope` (weight); keeps away from water, settlements and hills |
-| `plannedworld:villages` | 2 | `village` with a `smith` inside (the smith needs a market, which the core creates) | height 3 to 90 above the sea, `gentle_slope` (weight), `near_water` within 500 blocks (lakes of phase 1 or the sea); keeps away from water and settlements |
+| `plannedworld:continents` | 0 | `continent` polygons (since 8b, see [milestone-8b.md](milestone-8b.md)); the phases below were 0 and 1 before; they follow from the tiers of the types since 9a, see [milestone-9a.md](milestone-9a.md) | none |
+| `plannedworld:hills` | 2 | `hill` (radius 60 to 250, height from the radius) | ground not deeper than 5 blocks under the sea; keeps away from water and settlements |
+| `plannedworld:lakes` | 2 | `lake` (radius 15 to 70, depth 3 to 10) | ground 4 to 70 blocks above the sea, `gentle_slope` (weight); keeps away from water, settlements and hills |
+| `plannedworld:villages` | 3 | `village` with a `smith` inside (the smith needs a market, which the core creates) | height 3 to 90 above the sea, `gentle_slope` (weight), `near_water` within 500 blocks (lakes of phase 2 or the sea); keeps away from water and settlements |
 
 New condition `plannedworld:gentle_slope` (`max_slope`, `sample_distance`): fails above the limit, weight 1 on flat ground falling to 0 at the limit.
 
