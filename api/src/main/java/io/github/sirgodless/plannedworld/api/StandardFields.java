@@ -51,5 +51,20 @@ public final class StandardFields {
 	/** Clamp of {@link #COAST_DISTANCE} in blocks; farther from the coast the value stays at this distance. */
 	public static final double COAST_RANGE = 1024;
 
+	/**
+	 * Class of the landform that contains the cell (coarse field, cell size {@link #COAST_CELL_BLOCKS}), as a whole number:
+	 * 0 plain (also where no landform is drawn), 1 mountains, 2 plateau, 3 water area. Read with {@code nearest}, it is a
+	 * class and not a quantity. For generators and biomes.
+	 */
+	public static final Id LANDFORM = new Id("plannedworld", "landform");
+
+	/** Height in blocks that the landforms add to the base height (coarse field, smooth, negative for water areas). */
+	public static final Id LANDFORM_HEIGHT = new Id("plannedworld", "landform_height");
+
+	public static final int LANDFORM_PLAIN = 0;
+	public static final int LANDFORM_MOUNTAINS = 1;
+	public static final int LANDFORM_PLATEAU = 2;
+	public static final int LANDFORM_WATER = 3;
+
 	public static final double NO_WATER = -32768;
 }

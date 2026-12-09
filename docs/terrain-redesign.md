@@ -184,7 +184,7 @@ baked again (delete `<world>/plannedworld/plan`), as with the island border.
   continent, in the ocean to none (section 10). The registry checks that dependencies only point from the finer to the coarser level (at startup).
 - Tests: assignment cases, rejection of upward dependencies, unchanged behaviour of existing example plans.
 
-*9b: landform types (L).*
+*9b: landform types (L). Done, record in `docs/milestone-9b.md`; the effect is in the coarse base height, claims for plains are not done.*
 - Polygon types: mountain region, plain, plateau, water area. Partition of a continent into landforms by the same
   growing-blobs method (inside the continent, types by weights).
 - Landform field (one class per cell, soft transitions) for biomes, generators and the settlement search.

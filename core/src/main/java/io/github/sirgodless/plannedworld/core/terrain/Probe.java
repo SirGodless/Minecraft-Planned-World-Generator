@@ -16,6 +16,8 @@ package io.github.sirgodless.plannedworld.core.terrain;
  * @param planSurface stored surface block of the features (0 if none)
  * @param planWaterBody area of the water body in square blocks (0 if none); only set by {@link TerrainSampler#probe}
  * @param planCoast signed distance to the coast in blocks, positive on land (interpolated); only set by {@link TerrainSampler#probe}
+ * @param planLandform landform class of the cell (0 plain, 1 mountains, 2 plateau, 3 water area); only set by {@link TerrainSampler#probe}
+ * @param planLandformHeight height that the landforms add to the base height, in blocks (interpolated); only set by {@link TerrainSampler#probe}
  * @param planBiome biome from the stored values alone; only set by {@link TerrainSampler#probe}
  * @param planRule rule that chose it; only set by {@link TerrainSampler#probe}
  * @param height final height before rounding (ground plus detail)
@@ -34,7 +36,7 @@ package io.github.sirgodless.plannedworld.core.terrain;
 public record Probe(
 		double planHeight, double planGround, double planTemperature, double planMoisture,
 		double planWeight, double planTarget, double planProtect, double planWaterLevel, int planSurface,
-		double planWaterBody, double planCoast, String planBiome, String planRule,
+		double planWaterBody, double planCoast, double planLandform, double planLandformHeight, String planBiome, String planRule,
 		double height, int top, double detail, double temperature, double moisture, double beachBand, double slope,
 		int water, int surface, int filler, String biome, String rule) {
 }

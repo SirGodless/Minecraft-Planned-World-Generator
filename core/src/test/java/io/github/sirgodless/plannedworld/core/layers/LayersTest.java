@@ -205,6 +205,6 @@ class LayersTest {
 				}
 			}
 		}
-		assertEquals("7b7bd48208ada04d4d15857dcf913bc4ce8b01dc024042046104d931cf04e17f", HexFormat.of().formatHex(md.digest()));
+		assertEquals("0fcc2412f27a72141353d0d845b5af0c7b7aa230faf770f4ef282b3ba2ca075b", HexFormat.of().formatHex(md.digest()));
 	}
 }

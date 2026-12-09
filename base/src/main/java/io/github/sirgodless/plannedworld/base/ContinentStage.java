@@ -65,7 +65,7 @@ final class ContinentStage implements Stage {
 	}
 
 	/** Polygon of a continent with its crossings per cell row (scanline parity). */
-	private static final class Ring {
+	static final class Ring {
 		final double minX;
 		final double maxX;
 		final double minZ;

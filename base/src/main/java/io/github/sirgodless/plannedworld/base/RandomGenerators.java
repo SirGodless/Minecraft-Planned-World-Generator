@@ -44,7 +44,7 @@ final class RandomGenerators {
 	}
 
 	static List<FeatureGenerator> all() {
-		return List.of(new ContinentGenerator(), new Hills(), new Lakes(), new Villages());
+		return List.of(new ContinentGenerator(), new LandformGenerator(), new Hills(), new Lakes(), new Villages());
 	}
 
 	private static double round(double v) {

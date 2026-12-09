@@ -28,7 +28,7 @@ public final class BaseExtension implements Extension {
 
 	@Override
 	public String version() {
-		return "0.9.0";
+		return "0.10.0";
 	}
 
 	@Override
@@ -44,7 +44,13 @@ public final class BaseExtension implements Extension {
 		registry.field(new FieldDef(StandardFields.SURFACE, 1, 0, true));
 		registry.field(new FieldDef(StandardFields.WATER_BODY_AREA, CELL_BLOCKS, 0));
 		registry.field(new FieldDef(StandardFields.COAST_DISTANCE, StandardFields.COAST_CELL_BLOCKS, -StandardFields.COAST_RANGE));
+		registry.field(new FieldDef(StandardFields.LANDFORM, StandardFields.COAST_CELL_BLOCKS, StandardFields.LANDFORM_PLAIN));
+		registry.field(new FieldDef(StandardFields.LANDFORM_HEIGHT, StandardFields.COAST_CELL_BLOCKS, 0));
 		registry.featureType(BaseFeatures.continent());
+		registry.featureType(BaseFeatures.plain());
+		registry.featureType(BaseFeatures.mountains());
+		registry.featureType(BaseFeatures.plateau());
+		registry.featureType(BaseFeatures.waterArea());
 		registry.featureType(BaseFeatures.hill());
 		registry.featureType(BaseFeatures.lake());
 		registry.featureType(BaseFeatures.spring());
@@ -60,6 +66,7 @@ public final class BaseExtension implements Extension {
 			registry.generator(generator);
 		}
 		registry.stage(new ContinentStage());
+		registry.stage(new LandformStage());
 		registry.stage(new BaseFieldsStage());
 		registry.stage(new ClimateStage());
 		registry.stage(new ShapeStage());

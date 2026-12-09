@@ -34,7 +34,7 @@ class PlanRunnerTest {
 	@Test
 	void aWorldWithoutFeaturesWorks() {
 		PlanResult r = PlanRunner.run(emptyWorld(4096, 1), registry(), 1);
-		assertEquals(List.of("plannedworld:continents", "plannedworld:base_fields", "plannedworld:climate", "plannedworld:shape", "plannedworld:water_bodies",
+		assertEquals(List.of("plannedworld:continents", "plannedworld:landforms", "plannedworld:base_fields", "plannedworld:climate", "plannedworld:shape", "plannedworld:water_bodies",
 				"plannedworld:resolve", "plannedworld:plots"), r.stageOrder().stream().map(Id::toString).toList());
 		double h = r.fields().get(BaseExtension.HEIGHT).sample(0, 0);
 		assertTrue(h >= 40 && h <= 120, "Height " + h);
@@ -63,9 +63,9 @@ class PlanRunnerTest {
 	void referenceWorldChecksumStaysFixed() {
 		// If this value changes, the base landscape has changed (raise the extension version).
 		PlanResult r = PlanRunner.run(emptyWorld(4096, 12345), registry(), 4);
-		assertEquals("a1475a6e75a9221cd09e2378efc18efc4af0fbcfe23f23caa21ea76cc6c5bec0", r.fieldsChecksum());
+		assertEquals("200aab7810d2885b2aba09ff321eeed65e896fa53787f18bc59bca2399d12d00", r.fieldsChecksum());
 		// The fields of milestone 3 are bit-identical: milestone 4 only added the field of the water bodies
-		assertEquals("8d54dbe48b5e71ba16911f8acacbbc9368d4f653972ca1233de760553e046d91", r.fieldsChecksumExcept(StandardFields.WATER_BODY_AREA));
+		assertEquals("8d54dbe48b5e71ba16911f8acacbbc9368d4f653972ca1233de760553e046d91", r.fieldsChecksumExcept(StandardFields.WATER_BODY_AREA, StandardFields.LANDFORM, StandardFields.LANDFORM_HEIGHT));
 	}
 
 	@Test

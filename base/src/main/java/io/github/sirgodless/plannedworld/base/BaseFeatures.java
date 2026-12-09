@@ -16,6 +16,10 @@ import java.util.List;
 final class BaseFeatures {
 
 	static final Id CONTINENT = new Id("plannedworld", "continent");
+	static final Id PLAIN = new Id("plannedworld", "plain");
+	static final Id MOUNTAINS = new Id("plannedworld", "mountains");
+	static final Id PLATEAU = new Id("plannedworld", "plateau");
+	static final Id WATER_AREA = new Id("plannedworld", "water_area");
 	static final Id HILL = new Id("plannedworld", "hill");
 	static final Id LAKE = new Id("plannedworld", "lake");
 	static final Id SPRING = new Id("plannedworld", "spring");
@@ -33,6 +37,41 @@ final class BaseFeatures {
 		return FeatureType.builder(CONTINENT, GeometryKind.POLYGON)
 				.tags("continent", "land").category("continent").priority(100)
 				.tier(Tiers.CONTINENT)
+				.build();
+	}
+
+	/** Plain: a landform that adds nothing to the base height. Drawn to carve a flat area out of a larger landform. */
+	static FeatureType plain() {
+		return FeatureType.builder(PLAIN, GeometryKind.POLYGON)
+				.tags("landform_area", "plain").category("landform_area").priority(90)
+				.tier(Tiers.LANDFORM)
+				.build();
+	}
+
+	/** Mountain region: raises the base height towards ridges and peaks. {@code height}: the offset at the highest peaks. */
+	static FeatureType mountains() {
+		return FeatureType.builder(MOUNTAINS, GeometryKind.POLYGON)
+				.tags("landform_area", "mountains").category("landform_area").priority(90)
+				.tier(Tiers.LANDFORM)
+				.param(ParamSpec.number("height", 30, 900, 260))
+				.build();
+	}
+
+	/** Plateau: a raised, flat-topped area. {@code height}: how far the top lies above the plain. */
+	static FeatureType plateau() {
+		return FeatureType.builder(PLATEAU, GeometryKind.POLYGON)
+				.tags("landform_area", "plateau").category("landform_area").priority(90)
+				.tier(Tiers.LANDFORM)
+				.param(ParamSpec.number("height", 10, 400, 70))
+				.build();
+	}
+
+	/** Water area: a large inland sea or lake basin. {@code depth}: the depth below sea level at the middle. */
+	static FeatureType waterArea() {
+		return FeatureType.builder(WATER_AREA, GeometryKind.POLYGON)
+				.tags("landform_area", "water").category("landform_area").priority(90)
+				.tier(Tiers.LANDFORM)
+				.param(ParamSpec.number("depth", 3, 120, 25))
 				.build();
 	}
 

@@ -53,6 +53,8 @@
 	"plannedworld.layer.water_level": "Wasserstand",
 	"plannedworld.layer.water_body_area": "Wasserkörper-Fläche",
 	"plannedworld.layer.coast_distance": "Küstenabstand",
+	"plannedworld.layer.landform": "Landschaftsform",
+	"plannedworld.layer.landform_height": "Höhe der Landschaftsform",
 	"plannedworld.layer.surface": "Oberflächenblock",
 	"plannedworld.layer.slope": "Hang",
 	"plannedworld.layer.detail": "Feindetail (Rauschen)",

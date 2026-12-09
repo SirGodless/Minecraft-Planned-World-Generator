@@ -83,7 +83,12 @@ final class ContinentGenerator implements FeatureGenerator {
 
 	/** The first outline of the ladder that is a ring without self-intersection, otherwise {@code null}. */
 	static ContinentOutline.Ring validRing(ContinentOutline.Ring raw, double cell, long noiseSeed) {
-		for (double[] step : LADDER) {
+		return validRing(raw, cell, noiseSeed, LADDER);
+	}
+
+	/** Like {@link #validRing(ContinentOutline.Ring, double, long)} with a ladder of {detail, tolerance} steps of its own. */
+	static ContinentOutline.Ring validRing(ContinentOutline.Ring raw, double cell, long noiseSeed, double[][] ladder) {
+		for (double[] step : ladder) {
 			ContinentOutline.Ring ring = ContinentOutline.finish(raw, cell, noiseSeed, step[0], step[1]);
 			if (ring == null) {
 				continue;

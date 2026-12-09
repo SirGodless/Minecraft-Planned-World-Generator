@@ -1,0 +1,39 @@
+# Example plan for milestone 9b: one continent with mountains, a plateau and a water area (a sea inside the land).
+# Copy to <world>/plannedworld/plan.txt (only read while no baked plan exists).
+# Landform polygons lie inside a continent. Where no polygon is, the land is a plain (class 0, the default).
+# mountains: param height (30..900, the highest ridge, default 260); plateau: param height (10..400, default 70);
+# water_area: param depth (3..120, default 25). Where polygons overlap, the smaller one wins.
+# The effect is smooth: the edges are ramps about 280 blocks wide, and raised landforms fade out towards the coast.
+
+world size=8192 seed=5
+
+feature mainland plannedworld:continent
+  area
+  v -3500 -3500
+  v 3500 -3500
+  v 3500 3500
+  v -3500 3500
+
+feature alps plannedworld:mountains
+  param height=400
+  area
+  v -2500 -2500
+  v -1100 -2500
+  v -1100 -1100
+  v -2500 -1100
+
+feature table plannedworld:plateau
+  param height=100
+  area
+  v 1100 -2500
+  v 2500 -2500
+  v 2500 -1100
+  v 1100 -1100
+
+feature lagoon plannedworld:water_area
+  param depth=30
+  area
+  v -700 1100
+  v 700 1100
+  v 700 2500
+  v -700 2500

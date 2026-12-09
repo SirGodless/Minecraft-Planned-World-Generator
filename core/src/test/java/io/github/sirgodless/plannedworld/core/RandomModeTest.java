@@ -93,7 +93,7 @@ class RandomModeTest {
 	void theGeneratedDocumentChecksumStaysFixed() {
 		PlanDocument small = DocumentText.parse("world size=4096 seed=5\nrandom on\n", 1, REG);
 		Generation.Result r = Generation.run(small, REG, BakeOptions.defaults(2));
-		assertEquals("ecee7891b84bf4fdcd6dbc7bf731e233001047ad5f53ae1f5a41292ffcadaa77", DocumentCodec.checksum(r.document()));
+		assertEquals("9a879d65fa775efc35f336954325dd6e610eaa0ad5a1755eed96f3ec8dbc9066", DocumentCodec.checksum(r.document()));
 		assertTrue(r.document().features().size() > 5);
 	}
 
@@ -237,6 +237,47 @@ class RandomModeTest {
 	}
 
 	@Test
+	void landformsAreGeneratedInsideTheContinents() {
+		PlanDocument doc = generated.document();
+		List<Feature> landforms = new java.util.ArrayList<>();
+		for (String t : List.of("plannedworld:mountains", "plannedworld:plateau", "plannedworld:water_area")) {
+			landforms.addAll(ofType(doc, t));
+		}
+		assertFalse(landforms.isEmpty(), "landforms of a generated world");
+		assertFalse(ofType(doc, "plannedworld:mountains").isEmpty());
+		assertTrue(ofType(doc, "plannedworld:plain").isEmpty(), "plains are the default and get no polygon");
+		Set<String> ids = landforms.stream().map(Feature::id).collect(Collectors.toSet());
+		assertEquals(landforms.size(), ids.size(), "ids are unique");
+		for (Feature f : landforms) {
+			assertEquals("plannedworld:landforms", f.origin().generator());
+		}
+	}
+
+	@Test
+	void landformsAreNotGeneratedWhenOneIsPlacedByHand() {
+		String text = """
+				world size=8192 seed=5
+				random on
+				feature ridge plannedworld:mountains
+				  area
+				  v -500 -500
+				  v 500 -500
+				  v 500 500
+				  v -500 500
+				""";
+		PlanDocument doc = Generation.run(DocumentText.parse(text, 1, REG), REG, BakeOptions.defaults(2)).document();
+		assertEquals(1, ofType(doc, "plannedworld:mountains").size());
+		assertTrue(ofType(doc, "plannedworld:plateau").isEmpty());
+		assertTrue(ofType(doc, "plannedworld:water_area").isEmpty());
+	}
+
+	@Test
+	void landformsDoNotDependOnTheNumberOfThreads() {
+		PlanDocument one = Generation.run(input, REG, BakeOptions.defaults(1)).document();
+		assertEquals(DocumentCodec.checksum(one), DocumentCodec.checksum(generated.document()));
+	}
+
+	@Test
 	void blockingTheTypeStopsTheContinentGenerator() {
 		PlanDocument doc = Generation.run(input.withBlocked(List.of("plannedworld:continent")), REG, BakeOptions.defaults(2)).document();
 		assertTrue(ofType(doc, "plannedworld:continent").isEmpty());
@@ -305,8 +346,9 @@ class RandomModeTest {
 
 	@Test
 	void theGeneratorsRunInPhasesAndByIdWithinAPhase() {
-		assertEquals(List.of("plannedworld:continents", "plannedworld:hills", "plannedworld:lakes", "plannedworld:villages"),
+		assertEquals(List.of("plannedworld:continents", "plannedworld:landforms", "plannedworld:hills", "plannedworld:lakes",
+				"plannedworld:villages"),
 				REG.generators().stream().map(g -> g.id().toString()).toList());
-		assertEquals(List.of(0, 2, 2, 3), REG.generators().stream().map(FeatureGenerator::phase).toList());
+		assertEquals(List.of(0, 1, 2, 2, 3), REG.generators().stream().map(FeatureGenerator::phase).toList());
 	}
 }

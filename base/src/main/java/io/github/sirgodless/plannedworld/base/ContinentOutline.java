@@ -41,9 +41,14 @@ final class ContinentOutline {
 
 	/** Raw contour loops of the land (inside on the left), one per piece of land, with the vertices of the marching squares. */
 	static List<Ring> trace(ContinentLayout.Result r, long worldSize) {
-		int n = r.n();
-		double cell = (double) worldSize / n;
-		double half = worldSize / 2.0;
+		return trace(r.n(), r.land(), -worldSize / 2.0, -worldSize / 2.0, (double) worldSize / r.n());
+	}
+
+	/**
+	 * Contour loops of a mask on a square grid of {@code n x n} cells. Cell {@code (i, j)} has its centre at
+	 * {@code (originX + (i + 0.5) * cell, originZ + (j + 0.5) * cell)}.
+	 */
+	static List<Ring> trace(int n, byte[] land, double originX, double originZ, double cell) {
 		// 3 x 3 average of the mask: the contour at 0.5 is smooth below the cell size; one-cell necks and specks fall away
 		float[] s = new float[n * n];
 		for (int z = 0; z < n; z++) {
@@ -54,7 +59,7 @@ final class ContinentOutline {
 						int px = x + dx;
 						int pz = z + dz;
 						if (px >= 0 && pz >= 0 && px < n && pz < n) {
-							sum += r.land()[pz * n + px];
+							sum += land[pz * n + px];
 						}
 					}
 				}
@@ -81,9 +86,9 @@ final class ContinentOutline {
 				}
 				// edges in order T (a to b), R (b to c), B (c to d), L (d to a)
 				int m = 0;
-				double xa = -half + (i + 0.5) * cell;
+				double xa = originX + (i + 0.5) * cell;
 				double xb = xa + cell;
-				double za = -half + (j + 0.5) * cell;
+				double za = originZ + (j + 0.5) * cell;
 				double zb = za + cell;
 				if (ia != ib) {
 					keys[m] = 2L * (j * (long) n + i);
