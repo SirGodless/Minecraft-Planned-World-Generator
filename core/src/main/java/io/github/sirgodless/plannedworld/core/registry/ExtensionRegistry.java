@@ -102,6 +102,9 @@ public final class ExtensionRegistry {
 		for (FeatureGenerator g : io.github.sirgodless.plannedworld.core.plots.PlotGenerator.forTypes(reg.types())) {
 			reg.addGenerator("core", g);
 		}
+		for (FeatureGenerator g : io.github.sirgodless.plannedworld.core.plots.PlotFiller.forTypes(reg.types())) {
+			reg.addGenerator("core", g);
+		}
 		reg.checkConsistency();
 		reg.order = reg.computeOrder();
 		return reg;
