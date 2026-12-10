@@ -12,5 +12,5 @@
   - `core`: `document` (codec, text, validation), `condition`, `registry`, `resolve`, `run` (plan runner, generation), `bake`, `util`, `layers`, `raster`, `terrain`.
   - `base`: `continent`, `landform`, `terrain`, `shape`, `settlement`, `random`, `grid`. Only `BaseExtension`, `BaseFeatures` and `BaseConditions` stay in the root.
   - `mod`: `map` (server), `client`, `debug`, `worldgen`.
-- Dependencies point one way: `base` sub packages do not use each other in a circle (`grid` knows no other sub package). A class that is needed by two packages belongs in the lower one.
+- Sub packages of `base` do not depend on each other in a circle (`grid` knows no other sub package; the root package is only used for the type and condition names of `BaseFeatures`/`BaseConditions`). A class that is needed by two packages belongs in the lower one.
 - Tests live in the package of the class they test.
