@@ -470,5 +470,29 @@ Stand der Abstimmung vom 10.12.2026. Anlass: Ein Gebirge am Rand eines Kontinent
 - Neu nötig: Überlappungsprüfung Polygon gegen Polygon (`GeometryMath`), Bedingungen mit Bereichsergebnis, Plot-Registry.
 - **Zirkel bei der Küste:** Die weiche Küste liegt heute in der groben Basishöhe, die früh berechnet wird, die Plots entstehen später. Entscheidung: Die harte Kante (Klippe) wirkt erst in den feinen Feldern nach den Plots (Formstufe). Die grobe Basishöhe muss am Gebirgsrand schon steil genug sein. Parameter `coast_fade` am Gebirge (0 bis 400 Blöcke, heute fest 400) steuert, wie weit die grobe Höhe zur Küste ausblendet.
 - **Reihenfolge:** Zuerst der Plot-Mechanismus (Meilenstein 9c), das Dorf wird darauf umgestellt. Danach die Klippe und die weiteren Detail-Typen (Grat, Vulkan, Schlucht), danach der Siedlungsplaner.
-- Offen: genaue Gestalt der Bedingungen mit Bereichsergebnis, Obergrenze der Plots pro Feature, Speicherformat der Plot-Definitionen im Textformat.
+
+**Festgelegt am 10.12.2026 (ersetzt die offenen Punkte)**
+
+*Bedingungen.* Es gibt keine neue Art von Bedingung. Ein Plot-Typ nennt Abfragen (`where`), dieselben Bedingungen wie bei Feature-Typen (zum Beispiel `near_water` bei der Schmiede). Der Kern wertet sie auf einem Raster im Elternfeature punktweise aus (`ConditionContext.x()/z()` ist die Kandidatenposition). Wo alle zutreffen, ist Platz. Zusammenhängende Treffer bilden einen Bereich; daraus wird je nach Form ein Plot geschnitten oder gewachsen. Wie bei den Haus-Prototypen legt der Plot-Typ also indirekt über seine Abfragen fest, wo er existieren darf. Neue Abfragen (zum Beispiel "Land mit Meer in Reichweite") entstehen mit den Typen, die sie brauchen.
+
+*Mengen.* Ein Plot-Typ legt so viele Plots an, wie in den Bereich passen. Er kann begrenzen: `count min/max` (absolut pro Elternfeature), `cover min/max` (Anteil der Fläche, in der alle Abfragen zutreffen, den die Plots belegen dürfen, 0 bis 1) und `gap` (Mindestabstand; 0 heißt dicht an dicht, ein großer Wert weit verstreut). Zu wenige Plots sind eine Warnung (wie bei `must_have`), kein Fehler. Eine feste Obergrenze des Kerns gibt es nicht; wer viele Plots auf engem Raum will, setzt `gap` klein und `count` hoch, und umgekehrt.
+
+*Plot-Typen* sind Code in der Erweiterung (Builder, wie Feature-Typen): erlaubte Eltern-Typen (`in`), `where`, Form (`circle`, `rect`, `path`, `blob`), `size` (Spanne der Zielfläche für gewachsene Plots), `count`, `cover`, `gap`, `fill` (Füllwahrscheinlichkeit). Ein Feature-Typ nennt mit `fitsPlot` die Plot-Typen, in die er passt, und mit `consumesPlot`, ob er den Plot verbraucht.
+
+*Textformat.* Das Dokument enthält nur Plot-Instanzen, als normale `feature`-Einträge mit Plot-Typ, `in=<Elternfeature>` und einer Form-Zeile. Koordinaten sind Weltkoordinaten (ein Gebirge hat keinen sinnvollen Anker):
+```
+feature alps/p1 plannedworld:coast_plot in=alps generated=plots
+  blob -2400 -1200 speed=1.0 seed=123 size=40000
+feature alps/p2 plannedworld:coast_plot in=alps
+  circle -2000 -1800 r=60
+feature alps/p3 plannedworld:coast_plot in=alps
+  rect -1500 -2000 w=120 d=80 rot=30
+feature alps/p4 plannedworld:coast_plot in=alps
+  path
+  v -2400 -1000
+  v -2200 -1000
+  v -2200 -900
+feature alps/cliff1 plannedworld:cliff in=alps/p1
+```
+Die Form-Zeile hält die Definition; das Polygon rechnet der Kern daraus und speichert es beim Backen. Blob: Ursprung, Wachstumsgeschwindigkeit, Seed und Zielfläche `size` (Blöcke²); er wächst nur dort, wo alle Abfragen des Typs zutreffen, nicht in andere Plots, und hört bei `size` oder am Rand des Bereichs auf. Die Zielfläche kommt aus der Spanne des Plot-Typs (gewürfelt aus dem Seed) und kann im Plan überschrieben werden. `generated=plots` ist der Plot-Generator des Kerns; ohne `generated=` ist der Plot von Hand gesetzt und bleibt immer. Ein Feature mit `in=<Plot>` liegt in diesem Plot.
 
