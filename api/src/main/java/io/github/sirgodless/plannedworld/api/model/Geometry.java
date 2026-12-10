@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Position of a feature in block coordinates. For children relative to the anchor of the parent. */
+/** Position of a feature in block coordinates. For children relative to the anchor of the parent, except areas (world coordinates). */
 public sealed interface Geometry {
 
 	/** First point of the geometry, reference point for children. */
@@ -13,6 +13,14 @@ public sealed interface Geometry {
 	double anchorZ();
 
 	Geometry translated(double dx, double dz);
+
+	/**
+	 * Absolute position of a feature whose parent has the anchor ({@code dx}, {@code dz}): points and lines lie relative to
+	 * the anchor of their parent, areas (landforms, plots) always use world coordinates.
+	 */
+	static Geometry worldAbsolute(Geometry g, double dx, double dz) {
+		return g instanceof Polygon ? g : g.translated(dx, dz);
+	}
 
 	/** Bounding rectangle. */
 	Box bounds();
@@ -88,12 +96,30 @@ public sealed interface Geometry {
 		}
 	}
 
-	record Polygon(List<PointGeom> ring) implements Geometry {
+	/**
+	 * Closed outline. A plot also keeps the definition of its shape ({@code shape}, may be {@code null}); the ring is
+	 * then the outline of it (for a blob first only the seed, after the resolution the grown outline).
+	 */
+	record Polygon(List<PointGeom> ring, PlotShape shape) implements Geometry {
 		public Polygon {
 			if (ring.size() < 3) {
 				throw new IllegalArgumentException("Polygon needs at least 3 points");
 			}
 			ring = List.copyOf(ring);
+		}
+
+		public Polygon(List<PointGeom> ring) {
+			this(ring, null);
+		}
+
+		/** Polygon of a shape definition (for a blob the seed outline). */
+		public static Polygon of(PlotShape shape) {
+			return new Polygon(shape.outline(), shape);
+		}
+
+		/** The same shape with another outline (the grown outline of a blob). */
+		public Polygon withRing(List<PointGeom> newRing) {
+			return new Polygon(newRing, shape);
 		}
 
 		@Override
@@ -108,7 +134,8 @@ public sealed interface Geometry {
 
 		@Override
 		public Geometry translated(double dx, double dz) {
-			return new Polygon(ring.stream().map(p -> new PointGeom(p.x() + dx, p.z() + dz)).toList());
+			return new Polygon(ring.stream().map(p -> new PointGeom(p.x() + dx, p.z() + dz)).toList(),
+					shape == null ? null : shape.translated(dx, dz));
 		}
 
 		@Override

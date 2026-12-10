@@ -139,7 +139,7 @@ final class Resolver {
 	}
 
 	private Node build(Feature f, Node parent) {
-		Geometry abs = f.geometry().translated(parent.x(), parent.z());
+		Geometry abs = Geometry.worldAbsolute(f.geometry(), parent.x(), parent.z());
 		Node n = new Node(f, parent, reg.type(f.type()).orElse(null), abs);
 		byId.put(f.id(), n);
 		for (Feature c : f.children()) {

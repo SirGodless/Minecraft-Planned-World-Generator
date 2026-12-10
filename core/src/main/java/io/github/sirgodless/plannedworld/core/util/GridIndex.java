@@ -17,7 +17,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
- * Spatial index with a fixed grid. Children lie relative to the anchor of the parent and are resolved
+ * Spatial index with a fixed grid. Children lie relative to the anchor of the parent (areas always use world coordinates) and are resolved
  * to absolute positions here. Results are sorted by feature ID and do not depend on the insertion order.
  */
 public final class GridIndex implements FeatureIndex {
@@ -46,7 +46,7 @@ public final class GridIndex implements FeatureIndex {
 
 	/** Returns the bounds of the subtree. */
 	private Box place(Feature f, String parentId, double dx, double dz, ExtensionRegistry reg) {
-		Geometry abs = f.geometry().translated(dx, dz);
+		Geometry abs = Geometry.worldAbsolute(f.geometry(), dx, dz);
 		double radius = reg.type(f.type()).map(t -> t.influence(f)).orElse(0.0);
 		Box bounds = abs.bounds().expand(radius);
 		for (Feature c : f.children()) {

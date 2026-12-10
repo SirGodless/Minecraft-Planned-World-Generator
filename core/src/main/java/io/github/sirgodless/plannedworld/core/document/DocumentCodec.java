@@ -6,6 +6,7 @@ import io.github.sirgodless.plannedworld.api.model.Feature;
 import io.github.sirgodless.plannedworld.api.model.Geometry;
 import io.github.sirgodless.plannedworld.api.model.ParamValue;
 import io.github.sirgodless.plannedworld.api.model.PlanDocument;
+import io.github.sirgodless.plannedworld.api.model.PlotShape;
 import io.github.sirgodless.plannedworld.api.model.RawField;
 import io.github.sirgodless.plannedworld.core.util.Bin;
 import io.github.sirgodless.plannedworld.core.util.Crc;
@@ -346,15 +347,80 @@ public final class DocumentCodec {
 				}
 			}
 			case Geometry.Polygon pg -> {
-				w.u8(2);
+				// Kind 2: plain outline; kind 3: outline with the definition of a plot shape
+				w.u8(pg.shape() == null ? 2 : 3);
 				w.varint(pg.ring().size());
 				for (Geometry.PointGeom p : pg.ring()) {
 					w.f64(p.x());
 					w.f64(p.z());
 				}
+				if (pg.shape() != null) {
+					encodeShape(w, pg.shape());
+				}
 			}
 		}
 		return w.toBytes();
+	}
+
+	private static void encodeShape(Bin.Writer w, PlotShape s) {
+		switch (s) {
+			case PlotShape.Circle c -> {
+				w.u8(0);
+				w.f64(c.x());
+				w.f64(c.z());
+				w.f64(c.radius());
+			}
+			case PlotShape.Rect q -> {
+				w.u8(1);
+				w.f64(q.x());
+				w.f64(q.z());
+				w.f64(q.width());
+				w.f64(q.depth());
+				w.f64(q.rotation());
+			}
+			case PlotShape.Path p -> {
+				w.u8(2);
+				w.varint(p.points().size());
+				for (Geometry.PointGeom g : p.points()) {
+					w.f64(g.x());
+					w.f64(g.z());
+				}
+			}
+			case PlotShape.Blob b -> {
+				w.u8(3);
+				w.f64(b.x());
+				w.f64(b.z());
+				w.f64(b.speed());
+				w.i64(b.seed());
+				w.f64(b.size());
+			}
+		}
+	}
+
+	private static PlotShape decodeShape(Bin.Reader r) {
+		int kind = r.u8();
+		try {
+			switch (kind) {
+				case 0:
+					return new PlotShape.Circle(r.f64(), r.f64(), r.f64());
+				case 1:
+					return new PlotShape.Rect(r.f64(), r.f64(), r.f64(), r.f64(), r.f64());
+				case 2: {
+					int n = r.count(16);
+					List<Geometry.PointGeom> points = new ArrayList<>(n);
+					for (int i = 0; i < n; i++) {
+						points.add(new Geometry.PointGeom(r.f64(), r.f64()));
+					}
+					return new PlotShape.Path(points);
+				}
+				case 3:
+					return new PlotShape.Blob(r.f64(), r.f64(), r.f64(), r.i64(), r.f64());
+				default:
+					throw new DocumentFormatException("Unknown plot shape " + kind);
+			}
+		} catch (IllegalArgumentException e) {
+			throw new DocumentFormatException("Invalid plot shape: " + e.getMessage());
+		}
 	}
 
 	private static Geometry decodeGeometry(Bin.Reader r) {
@@ -377,13 +443,14 @@ public final class DocumentCodec {
 				}
 				return new Geometry.Polyline(vs);
 			}
-			case 2: {
+			case 2:
+			case 3: {
 				int n = r.count(16);
 				List<Geometry.PointGeom> ring = new ArrayList<>(n);
 				for (int i = 0; i < n; i++) {
 					ring.add(new Geometry.PointGeom(r.f64(), r.f64()));
 				}
-				return new Geometry.Polygon(ring);
+				return new Geometry.Polygon(ring, kind == 3 ? decodeShape(r) : null);
 			}
 			default:
 				throw new DocumentFormatException("Unknown geometry kind " + kind);

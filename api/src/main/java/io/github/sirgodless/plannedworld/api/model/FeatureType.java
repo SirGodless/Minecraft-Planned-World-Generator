@@ -31,7 +31,10 @@ public record FeatureType(
 		List<ConditionSpec> conditions,
 		List<NeedSpec> needs,
 		PlotSpec plot,
-		PlotProvider plots) {
+		PlotProvider plots,
+		PlotRules plotRules,
+		SortedSet<String> fitsPlot,
+		boolean consumesPlot) {
 
 	public enum GeometryKind { POINT, POLYLINE, POLYGON }
 
@@ -79,6 +82,10 @@ public record FeatureType(
 		responses = Collections.unmodifiableSortedMap(new java.util.TreeMap<>(responses));
 		conditions = List.copyOf(conditions);
 		needs = List.copyOf(needs);
+		fitsPlot = Collections.unmodifiableSortedSet(new TreeSet<>(fitsPlot));
+		if (plotRules != null && geometry != GeometryKind.POLYGON) {
+			throw new IllegalArgumentException("A plot type has polygon geometry");
+		}
 		if (tier < 0 || tier > Tiers.MAX) {
 			throw new IllegalArgumentException("tier must be between 0 and " + Tiers.MAX);
 		}
@@ -90,6 +97,10 @@ public record FeatureType(
 	/** Conditions that apply to a feature: its own, otherwise the defaults of the type. */
 	public List<ConditionSpec> conditionsOf(Feature f) {
 		return f.conditions().isEmpty() ? conditions : f.conditions();
+	}
+
+	public boolean isPlotType() {
+		return plotRules != null;
 	}
 
 	/** Key for texts (localization): {@code feature.namespace.name}. */
@@ -122,6 +133,9 @@ public record FeatureType(
 		private final List<NeedSpec> needs = new ArrayList<>();
 		private PlotSpec plot;
 		private PlotProvider plots;
+		private PlotRules plotRules;
+		private final TreeSet<String> fitsPlot = new TreeSet<>();
+		private boolean consumesPlot;
 
 		private Builder(Id id, GeometryKind geometry) {
 			this.id = id;
@@ -227,9 +241,32 @@ public record FeatureType(
 			return this;
 		}
 
+		/**
+		 * Makes this a plot type (design doc, section 39): the parents are the {@code attachesTo} entries, the queries are the
+		 * conditions of the type.
+		 */
+		public Builder plotRules(PlotRules r) {
+			this.plotRules = r;
+			return this;
+		}
+
+		/** Plot types that features of this type fit into (a feature of this type may stand in a plot of one of them). */
+		public Builder fitsPlot(Id... plotTypes) {
+			for (Id id : plotTypes) {
+				fitsPlot.add(id.toString());
+			}
+			return this;
+		}
+
+		/** Whether a feature of this type uses up the plot it stands in (no other feature may take it). */
+		public Builder consumesPlot(boolean c) {
+			this.consumesPlot = c;
+			return this;
+		}
+
 		public FeatureType build() {
 			return new FeatureType(id, geometry, influenceRadius, tags, params, attachesTo, binding, maxPerParent, category, priority, tier,
-					shaper, claims, responses, influenceParam, influenceFactor, conditions, needs, plot, plots);
+					shaper, claims, responses, influenceParam, influenceFactor, conditions, needs, plot, plots, plotRules, fitsPlot, consumesPlot);
 		}
 	}
 

@@ -293,6 +293,7 @@ public final class ExtensionRegistry {
 		}
 		checkNeedCycles();
 		checkTiers();
+		checkPlotTypes();
 		for (Stage s : stages.values()) {
 			String source = stageSource.get(s.id());
 			for (Id f : union(union(s.readsFields(), s.writesFields()), s.observesFields())) {
@@ -345,6 +346,30 @@ public final class ExtensionRegistry {
 					throw new RegistryException(typeSource.get(t.id()), "Type " + t.id() + " (tier " + t.tier() + ") attaches to "
 							+ parent.id() + " of tier " + parent.tier() + ": a part must not be above its parent");
 				}
+			}
+		}
+	}
+
+	/** Plot types (design doc, section 39): they are bound to parents, and the types that fit into a plot name plot types. */
+	private void checkPlotTypes() {
+		for (FeatureType t : types.values()) {
+			String source = typeSource.get(t.id());
+			if (t.isPlotType()) {
+				if (t.binding() != FeatureType.Binding.BOUND || t.attachesTo().isEmpty()) {
+					throw new RegistryException(source, "Plot type " + t.id() + " has to be bound (attachesTo) to the types that offer it");
+				}
+				if (!t.fitsPlot().isEmpty()) {
+					throw new RegistryException(source, "Plot type " + t.id() + " cannot itself fit into a plot");
+				}
+			}
+			for (String plotType : t.fitsPlot()) {
+				FeatureType plot = types.get(Id.parse(plotType));
+				if (plot == null || !plot.isPlotType()) {
+					throw new RegistryException(source, "Type " + t.id() + ": fitsPlot names " + plotType + ", which is not a plot type");
+				}
+			}
+			if (t.consumesPlot() && t.fitsPlot().isEmpty()) {
+				throw new RegistryException(source, "Type " + t.id() + " consumes a plot but fits into none");
 			}
 		}
 	}

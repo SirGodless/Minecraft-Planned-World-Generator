@@ -7,6 +7,7 @@ import io.github.sirgodless.plannedworld.api.model.FeatureType;
 import io.github.sirgodless.plannedworld.api.model.Geometry;
 import io.github.sirgodless.plannedworld.api.model.ParamValue;
 import io.github.sirgodless.plannedworld.api.model.PlanDocument;
+import io.github.sirgodless.plannedworld.api.model.PlotShape;
 import io.github.sirgodless.plannedworld.core.condition.CoreConditions;
 import io.github.sirgodless.plannedworld.core.registry.ExtensionRegistry;
 import java.util.ArrayList;
@@ -20,7 +21,8 @@ import java.util.TreeSet;
 /**
  * Text format of the plan document for debugging, tests and the time before the editor (design doc, section 16,
  * item 16). The storage format remains the binary format. The text has no unknown fields and no references.
- * A child names its parent with {@code in=<id>} (the parent comes first) and lies relative to the anchor of the parent.
+ * A child names its parent with {@code in=<id>} (the parent comes first) and lies relative to the anchor of the parent;
+ * features with an area or a plot shape (see below) always use world coordinates.
  * {@code condition} lines belong to the feature above them. The combinations {@code plannedworld:all},
  * {@code plannedworld:any} and {@code plannedworld:not} open a block that {@code end} closes.
  *
@@ -51,6 +53,8 @@ import java.util.TreeSet;
  *   v 0 0
  *   v 10 0
  *   v 10 10
+ * feature p1 plannedworld:coast_plot in=l1
+ *   circle 100 200 r=60                  (or: rect X Z w= d= [rot=], path + v lines, blob X Z [speed=] [seed=] size=)
  * </pre>
  */
 public final class DocumentText {
@@ -58,7 +62,7 @@ public final class DocumentText {
 	private DocumentText() {
 	}
 
-	private enum Kind { POINT, LINE, AREA }
+	private enum Kind { POINT, LINE, AREA, PATH, SHAPE }
 
 	/** Reads a document. With a registry, parameters are typed by their schema, otherwise by their spelling. */
 	public static PlanDocument parse(String text, long defaultSeed, ExtensionRegistry reg) {
@@ -153,6 +157,29 @@ public final class DocumentText {
 						need(cur != null && t.length == 1, n, "area after a feature");
 						cur.geometry(Kind.AREA, n);
 					}
+					case "circle" -> {
+						need(cur != null && t.length >= 4, n, "circle <x> <z> r=<radius> after a feature");
+						Map<String, String> kv = shapeValues(t, 3, n, "r");
+						cur.shape(new PlotShape.Circle(doubleOf(t[1], n), doubleOf(t[2], n), doubleOf(kv.get("r"), n)), n);
+					}
+					case "rect" -> {
+						need(cur != null && t.length >= 5, n, "rect <x> <z> w=<width> d=<depth> [rot=<degrees>] after a feature");
+						Map<String, String> kv = shapeValues(t, 3, n, "w", "d", "rot");
+						need(kv.containsKey("w") && kv.containsKey("d"), n, "rect needs w= and d=");
+						cur.shape(new PlotShape.Rect(doubleOf(t[1], n), doubleOf(t[2], n), doubleOf(kv.get("w"), n), doubleOf(kv.get("d"), n),
+								kv.containsKey("rot") ? doubleOf(kv.get("rot"), n) : 0), n);
+					}
+					case "blob" -> {
+						need(cur != null && t.length >= 4, n, "blob <x> <z> [speed=<factor>] [seed=<number>] size=<area> after a feature");
+						Map<String, String> kv = shapeValues(t, 3, n, "speed", "seed", "size");
+						need(kv.containsKey("size"), n, "blob needs size=");
+						cur.shape(new PlotShape.Blob(doubleOf(t[1], n), doubleOf(t[2], n), kv.containsKey("speed") ? doubleOf(kv.get("speed"), n) : 1,
+								kv.containsKey("seed") ? longOf(kv.get("seed"), n) : 0, doubleOf(kv.get("size"), n)), n);
+					}
+					case "path" -> {
+						need(cur != null && t.length == 1, n, "path after a feature");
+						cur.geometry(Kind.PATH, n);
+					}
 					case "condition" -> {
 						need(cur != null && t.length >= 2, n, "condition <type> [name=value ...] after a feature");
 						Id type = Id.parse(t[1]);
@@ -174,7 +201,8 @@ public final class DocumentText {
 						(open.isEmpty() ? cur.conditions : open.peek().children).add(c.build());
 					}
 					case "v" -> {
-						need(cur != null && t.length >= 3 && cur.kind != null && cur.kind != Kind.POINT, n, "v <x> <z> [name=value ...] after line or area");
+						need(cur != null && t.length >= 3 && (cur.kind == Kind.LINE || cur.kind == Kind.AREA || cur.kind == Kind.PATH), n,
+								"v <x> <z> [name=value ...] after line, area or path");
 						cur.vertices.add(new double[] {doubleOf(t[1], n), doubleOf(t[2], n)});
 						Map<String, Double> attrs = new TreeMap<>();
 						for (Map.Entry<String, String> e : keyValues(t, 3, n).entrySet()) {
@@ -253,6 +281,17 @@ public final class DocumentText {
 		return kv;
 	}
 
+	/** Name=value pairs of a shape line; only the listed names are allowed. */
+	private static Map<String, String> shapeValues(String[] t, int from, int line, String... allowed) {
+		Map<String, String> kv = keyValues(t, from, line);
+		for (String key : kv.keySet()) {
+			if (!List.of(allowed).contains(key)) {
+				throw new DocumentTextException(line, "Unknown argument: " + key);
+			}
+		}
+		return kv;
+	}
+
 	private static long longOf(String s, int line) {
 		try {
 			return Long.parseLong(s);
@@ -286,6 +325,7 @@ public final class DocumentText {
 		final TreeMap<String, ParamValue> params = new TreeMap<>();
 		final List<double[]> vertices = new ArrayList<>();
 		final List<Map<String, Double>> vertexAttrs = new ArrayList<>();
+		PlotShape shape;
 
 		Builder(String id, Id type, Optional<FeatureType> schema, int line) {
 			this.id = id;
@@ -301,13 +341,18 @@ public final class DocumentText {
 			kind = k;
 		}
 
+		void shape(PlotShape s, int line) {
+			geometry(Kind.SHAPE, line);
+			shape = s;
+		}
+
 		ParamValue typed(String name, String value, int line) {
 			return typedValue(schema.map(FeatureType::params).orElse(List.of()), name, value, line);
 		}
 
 		Feature build() {
 			if (kind == null) {
-				throw new DocumentTextException(line, "Feature " + id + " has no geometry (at, line or area)");
+				throw new DocumentTextException(line, "Feature " + id + " has no geometry (at, line, area, path, circle, rect or blob)");
 			}
 			Geometry g;
 			switch (kind) {
@@ -326,6 +371,17 @@ public final class DocumentText {
 						v.add(new Geometry.Vertex(vertices.get(i)[0], vertices.get(i)[1], vertexAttrs.get(i)));
 					}
 					g = new Geometry.Polyline(v);
+				}
+				case SHAPE -> g = Geometry.Polygon.of(shape);
+				case PATH -> {
+					if (vertices.size() < 3) {
+						throw new DocumentTextException(line, "Feature " + id + ": path needs at least three points");
+					}
+					List<Geometry.PointGeom> r = new ArrayList<>();
+					for (double[] p : vertices) {
+						r.add(new Geometry.PointGeom(p[0], p[1]));
+					}
+					g = Geometry.Polygon.of(new PlotShape.Path(r));
 				}
 				default -> {
 					if (vertices.size() < 3) {
@@ -441,18 +497,40 @@ public final class DocumentText {
 					sb.append('\n');
 				}
 			}
-			case Geometry.Polygon pg -> {
-				sb.append("  area\n");
-				for (Geometry.PointGeom p : pg.ring()) {
-					sb.append("  v ").append(num(p.x())).append(' ').append(num(p.z())).append('\n');
-				}
-			}
+			case Geometry.Polygon pg -> exportPolygon(sb, pg);
 		}
 		for (ConditionSpec c : f.conditions()) {
 			exportCondition(sb, c, "  ");
 		}
 		for (Feature c : f.children()) {
 			exportFeature(sb, c, f.id());
+		}
+	}
+
+	private static void exportPolygon(StringBuilder sb, Geometry.Polygon pg) {
+		switch (pg.shape()) {
+			case PlotShape.Circle c -> sb.append("  circle ").append(num(c.x())).append(' ').append(num(c.z())).append(" r=").append(num(c.radius())).append('\n');
+			case PlotShape.Rect r -> {
+				sb.append("  rect ").append(num(r.x())).append(' ').append(num(r.z())).append(" w=").append(num(r.width())).append(" d=").append(num(r.depth()));
+				if (r.rotation() != 0) {
+					sb.append(" rot=").append(num(r.rotation()));
+				}
+				sb.append('\n');
+			}
+			case PlotShape.Blob b -> sb.append("  blob ").append(num(b.x())).append(' ').append(num(b.z())).append(" speed=").append(num(b.speed()))
+					.append(" seed=").append(b.seed()).append(" size=").append(num(b.size())).append('\n');
+			case PlotShape.Path p -> {
+				sb.append("  path\n");
+				for (Geometry.PointGeom q : p.points()) {
+					sb.append("  v ").append(num(q.x())).append(' ').append(num(q.z())).append('\n');
+				}
+			}
+			case null -> {
+				sb.append("  area\n");
+				for (Geometry.PointGeom p : pg.ring()) {
+					sb.append("  v ").append(num(p.x())).append(' ').append(num(p.z())).append('\n');
+				}
+			}
 		}
 	}
 
