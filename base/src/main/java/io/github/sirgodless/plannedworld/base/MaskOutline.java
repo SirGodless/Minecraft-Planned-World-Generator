@@ -1,5 +1,8 @@
 package io.github.sirgodless.plannedworld.base;
 
+import io.github.sirgodless.plannedworld.api.GeometryMath;
+import io.github.sirgodless.plannedworld.api.Geometry;
+import io.github.sirgodless.plannedworld.api.math.ValueNoise;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -12,17 +15,26 @@ import java.util.Set;
  * squares, given detail by a small seeded displacement and simplified with the Douglas-Peucker method. Coordinates are
  * world blocks. Loops that run the other way round are holes of the land and are dropped (the layout has no inland water).
  */
-final class ContinentOutline {
+final class MaskOutline {
 
 	private static final double LEVEL = 0.5;
 
-	private ContinentOutline() {
+	private MaskOutline() {
 	}
 
 	/** Closed ring of points {@code (x[i], z[i])}; the last point connects to the first. */
 	record Ring(double[] x, double[] z) {
 		int size() {
 			return x.length;
+		}
+
+		/** The ring as a polygon of the plan. */
+		Geometry.Polygon toPolygon() {
+			List<Geometry.PointGeom> points = new ArrayList<>(x.length);
+			for (int k = 0; k < x.length; k++) {
+				points.add(new Geometry.PointGeom(x[k], z[k]));
+			}
+			return new Geometry.Polygon(points);
 		}
 
 		/** Unsigned area in square blocks. */
@@ -279,5 +291,19 @@ final class ContinentOutline {
 				stack.add(new int[] {split, b});
 			}
 		}
+	}
+
+	/**
+	 * The first outline of the ladder ({detail, tolerance} steps, see {@link #finish}) that is a ring without
+	 * self-intersection, otherwise {@code null}.
+	 */
+	static Ring validRing(Ring raw, double cell, long noiseSeed, double[][] ladder) {
+		for (double[] step : ladder) {
+			Ring ring = finish(raw, cell, noiseSeed, step[0], step[1]);
+			if (ring != null && !GeometryMath.selfIntersects(ring.toPolygon())) {
+				return ring;
+			}
+		}
+		return null;
 	}
 }

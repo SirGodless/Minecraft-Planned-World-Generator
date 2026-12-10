@@ -1,6 +1,7 @@
 package io.github.sirgodless.plannedworld.base;
 
 import io.github.sirgodless.plannedworld.api.Rng;
+import io.github.sirgodless.plannedworld.api.math.ValueNoise;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;

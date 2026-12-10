@@ -3,6 +3,7 @@ package io.github.sirgodless.plannedworld.core.terrain;
 import io.github.sirgodless.plannedworld.api.Blocks;
 import io.github.sirgodless.plannedworld.api.PlanDocument;
 import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.api.math.ValueNoise;
 
 /**
  * Computes a column from the fields and the seed alone. Pure: the result depends only on (x, z),
@@ -61,7 +62,7 @@ public final class TerrainSampler {
 		double above = Math.max(0, ground - seaLevel);
 		// Fine detail: mean zero, stronger on land (hills), weak in water
 		double amp = ground < seaLevel ? 1.5 : 2.0 + 0.05 * above;
-		double detail = amp * 2 * (Noise.fbm(seed, 100, px / 40.0, pz / 40.0, 3) - 0.5);
+		double detail = amp * 2 * (ValueNoise.fbm(seed, 100, px / 40.0, pz / 40.0, 3) - 0.5);
 		double h = ground + detail * (1 - protect);
 		int top = (int) Math.floor(h);
 		top = Math.min(Math.max(top, minY + 1), maxY - 2);
@@ -72,9 +73,9 @@ public final class TerrainSampler {
 		// Climate values, shifted with noise so that biome borders run irregularly
 		double planT = fields.sample(StandardFields.TEMPERATURE, px, pz);
 		double planM = fields.sample(StandardFields.MOISTURE, px, pz);
-		double t = planT + 0.07 * 2 * (Noise.fbm(seed, 101, px / 28.0, pz / 28.0, 2) - 0.5);
-		double m = planM + 0.09 * 2 * (Noise.fbm(seed, 102, px / 28.0, pz / 28.0, 2) - 0.5);
-		double band = 2.5 + 2.5 * Noise.fbm(seed, 103, px / 20.0, pz / 20.0, 2);
+		double t = planT + 0.07 * 2 * (ValueNoise.fbm(seed, 101, px / 28.0, pz / 28.0, 2) - 0.5);
+		double m = planM + 0.09 * 2 * (ValueNoise.fbm(seed, 102, px / 28.0, pz / 28.0, 2) - 0.5);
+		double band = 2.5 + 2.5 * ValueNoise.fbm(seed, 103, px / 20.0, pz / 20.0, 2);
 		double dx = fields.sample(StandardFields.HEIGHT, px + 4, pz) - fields.sample(StandardFields.HEIGHT, px - 4, pz);
 		double dz = fields.sample(StandardFields.HEIGHT, px, pz + 4) - fields.sample(StandardFields.HEIGHT, px, pz - 4);
 		double slope = Math.sqrt(dx * dx + dz * dz) / 8.0;

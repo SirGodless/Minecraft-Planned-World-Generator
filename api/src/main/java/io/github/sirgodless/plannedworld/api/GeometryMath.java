@@ -106,6 +106,22 @@ public final class GeometryMath {
 		return insidePolygon(g, new double[] {x, z});
 	}
 
+	/** Even-odd test for a closed ring stored as {@code x0, z0, x1, z1, ...}. */
+	public static boolean insideRing(float[] ring, double x, double z) {
+		boolean in = false;
+		int n = ring.length / 2;
+		for (int i = 0, j = n - 1; i < n; j = i++) {
+			double xi = ring[2 * i];
+			double zi = ring[2 * i + 1];
+			double xj = ring[2 * j];
+			double zj = ring[2 * j + 1];
+			if ((zi > z) != (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) {
+				in = !in;
+			}
+		}
+		return in;
+	}
+
 	/**
 	 * Whether two edges of the ring cross each other (proper crossings; edges that only touch at their ends or share a vertex
 	 * do not count). A grid over the edges keeps the test close to linear for rings with many points.

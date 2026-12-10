@@ -111,11 +111,11 @@ class ContinentLayoutTest {
 		double half = SIZE / 2.0;
 		for (long seed = 1; seed <= 12; seed++) {
 			ContinentLayout.Result r = layout(seed, SIZE);
-			List<ContinentOutline.Ring> raw = ContinentOutline.trace(r, SIZE);
+			List<MaskOutline.Ring> raw = MaskOutline.trace(r, SIZE);
 			assertFalse(raw.isEmpty(), "seed " + seed);
 			double area = 0;
-			for (ContinentOutline.Ring ring : raw) {
-				ContinentOutline.Ring fin = ContinentGenerator.validRing(ring, cell, r.noiseSeed());
+			for (MaskOutline.Ring ring : raw) {
+				MaskOutline.Ring fin = MaskOutline.validRing(ring, cell, r.noiseSeed(), ContinentGenerator.LADDER);
 				assertNotNull(fin, "seed " + seed + ": a ring without a valid outline");
 				assertTrue(fin.size() >= 3 && fin.size() <= ring.size(), "seed " + seed + " vertices " + fin.size() + " of " + ring.size());
 				List<Geometry.PointGeom> pts = new ArrayList<>();
@@ -135,8 +135,8 @@ class ContinentLayoutTest {
 	void theFirstVertexIsTheOneWithTheSmallestZ() {
 		ContinentLayout.Result r = layout(3, SIZE);
 		double cell = (double) SIZE / N;
-		for (ContinentOutline.Ring ring : ContinentOutline.trace(r, SIZE)) {
-			ContinentOutline.Ring fin = ContinentGenerator.validRing(ring, cell, r.noiseSeed());
+		for (MaskOutline.Ring ring : MaskOutline.trace(r, SIZE)) {
+			MaskOutline.Ring fin = MaskOutline.validRing(ring, cell, r.noiseSeed(), ContinentGenerator.LADDER);
 			for (int i = 1; i < fin.size(); i++) {
 				assertTrue(fin.z()[i] >= fin.z()[0], "z");
 			}
@@ -147,13 +147,13 @@ class ContinentLayoutTest {
 	void detailKeepsTheOutlineNearTheContour() {
 		ContinentLayout.Result r = layout(4, SIZE);
 		double cell = (double) SIZE / N;
-		ContinentOutline.Ring biggest = null;
-		for (ContinentOutline.Ring ring : ContinentOutline.trace(r, SIZE)) {
+		MaskOutline.Ring biggest = null;
+		for (MaskOutline.Ring ring : MaskOutline.trace(r, SIZE)) {
 			if (biggest == null || ring.area() > biggest.area()) {
 				biggest = ring;
 			}
 		}
-		ContinentOutline.Ring fin = ContinentOutline.finish(biggest, cell, r.noiseSeed(), 0.35, 0.2);
+		MaskOutline.Ring fin = MaskOutline.finish(biggest, cell, r.noiseSeed(), 0.35, 0.2);
 		// every raw contour point lies within 0.35 cells of displacement plus 0.2 cells of simplification, plus rounding
 		double worst = 0;
 		for (int i = 0; i < biggest.size(); i++) {

@@ -1,5 +1,6 @@
 package io.github.sirgodless.plannedworld.core.raster;
 
+import io.github.sirgodless.plannedworld.api.GeometryMath;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -36,22 +37,6 @@ public final class MapGeometry {
 		return Math.hypot(px - cx, pz - cz);
 	}
 
-	/** Even-odd test for a closed ring {@code x0, z0, x1, z1, ...}. */
-	public static boolean inPolygon(float[] ring, double x, double z) {
-		boolean in = false;
-		int n = ring.length / 2;
-		for (int i = 0, j = n - 1; i < n; j = i++) {
-			double xi = ring[2 * i];
-			double zi = ring[2 * i + 1];
-			double xj = ring[2 * j];
-			double zj = ring[2 * j + 1];
-			if ((zi > z) != (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) {
-				in = !in;
-			}
-		}
-		return in;
-	}
-
 	/**
 	 * How the position (x, z) is related to the feature. {@code tolerance}: how far in blocks a click may miss a point or a
 	 * line (a few screen pixels times the zoom).
@@ -77,7 +62,7 @@ public final class MapGeometry {
 				}
 			}
 			case POLYGON -> {
-				if (inPolygon(s, x, z)) {
+				if (GeometryMath.insideRing(s, x, z)) {
 					return Hit.SHAPE;
 				}
 				int n = s.length / 2;

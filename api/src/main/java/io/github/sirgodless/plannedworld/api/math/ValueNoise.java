@@ -1,24 +1,19 @@
-package io.github.sirgodless.plannedworld.core.terrain;
+package io.github.sirgodless.plannedworld.api.math;
 
 /**
- * Value noise for the fine detail. Only integer mixing, addition, multiplication and {@code floor},
- * so that the result is bit-identical on every platform.
+ * Value noise from integer mixing, addition, multiplication and {@code floor} only. In Java this is bit-identical across
+ * all platforms (no sin, no cos). Used by the base extension and by the terrain sampler of the core, so that both see the same
+ * noise.
  */
-public final class Noise {
+public final class ValueNoise {
 
-	private Noise() {
-	}
-
-	private static long mix(long z) {
-		z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
-		z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
-		return z ^ (z >>> 31);
+	private ValueNoise() {
 	}
 
 	private static double lattice(long seed, long layer, long ix, long iz) {
-		long h = mix(seed + layer * 0x9E3779B97F4A7C15L);
-		h = mix(h ^ (ix * 0xC2B2AE3D27D4EB4FL));
-		h = mix(h ^ (iz * 0x165667B19E3779F9L));
+		long h = Mix.mix(seed + layer * 0x9E3779B97F4A7C15L);
+		h = Mix.mix(h ^ (ix * 0xC2B2AE3D27D4EB4FL));
+		h = Mix.mix(h ^ (iz * 0x165667B19E3779F9L));
 		return (h >>> 11) * 0x1.0p-53;
 	}
 
@@ -28,10 +23,8 @@ public final class Noise {
 		double fz = Math.floor(z);
 		long ix = (long) fx;
 		long iz = (long) fz;
-		double tx = x - fx;
-		double tz = z - fz;
-		tx = tx * tx * (3 - 2 * tx);
-		tz = tz * tz * (3 - 2 * tz);
+		double tx = Smooth.curve(x - fx);
+		double tz = Smooth.curve(z - fz);
 		double a = lattice(seed, layer, ix, iz);
 		double b = lattice(seed, layer, ix + 1, iz);
 		double c = lattice(seed, layer, ix, iz + 1);
@@ -39,7 +32,7 @@ public final class Noise {
 		return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
 	}
 
-	/** Fractal noise in [0, 1). */
+	/** Fractal noise in [0, 1): octaves of {@link #value}, each at twice the frequency and half the weight. */
 	public static double fbm(long seed, long layer, double x, double z, int octaves) {
 		double sum = 0;
 		double amp = 1;

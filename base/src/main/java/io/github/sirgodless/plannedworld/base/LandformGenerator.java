@@ -10,6 +10,7 @@ import io.github.sirgodless.plannedworld.api.PlacedFeature;
 import io.github.sirgodless.plannedworld.api.Rng;
 import io.github.sirgodless.plannedworld.api.StandardFields;
 import io.github.sirgodless.plannedworld.api.Tiers;
+import io.github.sirgodless.plannedworld.api.math.ValueNoise;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -23,7 +24,7 @@ import java.util.TreeMap;
  * Random mode for landforms (terrain redesign, section 12, milestone 9b): every continent is split into regions by growing
  * seeds inside its outline (cheapest-path growth with noisy costs, so the borders are irregular). Each region gets a landform:
  * plain (no polygon, class 0 is the default), mountains, plateau or water area. The border of a region becomes a polygon with
- * the same tracing as the continents ({@link ContinentOutline}).
+ * the same tracing as the continents ({@link MaskOutline}).
  *
  * <p>Runs in phase 1, after the continents of phase 0. It makes nothing if the document has a landform polygon of its own
  * or blocks all landform types. Hand-placed continents work like generated ones.
@@ -110,11 +111,7 @@ final class LandformGenerator implements FeatureGenerator {
 						params.put("depth", new ParamValue.Num(Math.round(15 + 25 * r.draw)));
 					}
 				}
-				List<Geometry.PointGeom> points = new ArrayList<>(r.ring.size());
-				for (int k = 0; k < r.ring.size(); k++) {
-					points.add(new Geometry.PointGeom(r.ring.x()[k], r.ring.z()[k]));
-				}
-				out.add(Feature.create(name, type, new Geometry.Polygon(points)).withParams(params)
+				out.add(Feature.create(name, type, r.ring.toPolygon()).withParams(params)
 						.withOrigin(Feature.Origin.generated(ID.toString())));
 			}
 		}
@@ -122,7 +119,7 @@ final class LandformGenerator implements FeatureGenerator {
 	}
 
 	/** A region of a continent with a landform and its outline. */
-	record Region(int landform, double draw, ContinentOutline.Ring ring) {
+	record Region(int landform, double draw, MaskOutline.Ring ring) {
 	}
 
 	/** The mountains, plateau and water regions of one continent, in a fixed order (by landform, then by first vertex). */
@@ -144,7 +141,7 @@ final class LandformGenerator implements FeatureGenerator {
 		// One cell of margin on every side, so that the contour of a region at the continent border closes
 		double originX = (minX + maxX) / 2 - GRID * cell / 2;
 		double originZ = (minZ + maxZ) / 2 - GRID * cell / 2;
-		ContinentStage.Ring ring = new ContinentStage.Ring(px, pz, -originZ, cell, GRID);
+		PolygonRows ring = new PolygonRows(px, pz, -originZ, cell, GRID);
 		boolean[] land = new boolean[GRID * GRID];
 		int landCells = 0;
 		for (int row = 0; row < GRID; row++) {
@@ -193,8 +190,8 @@ final class LandformGenerator implements FeatureGenerator {
 			if (count * cell * cell < MIN_AREA) {
 				continue;
 			}
-			for (ContinentOutline.Ring raw : ContinentOutline.trace(GRID, mask, originX, originZ, cell)) {
-				ContinentOutline.Ring r = ContinentGenerator.validRing(raw, cell, noiseSeed, LADDER);
+			for (MaskOutline.Ring raw : MaskOutline.trace(GRID, mask, originX, originZ, cell)) {
+				MaskOutline.Ring r = MaskOutline.validRing(raw, cell, noiseSeed, LADDER);
 				if (r != null && r.area() >= MIN_AREA) {
 					out.add(new Region(kind[s], draw[s], r));
 				}
@@ -278,7 +275,7 @@ final class LandformGenerator implements FeatureGenerator {
 					continue;
 				}
 				double noise = ValueNoise.fbm(noiseSeed, 11, nx / 14.0, nz / 14.0, 3) * 0.9
-						+ ValueNoise.noise(noiseSeed, 12, nx / 4.0, nz / 4.0) * 0.4;
+						+ ValueNoise.value(noiseSeed, 12, nx / 4.0, nz / 4.0) * 0.4;
 				float next = cost[idx] + (float) (0.45 + 1.3 * noise);
 				int nIdx = nz * n + nx;
 				if (next < cost[nIdx]) {

@@ -4,6 +4,7 @@ import io.github.sirgodless.plannedworld.api.FieldGrid;
 import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.Stage;
 import io.github.sirgodless.plannedworld.api.StageContext;
+import io.github.sirgodless.plannedworld.api.math.ValueNoise;
 import java.util.Set;
 
 /** Temperature from noise, colder upwards. Reads the height and therefore follows the base fields. */

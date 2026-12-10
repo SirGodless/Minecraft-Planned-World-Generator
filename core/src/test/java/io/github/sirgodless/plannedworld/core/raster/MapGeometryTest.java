@@ -1,5 +1,6 @@
 package io.github.sirgodless.plannedworld.core.raster;
 
+import io.github.sirgodless.plannedworld.api.GeometryMath;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -35,11 +36,11 @@ class MapGeometryTest {
 		assertEquals(5, MapGeometry.distanceToSegment(5, 5, 0, 0, 10, 0), 1e-9);
 		assertEquals(5, MapGeometry.distanceToSegment(15, 0, 0, 0, 10, 0), 1e-9);
 		assertEquals(3, MapGeometry.distanceToSegment(3, 4, 0, 0, 0, 0), 1e-9 + 2.0, "a zero length segment is a point");
-		assertTrue(MapGeometry.inPolygon(SQUARE.shape(), 50, 50));
-		assertFalse(MapGeometry.inPolygon(SQUARE.shape(), 150, 50));
+		assertTrue(GeometryMath.insideRing(SQUARE.shape(), 50, 50));
+		assertFalse(GeometryMath.insideRing(SQUARE.shape(), 150, 50));
 		float[] l = {0, 0, 10, 0, 10, 10, 5, 10, 5, 5, 0, 5};
-		assertTrue(MapGeometry.inPolygon(l, 2, 2));
-		assertFalse(MapGeometry.inPolygon(l, 2, 8), "the notch of the L shape");
+		assertTrue(GeometryMath.insideRing(l, 2, 2));
+		assertFalse(GeometryMath.insideRing(l, 2, 8), "the notch of the L shape");
 	}
 
 	@Test

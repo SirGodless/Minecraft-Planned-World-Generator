@@ -5,6 +5,8 @@ import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.Stage;
 import io.github.sirgodless.plannedworld.api.StageContext;
 import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.api.math.Smooth;
+import io.github.sirgodless.plannedworld.api.math.ValueNoise;
 import java.util.Set;
 
 /**
@@ -60,20 +62,15 @@ final class BaseFieldsStage implements Stage {
 			if (d < 0) {
 				double t = Math.min(1, -d / shelf);
 				// the landforms fade out over 150 blocks of sea, so that a water area can open into it
-				return sea + COAST_HEIGHT - (COAST_HEIGHT + FLOOR_DEPTH) * (1 - (1 - t) * (1 - t)) + landform * smooth(1 + d / 150);
+				return sea + COAST_HEIGHT - (COAST_HEIGHT + FLOOR_DEPTH) * (1 - (1 - t) * (1 - t)) + landform * Smooth.step(1 + d / 150);
 			}
-			double rise = smooth(d / RISE_WIDTH);
-			double undulation = (ValueNoise.fbm(seed, 1, x / 2500.0, z / 2500.0, 4) - 0.5) * 2 * UNDULATION * smooth(d / UNDULATION_FADE);
+			double rise = Smooth.step(d / RISE_WIDTH);
+			double undulation = (ValueNoise.fbm(seed, 1, x / 2500.0, z / 2500.0, 4) - 0.5) * 2 * UNDULATION * Smooth.step(d / UNDULATION_FADE);
 			return Math.min(ceiling, sea + COAST_HEIGHT + (PLAIN_HEIGHT - COAST_HEIGHT) * rise + undulation + landform);
 		});
 		ctx.field(BaseExtension.MOISTURE).fill((x, z) -> {
 			double v = (ValueNoise.fbm(seed, 2, x / 1500.0, z / 1500.0, 4) - 0.5) * 2.4 + 0.5;
 			return Math.min(1, Math.max(0, v));
 		});
-	}
-
-	private static double smooth(double t) {
-		double c = Math.max(0, Math.min(1, t));
-		return c * c * (3 - 2 * c);
 	}
 }

@@ -18,7 +18,7 @@ On a **fixed grid of 512 x 512 cells** for every world size (spike 2: the shape 
 
 **Blob count:** grows with the world size, proportional to the side: 16 at 16384 blocks, 4 at 4096, 64 at 65536, between 4 and 250. The ring has 7/4 as many blobs as the layout (at least 16).
 
-## Outline (`ContinentOutline`)
+## Outline (`MaskOutline`)
 1. The mask is blurred with a 3 x 3 average; the contour at 0.5 is traced by marching squares (interpolated on the cell edges, so the coast is smooth below the cell size; saddles joined by the value of the centre). Necks of one cell break, so a continent falls into two polygons there. Loops in the other direction (holes) are dropped.
 2. **Detail:** every contour point is moved along the normal by a seeded noise of two scales, at most 0.35 cells (about 11 blocks at 16384).
 3. **Simplification** with Douglas-Peucker, tolerance 0.2 cells, so the details stay (a continent of 16384 blocks has 150 to 400 vertices).

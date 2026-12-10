@@ -8,6 +8,8 @@ import io.github.sirgodless.plannedworld.api.PlacedFeature;
 import io.github.sirgodless.plannedworld.api.Stage;
 import io.github.sirgodless.plannedworld.api.StageContext;
 import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.api.math.Smooth;
+import io.github.sirgodless.plannedworld.api.math.ValueNoise;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -79,7 +81,7 @@ final class LandformStage implements Stage {
 				px[i] = pg.ring().get(i).x();
 				pz[i] = pg.ring().get(i).z();
 			}
-			ContinentStage.Ring ring = new ContinentStage.Ring(px, pz, half, cell, n);
+			PolygonRows ring = new PolygonRows(px, pz, half, cell, n);
 			int r0 = clampCell((int) Math.floor((ring.minZ + half) / cell), n);
 			int r1 = clampCell((int) Math.floor((ring.maxZ + half) / cell), n);
 			int c0 = clampCell((int) Math.floor((ring.minX + half) / cell), n);
@@ -124,7 +126,7 @@ final class LandformStage implements Stage {
 				double offset = 0;
 				if (mountains[i] > 0 || plateau[i] > 0) {
 					double raised = mountains[i] * ridge(seed, x, z) + plateau[i];
-					offset += raised * smooth(coast.get(col, row) / COAST_FADE);
+					offset += raised * Smooth.step(coast.get(col, row) / COAST_FADE);
 				}
 				offset -= PLAIN_HEIGHT * water[i] + waterDepth[i];
 				heightField.set(col, row, offset);
@@ -154,11 +156,6 @@ final class LandformStage implements Stage {
 		double crest = Math.max(0, Math.min(1, (1 - Math.abs(2 * band - 1) - 0.5) * 2));
 		double detail = Math.max(0, Math.min(1, (ValueNoise.fbm(seed, 11, x / 500.0, z / 500.0, 3) - 0.3) / 0.4));
 		return 0.15 + 0.65 * crest * crest + 0.2 * detail;
-	}
-
-	private static double smooth(double t) {
-		double c = Math.max(0, Math.min(1, t));
-		return c * c * (3 - 2 * c);
 	}
 
 	/** Box blur of radius {@link #BLUR}, two passes, outside the grid counts as zero. */
