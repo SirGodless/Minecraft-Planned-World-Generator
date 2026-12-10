@@ -11,14 +11,8 @@ import io.github.sirgodless.plannedworld.map.MapPayloads.TileData;
 import io.github.sirgodless.plannedworld.map.MapPayloads.TileRequest;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import com.mojang.blaze3d.platform.NativeImage;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -36,11 +30,6 @@ public final class MapClient {
 	public record TileTexture(Identifier id) {
 	}
 
-	private static final int MAX_TILES = 320;
-	/** A requested tile that did not arrive after this long is requested again (nanoseconds). */
-	private static final long RETRY_NANOS = 8_000_000_000L;
-	private static final int MAX_PENDING = 32;
-
 	private static State state = State.IDLE;
 	private static long worldSize;
 	private static int seaLevel;
@@ -50,17 +39,7 @@ public final class MapClient {
 	private static int expectedBlocks;
 	private static final List<byte[]> INCOMING = new ArrayList<>();
 	private static List<MapFeature> features = List.of();
-	private static final Map<TileKey, Long> PENDING = new HashMap<>();
-	private static final Map<TileKey, TileTexture> TILES = new LinkedHashMap<>(64, 0.75f, true) {
-		@Override
-		protected boolean removeEldestEntry(Map.Entry<TileKey, TileTexture> eldest) {
-			if (size() > MAX_TILES) {
-				release(eldest.getValue());
-				return true;
-			}
-			return false;
-		}
-	};
+	private static final TileTextures<TileKey, TileTexture> TILES = new TileTextures<>(320, t -> TileTextures.release(t.id()));
 
 	private MapClient() {
 	}
@@ -90,7 +69,7 @@ public final class MapClient {
 	}
 
 	public static int pendingTiles() {
-		return PENDING.size();
+		return TILES.pending();
 	}
 
 	/** Whether the server announced the channel, i.e. the mod is installed there. */
@@ -153,7 +132,7 @@ public final class MapClient {
 		// Not generated at the bottom, active on top; the order inside a group stays
 		all.sort(Comparator.comparingInt(f -> -f.status().ordinal()));
 		if (!incomingChecksum.equals(checksum)) {
-			clearTiles();
+			TILES.clear();
 		}
 		features = List.copyOf(all);
 		checksum = incomingChecksum;
@@ -168,54 +147,33 @@ public final class MapClient {
 
 	/** Asks for the tile if it is neither there nor on its way. */
 	public static void requestTile(TileKey key) {
-		if (TILES.containsKey(key) || PENDING.size() >= MAX_PENDING) {
-			return;
+		if (TILES.shouldRequest(key)) {
+			ClientPlayNetworking.send(new TileRequest(key.level(), key.tx(), key.tz()));
 		}
-		long now = System.nanoTime();
-		Long since = PENDING.get(key);
-		if (since != null && now - since < RETRY_NANOS) {
-			return;
-		}
-		PENDING.put(key, now);
-		ClientPlayNetworking.send(new TileRequest(key.level(), key.tx(), key.tz()));
 	}
 
 	static void onTile(TileData t) {
 		TileKey key = new TileKey(t.level(), t.tx(), t.tz());
-		PENDING.remove(key);
+		TILES.arrived(key);
 		int n = PlanRaster.TILE * PlanRaster.TILE;
-		if (t.surface().length != n || t.shade().length != n || TILES.containsKey(key)) {
+		if (t.surface().length != n || t.shade().length != n || TILES.contains(key)) {
 			return;
 		}
-		DynamicTexture tex = new DynamicTexture(() -> "plannedworld map tile", PlanRaster.TILE, PlanRaster.TILE, false);
-		NativeImage img = tex.getPixels();
-		for (int z = 0; z < PlanRaster.TILE; z++) {
-			for (int x = 0; x < PlanRaster.TILE; x++) {
-				int p = z * PlanRaster.TILE + x;
-				img.setPixel(x, z, 0xFF000000 | PlanRaster.rgb(t.surface()[p] & 0xFF, t.shade()[p]));
-			}
-		}
-		tex.upload();
 		Identifier id = Identifier.fromNamespaceAndPath(PlannedWorldMod.MOD_ID, "map/tile_" + key.level() + "_" + key.tx() + "_" + key.tz());
-		Minecraft.getInstance().getTextureManager().register(id, tex);
+		TileTextures.upload(id, "plannedworld map tile", PlanRaster.TILE, img -> {
+			for (int z = 0; z < PlanRaster.TILE; z++) {
+				for (int x = 0; x < PlanRaster.TILE; x++) {
+					int p = z * PlanRaster.TILE + x;
+					img.setPixel(x, z, 0xFF000000 | PlanRaster.rgb(t.surface()[p] & 0xFF, t.shade()[p]));
+				}
+			}
+		});
 		TILES.put(key, new TileTexture(id));
-	}
-
-	private static void release(TileTexture t) {
-		Minecraft.getInstance().getTextureManager().release(t.id());
-	}
-
-	private static void clearTiles() {
-		for (TileTexture t : TILES.values()) {
-			release(t);
-		}
-		TILES.clear();
-		PENDING.clear();
 	}
 
 	/** Forgets everything (disconnect). */
 	static void reset() {
-		clearTiles();
+		TILES.clear();
 		features = List.of();
 		INCOMING.clear();
 		checksum = "";

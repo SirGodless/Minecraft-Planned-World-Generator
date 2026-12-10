@@ -110,5 +110,7 @@ Found by a reference scan over all source sets (identifier appears once in main 
 - Section 3 (outdated documents): refreshed the headers and tables of `entwurf-v2.md`, `terrain-redesign.md`, `open-points.md`, `decisions.md` and the tools row of the README.
 - Section 6 (dead code): removed `FeatureType.emptyTags`, `Plot.distanceTo`, `BakedPlan.hasField`, `ContinentLayout.Blob.withSpeed` and all unused imports. `FeatureType.nameKey` stays (names of types come with the translations). The test-only helpers stay.
 - Section 7 (hygiene): the tracked `.pyc` is removed, `__pycache__/` and `*.pyc` are ignored.
-- Sections 8.3 (shared helpers) and the package sorting follow in separate commits.
+- Section 8.3 (shared helpers): `api.math` has `Mix`, `Smooth`, `ValueNoise` and `GeometryMath`; `PolygonRows` and `MaskOutline.validRing` are shared by the continent and landform generators.
+- Package sorting (move only): `api` (model, condition, field, stage, generate, math), `core` (document, condition, registry, resolve, run, bake, util, layers, raster, terrain) and `base` (continent, landform, terrain, shape, settlement, random, grid).
+- Mod: the tile request code of the map and the layer overlay is shared: `TileService` on the server (cache, running renders, limit per player, world check) and `TileTextures` on the client (texture cache, pending tiles, upload).
 

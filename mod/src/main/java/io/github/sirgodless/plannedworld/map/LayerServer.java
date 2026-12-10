@@ -12,14 +12,10 @@ import io.github.sirgodless.plannedworld.map.MapPayloads.LayerTileData;
 import io.github.sirgodless.plannedworld.map.MapPayloads.LayerTileRequest;
 import io.github.sirgodless.plannedworld.worldgen.PlanProvider;
 import java.nio.ByteBuffer;
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -33,9 +29,6 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class LayerServer {
 
-	/** A layer tile is 32 KB, so this is about 16 MB. */
-	private static final int TILE_CACHE = 512;
-	private static final int MAX_PENDING = 48;
 	/** Grid of the values around the player: 33 x 33 points. */
 	static final int AROUND_N = 33;
 	static final int MIN_RADIUS = 16;
@@ -44,15 +37,8 @@ public final class LayerServer {
 	private record TileKey(String checksum, String layer, int mode, int level, int tx, int tz) {
 	}
 
-	private static final Map<TileKey, byte[]> TILES = new LinkedHashMap<>(64, 0.75f, true) {
-		@Override
-		protected boolean removeEldestEntry(Map.Entry<TileKey, byte[]> eldest) {
-			return size() > TILE_CACHE;
-		}
-	};
-	private static final Map<TileKey, CompletableFuture<byte[]>> RUNNING = new ConcurrentHashMap<>();
-	/** Only touched on the server thread. */
-	private static final Map<UUID, Integer> PENDING = new HashMap<>();
+	/** A layer tile is 32 KB, so the cache of 512 tiles is about 16 MB. */
+	private static final TileService<TileKey, byte[]> TILES = new TileService<>("Layer view", 512, 48);
 	private static final Set<UUID> AROUND_RUNNING = new HashSet<>();
 
 	private LayerServer() {
@@ -62,15 +48,11 @@ public final class LayerServer {
 		ServerPlayNetworking.registerGlobalReceiver(LayerTileRequest.TYPE, (p, ctx) -> onTile(ctx.player(), p));
 		ServerPlayNetworking.registerGlobalReceiver(AroundRequest.TYPE, (p, ctx) -> onAround(ctx.player(), p));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-			PENDING.remove(handler.getPlayer().getUUID());
+			TILES.forget(handler.getPlayer().getUUID());
 			AROUND_RUNNING.remove(handler.getPlayer().getUUID());
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
-			synchronized (TILES) {
-				TILES.clear();
-			}
-			RUNNING.clear();
-			PENDING.clear();
+			TILES.clear();
 			AROUND_RUNNING.clear();
 		});
 	}
@@ -95,44 +77,13 @@ public final class LayerServer {
 			return;
 		}
 		long worldSize = entry.plan().document().worldSize();
-		long span = (long) PlanRaster.TILE * PlanRaster.step(req.level());
-		long half = worldSize / 2;
-		if ((long) req.tx() * span >= half || (long) (req.tx() + 1) * span <= -half
-				|| (long) req.tz() * span >= half || (long) (req.tz() + 1) * span <= -half) {
-			return;
-		}
-		UUID id = player.getUUID();
-		if (PENDING.getOrDefault(id, 0) >= MAX_PENDING) {
+		if (!TileService.touchesWorld(worldSize, req.level(), req.tx(), req.tz())) {
 			return;
 		}
 		Mode mode = Mode.values()[req.mode()];
 		TileKey key = new TileKey(entry.plan().documentChecksum(), layer.id(), req.mode(), req.level(), req.tx(), req.tz());
-		byte[] ready;
-		synchronized (TILES) {
-			ready = TILES.get(key);
-		}
-		if (ready != null) {
-			send(player, key, ready);
-			return;
-		}
-		PENDING.merge(id, 1, Integer::sum);
-		MinecraftServer server = player.level().getServer();
-		CompletableFuture<byte[]> future = RUNNING.computeIfAbsent(key, k -> CompletableFuture.supplyAsync(
-				() -> bytes(LayerRaster.render(entry.sampler(), worldSize, layer, mode, key.level(), key.tx(), key.tz())), MapServer.pool()));
-		future.whenComplete((data, error) -> server.execute(() -> {
-			RUNNING.remove(key, future);
-			PENDING.computeIfPresent(id, (k, v) -> v <= 1 ? null : v - 1);
-			if (error != null) {
-				PlannedWorldMod.LOGGER.warn("Layer view: tile {} failed: {}", key, error.toString());
-				return;
-			}
-			synchronized (TILES) {
-				TILES.put(key, data);
-			}
-			if (!player.hasDisconnected()) {
-				send(player, key, data);
-			}
-		}));
+		TILES.request(player, key, () -> bytes(LayerRaster.render(entry.sampler(), worldSize, layer, mode, key.level(), key.tx(), key.tz())),
+				(p, data) -> send(p, key, data));
 	}
 
 	private static void send(ServerPlayer player, TileKey key, byte[] data) {

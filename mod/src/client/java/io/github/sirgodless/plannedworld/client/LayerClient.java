@@ -11,13 +11,8 @@ import io.github.sirgodless.plannedworld.map.MapPayloads.AroundRequest;
 import io.github.sirgodless.plannedworld.map.MapPayloads.LayerTileData;
 import io.github.sirgodless.plannedworld.map.MapPayloads.LayerTileRequest;
 import java.nio.ByteBuffer;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import com.mojang.blaze3d.platform.NativeImage;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -29,9 +24,6 @@ public final class LayerClient {
 	public record LayerTileKey(String layer, Mode mode, int level, int tx, int tz) {
 	}
 
-	private static final int MAX_TILES = 160;
-	private static final long RETRY_NANOS = 8_000_000_000L;
-	private static final int MAX_PENDING = 32;
 	/** Opacity of the overlay on the map. */
 	private static final int OVERLAY_ALPHA = 0xB4;
 	/** The values around the player are asked for again after this long, or after the player moved this far (blocks). */
@@ -45,17 +37,7 @@ public final class LayerClient {
 	private static boolean overlay;
 	private static Mode overlayMode = Mode.ACTUAL;
 
-	private static final Map<LayerTileKey, Identifier> TILES = new LinkedHashMap<>(64, 0.75f, true) {
-		@Override
-		protected boolean removeEldestEntry(Map.Entry<LayerTileKey, Identifier> eldest) {
-			if (size() > MAX_TILES) {
-				release(eldest.getValue());
-				return true;
-			}
-			return false;
-		}
-	};
-	private static final Map<LayerTileKey, Long> PENDING = new HashMap<>();
+	private static final TileTextures<LayerTileKey, Identifier> TILES = new TileTextures<>(160, TileTextures::release);
 
 	private static AroundData around;
 	private static long aroundAsked;
@@ -150,16 +132,9 @@ public final class LayerClient {
 	}
 
 	public static void requestTile(LayerTileKey key) {
-		if (TILES.containsKey(key) || PENDING.size() >= MAX_PENDING) {
-			return;
+		if (TILES.shouldRequest(key)) {
+			ClientPlayNetworking.send(new LayerTileRequest(key.layer(), key.mode().ordinal(), key.level(), key.tx(), key.tz()));
 		}
-		long now = System.nanoTime();
-		Long since = PENDING.get(key);
-		if (since != null && now - since < RETRY_NANOS) {
-			return;
-		}
-		PENDING.put(key, now);
-		ClientPlayNetworking.send(new LayerTileRequest(key.layer(), key.mode().ordinal(), key.level(), key.tx(), key.tz()));
 	}
 
 	static void onTile(LayerTileData t) {
@@ -168,42 +143,32 @@ public final class LayerClient {
 			return;
 		}
 		LayerTileKey key = new LayerTileKey(t.layer(), Mode.values()[t.mode()], t.level(), t.tx(), t.tz());
-		PENDING.remove(key);
+		TILES.arrived(key);
 		int n = PlanRaster.TILE * PlanRaster.TILE;
-		if (t.values().length != n * 2 || TILES.containsKey(key)) {
+		if (t.values().length != n * 2 || TILES.contains(key)) {
 			return;
 		}
 		int sea = MapClient.seaLevel();
-		DynamicTexture tex = new DynamicTexture(() -> "plannedworld layer tile", PlanRaster.TILE, PlanRaster.TILE, false);
-		NativeImage img = tex.getPixels();
-		ByteBuffer b = ByteBuffer.wrap(t.values());
-		for (int p = 0; p < n; p++) {
-			int q = b.getShort() & 0xFFFF;
-			int argb = 0;
-			if (q != LayerRaster.NONE) {
-				int rgb = layer.categorical() ? layer.rgb(q, sea) : layer.rgbOfFraction(q / 65534.0);
-				argb = (OVERLAY_ALPHA << 24) | (rgb & 0xFFFFFF);
-			}
-			img.setPixel(p % PlanRaster.TILE, p / PlanRaster.TILE, argb);
-		}
-		tex.upload();
 		Identifier id = Identifier.fromNamespaceAndPath(PlannedWorldMod.MOD_ID,
 				"layer/" + key.layer() + "_" + key.mode().ordinal() + "_" + key.level() + "_" + key.tx() + "_" + key.tz());
-		Minecraft.getInstance().getTextureManager().register(id, tex);
+		TileTextures.upload(id, "plannedworld layer tile", PlanRaster.TILE, img -> {
+			ByteBuffer b = ByteBuffer.wrap(t.values());
+			for (int p = 0; p < n; p++) {
+				int q = b.getShort() & 0xFFFF;
+				int argb = 0;
+				if (q != LayerRaster.NONE) {
+					int rgb = layer.categorical() ? layer.rgb(q, sea) : layer.rgbOfFraction(q / 65534.0);
+					argb = (OVERLAY_ALPHA << 24) | (rgb & 0xFFFFFF);
+				}
+				img.setPixel(p % PlanRaster.TILE, p / PlanRaster.TILE, argb);
+			}
+		});
 		TILES.put(key, id);
-	}
-
-	private static void release(Identifier id) {
-		Minecraft.getInstance().getTextureManager().release(id);
 	}
 
 	/** Forgets everything (disconnect). */
 	static void reset() {
-		for (Identifier id : TILES.values()) {
-			release(id);
-		}
 		TILES.clear();
-		PENDING.clear();
 		around = null;
 		aroundAsked = 0;
 		askedLayer = "";

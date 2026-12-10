@@ -17,12 +17,8 @@ import io.github.sirgodless.plannedworld.map.MapPayloads.TileRequest;
 import io.github.sirgodless.plannedworld.worldgen.PlanProvider;
 import io.github.sirgodless.plannedworld.worldgen.PlannedChunkGenerator;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -39,24 +35,12 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class MapServer {
 
-	private static final int TILE_CACHE = 768;
-	/** Tile requests of one player that may be in flight at the same time; more are dropped (the client asks again). */
-	private static final int MAX_PENDING = 48;
-
 	private record TileKey(String checksum, int level, int tx, int tz) {
 	}
 
-	private static final Map<TileKey, PlanRaster.Tile> TILES = new LinkedHashMap<>(64, 0.75f, true) {
-		@Override
-		protected boolean removeEldestEntry(Map.Entry<TileKey, PlanRaster.Tile> eldest) {
-			return size() > TILE_CACHE;
-		}
-	};
-	private static final Map<TileKey, CompletableFuture<PlanRaster.Tile>> RUNNING = new ConcurrentHashMap<>();
+	private static final TileService<TileKey, PlanRaster.Tile> TILES = new TileService<>("Map", 768, 48);
 	/** Encoded feature blocks per plan checksum (one plan per world). */
 	private static final Map<String, List<byte[]>> BLOCKS = new HashMap<>();
-	/** Pending tile requests per player; only touched on the server thread. */
-	private static final Map<UUID, Integer> PENDING = new HashMap<>();
 	private static ExecutorService pool;
 
 	private MapServer() {
@@ -66,7 +50,7 @@ public final class MapServer {
 		ServerPlayNetworking.registerGlobalReceiver(MapRequest.TYPE, (p, ctx) -> onMapRequest(ctx.player(), p));
 		ServerPlayNetworking.registerGlobalReceiver(TileRequest.TYPE, (p, ctx) -> onTileRequest(ctx.player(), p));
 		ServerPlayNetworking.registerGlobalReceiver(TeleportRequest.TYPE, (p, ctx) -> onTeleport(ctx.player(), p));
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> PENDING.remove(handler.getPlayer().getUUID()));
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> TILES.forget(handler.getPlayer().getUUID()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(MapServer::stop);
 	}
 
@@ -88,12 +72,8 @@ public final class MapServer {
 				pool = null;
 			}
 		}
-		synchronized (TILES) {
-			TILES.clear();
-		}
-		RUNNING.clear();
+		TILES.clear();
 		BLOCKS.clear();
-		PENDING.clear();
 	}
 
 	static boolean allowed(ServerPlayer player) {
@@ -166,44 +146,12 @@ public final class MapServer {
 			return;
 		}
 		long worldSize = entry.plan().document().worldSize();
-		long span = (long) PlanRaster.TILE * PlanRaster.step(req.level());
-		long half = worldSize / 2;
-		// Only tiles that touch the world
-		if ((long) req.tx() * span >= half || (long) (req.tx() + 1) * span <= -half
-				|| (long) req.tz() * span >= half || (long) (req.tz() + 1) * span <= -half) {
-			return;
-		}
-		UUID id = player.getUUID();
-		if (PENDING.getOrDefault(id, 0) >= MAX_PENDING) {
+		if (!TileService.touchesWorld(worldSize, req.level(), req.tx(), req.tz())) {
 			return;
 		}
 		TileKey key = new TileKey(entry.plan().documentChecksum(), req.level(), req.tx(), req.tz());
-		PlanRaster.Tile ready;
-		synchronized (TILES) {
-			ready = TILES.get(key);
-		}
-		if (ready != null) {
-			send(player, key, ready);
-			return;
-		}
-		PENDING.merge(id, 1, Integer::sum);
-		MinecraftServer server = player.level().getServer();
-		CompletableFuture<PlanRaster.Tile> future = RUNNING.computeIfAbsent(key, k -> CompletableFuture.supplyAsync(
-				() -> PlanRaster.render(entry.sampler(), worldSize, key.level(), key.tx(), key.tz()), pool()));
-		future.whenComplete((tile, error) -> server.execute(() -> {
-			RUNNING.remove(key, future);
-			PENDING.computeIfPresent(id, (k, v) -> v <= 1 ? null : v - 1);
-			if (error != null) {
-				PlannedWorldMod.LOGGER.warn("Map: tile {} failed: {}", key, error.toString());
-				return;
-			}
-			synchronized (TILES) {
-				TILES.put(key, tile);
-			}
-			if (!player.hasDisconnected()) {
-				send(player, key, tile);
-			}
-		}));
+		TILES.request(player, key, () -> PlanRaster.render(entry.sampler(), worldSize, key.level(), key.tx(), key.tz()),
+				(p, tile) -> send(p, key, tile));
 	}
 
 	private static void send(ServerPlayer player, TileKey key, PlanRaster.Tile tile) {
