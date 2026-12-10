@@ -122,14 +122,15 @@ public sealed interface Geometry {
 			return new Polygon(newRing, shape);
 		}
 
+		/** The origin of the shape definition of a plot (its middle), otherwise the first vertex. */
 		@Override
 		public double anchorX() {
-			return ring.get(0).x();
+			return shape != null ? shape.anchorX() : ring.get(0).x();
 		}
 
 		@Override
 		public double anchorZ() {
-			return ring.get(0).z();
+			return shape != null ? shape.anchorZ() : ring.get(0).z();
 		}
 
 		@Override

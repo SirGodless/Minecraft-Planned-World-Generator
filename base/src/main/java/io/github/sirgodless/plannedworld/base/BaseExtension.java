@@ -65,9 +65,14 @@ public final class BaseExtension implements Extension {
 		registry.featureType(BaseFeatures.river());
 		registry.featureType(BaseFeatures.road());
 		registry.featureType(BaseFeatures.village());
+		registry.featureType(BaseFeatures.marketPlot());
+		registry.featureType(BaseFeatures.smithPlot());
 		registry.featureType(BaseFeatures.market());
 		registry.featureType(BaseFeatures.smith());
 		for (var condition : BaseConditions.all()) {
+			registry.condition(condition);
+		}
+		for (var condition : io.github.sirgodless.plannedworld.base.settlement.PlotConditions.all()) {
 			registry.condition(condition);
 		}
 		for (var generator : RandomGenerators.all()) {

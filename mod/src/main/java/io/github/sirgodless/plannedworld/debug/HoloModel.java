@@ -3,7 +3,6 @@ package io.github.sirgodless.plannedworld.debug;
 import io.github.sirgodless.plannedworld.api.Message;
 import io.github.sirgodless.plannedworld.api.model.Box;
 import io.github.sirgodless.plannedworld.api.model.Geometry;
-import io.github.sirgodless.plannedworld.api.model.Plot;
 import io.github.sirgodless.plannedworld.api.model.ResolvedFeature;
 import io.github.sirgodless.plannedworld.api.model.ResolvedPlan;
 import java.util.ArrayList;
@@ -42,7 +41,7 @@ public final class HoloModel {
 	public static final int RAMP = 6;
 
 	/** Result of {@link #features}: the shapes and what was left out. */
-	public record Result(List<Prim> prims, int features, int plots, boolean truncated) {
+	public record Result(List<Prim> prims, int features, boolean truncated) {
 	}
 
 	/** Surface height at a block column, so that lines follow the ground. */
@@ -61,7 +60,7 @@ public final class HoloModel {
 
 	/**
 	 * Outlines of all features that touch the square of {@code radius} blocks around the center: bounds, shape
-	 * (point, line, polygon), plots, a beam and a label per feature.
+	 * (point, line, polygon; plots in cyan), a beam and a label per feature.
 	 */
 	public static Result features(ResolvedPlan plan, List<Message> messages, double cx, double cz, int radius, Ground ground, int maxPrims) {
 		Box window = new Box(cx - radius, cz - radius, cx + radius, cz + radius);
@@ -72,7 +71,6 @@ public final class HoloModel {
 		Builder b = new Builder(window, ground, maxPrims);
 		List<double[]> labelSpots = new ArrayList<>();
 		int features = 0;
-		int plots = 0;
 		for (ResolvedFeature r : plan.all()) {
 			Box bounds = r.placed().bounds();
 			if (!bounds.intersects(window)) {
@@ -84,12 +82,8 @@ public final class HoloModel {
 			List<Message> msgs = byFeature.getOrDefault(id, List.of());
 			Hue hue = hueOf(r, msgs);
 			b.rect(bounds, hue, 0.3);
-			drawGeometry(b, g, Hue.WHITE);
-			if (r.plot().isPresent()) {
-				plots++;
-				Plot p = r.plot().get();
-				b.circle(p.x(), p.z(), p.radius(), Hue.CYAN, 0.25);
-			}
+			// A polygon with a shape definition is a plot
+			drawGeometry(b, g, g instanceof Geometry.Polygon pg && pg.shape() != null ? Hue.CYAN : Hue.WHITE);
 			double[] spot = nearestPoint(g, cx, cz);
 			if (window.contains(spot[0], spot[1])) {
 				int stack = 0;
@@ -108,7 +102,7 @@ public final class HoloModel {
 				break;
 			}
 		}
-		return new Result(List.copyOf(b.prims), features, plots, b.truncated);
+		return new Result(List.copyOf(b.prims), features, b.truncated);
 	}
 
 	/**
@@ -149,9 +143,7 @@ public final class HoloModel {
 		lines.add(new TextLine(r.placed().feature().id(), Hue.WHITE));
 		lines.add(new TextLine(r.placed().feature().type().toString(), hue));
 		StringBuilder state = new StringBuilder(r.active() ? "active" : "not generated");
-		if (r.created()) {
-			state.append(", created");
-		} else if (r.placed().feature().origin().kind() == io.github.sirgodless.plannedworld.api.model.Feature.OriginKind.GENERATED) {
+		if (r.placed().feature().origin().kind() == io.github.sirgodless.plannedworld.api.model.Feature.OriginKind.GENERATED) {
 			state.append(", generated");
 		}
 		if (r.active() && r.weight() < 0.9995) {

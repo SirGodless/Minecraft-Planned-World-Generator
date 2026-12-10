@@ -4,7 +4,6 @@ import io.github.sirgodless.plannedworld.api.LocalizedText;
 import io.github.sirgodless.plannedworld.api.Message;
 import io.github.sirgodless.plannedworld.api.model.PlacedFeature;
 import io.github.sirgodless.plannedworld.api.model.PlanDocument;
-import io.github.sirgodless.plannedworld.api.model.Plot;
 import io.github.sirgodless.plannedworld.api.model.ResolvedFeature;
 import io.github.sirgodless.plannedworld.api.model.ResolvedPlan;
 import io.github.sirgodless.plannedworld.core.bake.BakedPlan;
@@ -19,8 +18,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The result of the resolution (conditions, dependencies, plots) next to the baked fields: the resolved document with
- * the features that the core created, status, weight and plot per feature, and the messages of the plan run. The
+ * The result of the resolution (conditions, dependencies) next to the baked fields: the resolved document with
+ * status and weight per feature, and the messages of the plan run. The
  * file is optional (plans baked before it existed do not have it) and is not part of the checksums: the fields are
  * the plan, this is information about it (debug display, later the building of houses). Layout: magic {@code PWRS},
  * version (2 bytes), fields made of tag, length, content, CRC-32.
@@ -30,7 +29,7 @@ public final class ResolvedFile {
 	public static final String FILE = "resolved.bin";
 
 	private static final byte[] MAGIC = {'P', 'W', 'R', 'S'};
-	private static final int VERSION = 1;
+	private static final int VERSION = 2;
 	private static final int T_DOCUMENT = 1;
 	private static final int T_FEATURE = 2;
 	private static final int T_MESSAGE = 3;
@@ -50,19 +49,7 @@ public final class ResolvedFile {
 			Bin.Writer p = new Bin.Writer();
 			p.string(f.placed().feature().id());
 			p.u8(f.status().ordinal());
-			p.u8(f.created() ? 1 : 0);
 			p.f64(f.weight());
-			if (f.plot().isPresent()) {
-				Plot plot = f.plot().get();
-				p.u8(1);
-				p.f64(plot.x());
-				p.f64(plot.z());
-				p.f64(plot.radius());
-				p.string(plot.kind());
-			} else {
-				p.u8(0);
-			}
-			// Added after version 1 was written; older files end before it
 			p.string(f.area().orElse(""));
 			w.field(T_FEATURE, p.toBytes());
 		}
@@ -119,23 +106,15 @@ public final class ResolvedFile {
 			Bin.Reader p = new Bin.Reader(payload);
 			String id = p.string();
 			int status = p.u8();
-			boolean created = p.u8() != 0;
 			double weight = p.f64();
-			Optional<Plot> plot = Optional.empty();
-			if (p.u8() != 0) {
-				plot = Optional.of(new Plot(p.f64(), p.f64(), p.f64(), p.string()));
-			}
-			Optional<String> area = Optional.empty();
-			if (p.hasMore()) {
-				String a = p.string();
-				area = a.isEmpty() ? Optional.empty() : Optional.of(a);
-			}
+			String a = p.string();
+			Optional<String> area = a.isEmpty() ? Optional.empty() : Optional.of(a);
 			ResolvedFeature.Status[] statuses = ResolvedFeature.Status.values();
 			if (status >= statuses.length) {
 				throw new DocumentFormatException("Unknown status " + status);
 			}
 			PlacedFeature placed = index.byId(id).orElseThrow(() -> new DocumentFormatException("Resolution names unknown feature " + id));
-			all.add(new ResolvedFeature(placed, statuses[status], created, weight, plot, area));
+			all.add(new ResolvedFeature(placed, statuses[status], weight, area));
 		}
 		return new BakedPlan.Resolution(new ResolvedPlan(doc, index, all), List.copyOf(messages));
 	}

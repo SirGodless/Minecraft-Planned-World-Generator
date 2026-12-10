@@ -89,7 +89,7 @@ public final class PlanBaker {
 		try {
 			for (io.github.sirgodless.plannedworld.api.model.PlacedFeature f : GridIndex.build(doc, reg).all()) {
 				io.github.sirgodless.plannedworld.api.model.FeatureType t = reg.type(f.feature().type()).orElse(null);
-				if (t != null && t.shaper() == null && t.plot() == null && t.plots() == null) {
+				if (t != null && t.shaper() == null && t.leveling() == null) {
 					continue; // nothing writes the fine layers for this feature (a continent, for example): its area costs nothing
 				}
 				io.github.sirgodless.plannedworld.api.model.Box b = f.bounds();

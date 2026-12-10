@@ -1,6 +1,7 @@
 package io.github.sirgodless.plannedworld.core.raster;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -31,16 +32,28 @@ class MapFeaturesTest {
 			  at 300 150
 			  condition plannedworld:near_water max_distance=200
 
-			feature v1/smithy plannedworld:smith in=v1
-			  at 30 40
+			feature v1/market_plot plannedworld:market_plot in=v1
+			  circle 300 150 r=9
+
+			feature v1/market plannedworld:market in=v1/market_plot
+			  at 0 0
+
+			feature v1/smith_plot plannedworld:smith_plot in=v1
+			  circle 335 190 r=6
+
+			feature v1/smithy plannedworld:smith in=v1/smith_plot
+			  at 0 0
 
 			feature v2 plannedworld:village generated=example
 			  param radius=70
 			  at -900 700
 			  condition plannedworld:near_water max_distance=60
 
-			feature v2/smithy plannedworld:smith in=v2 generated=example
-			  at 20 20
+			feature v2/smith_plot plannedworld:smith_plot in=v2 generated=example
+			  circle -880 720 r=6
+
+			feature v2/smithy plannedworld:smith in=v2/smith_plot generated=example
+			  at 0 0
 			""";
 
 	private static final ExtensionRegistry REG = ExtensionRegistry.of(List.of(new BaseExtension()));
@@ -64,12 +77,12 @@ class MapFeaturesTest {
 		assertEquals(MapFeature.ShapeKind.POINT, m.get("lake1").shapeKind());
 		assertEquals(150f, m.get("lake1").shape()[0]);
 		assertTrue(m.get("lake1").boundsContain(150, 150));
-		// the market was created by the core for the smith
-		assertTrue(m.values().stream().anyMatch(MapFeature::created), "no created feature");
 		// v2 is too far from water
 		assertEquals(MapFeature.Status.NOT_GENERATED, m.get("v2").status());
 		assertTrue(m.get("v2").generated());
-		assertEquals("v1", m.get("v1/smithy").parentId());
+		assertEquals("v1/smith_plot", m.get("v1/smithy").parentId());
+		assertTrue(m.get("v1/smith_plot").plot());
+		assertFalse(m.get("v1/smithy").plot());
 		assertEquals("", m.get("v1").parentId());
 	}
 
@@ -93,8 +106,8 @@ class MapFeaturesTest {
 
 	@Test
 	void polygonsAndPlotsSurviveTheRoundTrip() {
-		MapFeature poly = new MapFeature("p", "x:y", "", MapFeature.Status.WARNING, true, false, 0.5f, 0, 0, 10, 10,
-				MapFeature.ShapeKind.POLYGON, new float[] {0, 0, 10, 0, 10, 10, 0, 10}, new MapFeature.MapPlot(5, 5, 3, "market"), List.of("a.b 1", "c.d"));
+		MapFeature poly = new MapFeature("p", "x:y", "", MapFeature.Status.WARNING, true, true, 0.5f, 0, 0, 10, 10,
+				MapFeature.ShapeKind.POLYGON, new float[] {0, 0, 10, 0, 10, 10, 0, 10}, List.of("a.b 1", "c.d"));
 		List<MapFeature> back = MapFeatures.decode(MapFeatures.encode(List.of(poly), 1000).get(0));
 		assertEquals(List.of(poly), back);
 		assertEquals(4, back.get(0).shapePoints());

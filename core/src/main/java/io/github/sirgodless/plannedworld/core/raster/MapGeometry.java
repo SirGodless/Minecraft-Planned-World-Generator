@@ -9,7 +9,7 @@ import java.util.List;
 public final class MapGeometry {
 
 	/** How a position relates to a feature; the order is the priority when several features are hit. */
-	public enum Hit { SHAPE, PLOT, BOUNDS, NONE }
+	public enum Hit { SHAPE, BOUNDS, NONE }
 
 	private MapGeometry() {
 	}
@@ -42,9 +42,7 @@ public final class MapGeometry {
 	 * line (a few screen pixels times the zoom).
 	 */
 	public static Hit hit(MapFeature f, double x, double z, double tolerance) {
-		MapFeature.MapPlot p = f.plot();
-		boolean inPlot = p != null && Math.hypot(x - p.x(), z - p.z()) <= Math.max(p.radius(), tolerance);
-		if (!inPlot && !boundsNear(f, x, z, tolerance)) {
+		if (!boundsNear(f, x, z, tolerance)) {
 			return Hit.NONE;
 		}
 		float[] s = f.shape();
@@ -73,9 +71,6 @@ public final class MapGeometry {
 					}
 				}
 			}
-		}
-		if (inPlot) {
-			return Hit.PLOT;
 		}
 		return f.boundsContain(x, z) ? Hit.BOUNDS : Hit.NONE;
 	}

@@ -422,11 +422,6 @@ public final class ExtensionRegistry {
 		for (Condition c : conditions.values()) {
 			reads.addAll(c.readsFields());
 		}
-		for (FeatureType t : types.values()) {
-			if (t.plots() != null) {
-				reads.addAll(t.plots().readsFields());
-			}
-		}
 		for (Id f : reads) {
 			if (!fields.containsKey(f)) {
 				throw new RegistryException("core", "A plot provider names unknown field " + f);

@@ -31,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
  * server operators (permission level gamemaster); changes nothing in the world or the plan.
  *
  * <ul>
- * <li>{@code show [radius]}: bounds, shape and plots of all features around the position, with label and status.
+ * <li>{@code show [radius]}: bounds and shape of all features (plots in cyan) around the position, with label and status.
  * <li>{@code field <name> [radius]}: flat colored tiles of a field (blue = low, red = high).
  * <li>{@code follow [radius]}: like {@code show}, but renewed while you move; {@code follow off} stops it.
  * <li>{@code clear}: removes everything again (and stops following).
@@ -140,7 +140,7 @@ public final class HoloCommand {
 		}
 		HoloModel.Result r = HoloModel.features(res.plan(), res.messages(), x, z, radius, ground(e), MAX_PRIMS);
 		HoloSpawner.Shown shown = HoloSpawner.show(level, layer, r.prims());
-		String text = r.features() + " features, " + r.plots() + " plots within " + radius + " blocks, " + shown.spawned() + " display entities."
+		String text = r.features() + " features within " + radius + " blocks, " + shown.spawned() + " display entities."
 				+ skippedNote(shown)
 				+ (r.truncated() ? " Truncated at " + MAX_PRIMS + " shapes, use a smaller radius." : "");
 		return new Built(true, text, r.features());

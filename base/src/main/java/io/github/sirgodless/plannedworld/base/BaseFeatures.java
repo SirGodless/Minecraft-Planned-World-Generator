@@ -4,13 +4,15 @@ import io.github.sirgodless.plannedworld.api.Blocks;
 import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.field.ClaimResponse;
 import io.github.sirgodless.plannedworld.api.model.ClaimSpec;
+import io.github.sirgodless.plannedworld.api.model.ConditionSpec;
 import io.github.sirgodless.plannedworld.api.model.FeatureType;
 import io.github.sirgodless.plannedworld.api.model.FeatureType.GeometryKind;
 import io.github.sirgodless.plannedworld.api.model.FeatureType.ParamSpec;
+import io.github.sirgodless.plannedworld.api.model.Leveling;
 import io.github.sirgodless.plannedworld.api.model.NeedSpec;
-import io.github.sirgodless.plannedworld.api.model.PlotSpec;
+import io.github.sirgodless.plannedworld.api.model.PlotRules;
 import io.github.sirgodless.plannedworld.api.model.Tiers;
-import io.github.sirgodless.plannedworld.base.settlement.VillagePlots;
+import io.github.sirgodless.plannedworld.base.settlement.PlotConditions;
 import io.github.sirgodless.plannedworld.base.shape.HillShaper;
 import io.github.sirgodless.plannedworld.base.shape.PoolShaper;
 import io.github.sirgodless.plannedworld.base.shape.RiverShaper;
@@ -33,6 +35,8 @@ public final class BaseFeatures {
 	public static final Id VILLAGE = new Id("plannedworld", "village");
 	static final Id MARKET = new Id("plannedworld", "market");
 	public static final Id SMITH = new Id("plannedworld", "smith");
+	static final Id MARKET_PLOT = new Id("plannedworld", "market_plot");
+	static final Id SMITH_PLOT = new Id("plannedworld", "smith_plot");
 
 	private BaseFeatures() {
 	}
@@ -148,14 +152,37 @@ public final class BaseFeatures {
 				.build();
 	}
 
-	/** Simple village: a point with a radius. It provides the plots for its parts (design doc, section 8). */
+	/** Simple village: a point with a radius. Its parts stand in plots that the plot generator makes (design doc, section 39). */
 	static FeatureType village() {
 		return FeatureType.builder(VILLAGE, GeometryKind.POINT)
 				.influenceFromParam("radius", 1)
 				.tags("settlement").category("settlement").priority(50)
 				.tier(Tiers.SETTLEMENT)
 				.param(ParamSpec.number("radius", 20, 400, 80))
-				.plots(new VillagePlots())
+				.build();
+	}
+
+	private static final double MARKET_RADIUS = 9;
+	private static final double SMITH_RADIUS = 6;
+
+	/** Plot of the market: as close to the middle of the village as possible, on dry and flat ground. */
+	static FeatureType marketPlot() {
+		return circlePlot(MARKET_PLOT, MARKET_RADIUS, 4, 40);
+	}
+
+	/** Plot of the smith: next to the middle of the village. */
+	static FeatureType smithPlot() {
+		return circlePlot(SMITH_PLOT, SMITH_RADIUS, 4, 30);
+	}
+
+	private static FeatureType circlePlot(Id id, double radius, double maxChange, int priority) {
+		double area = Math.PI * radius * radius;
+		return FeatureType.builder(id, GeometryKind.POLYGON)
+				.tier(Tiers.SETTLEMENT).priority(priority)
+				.binding(FeatureType.Binding.BOUND).attachesTo("tag:settlement")
+				.condition(ConditionSpec.of(PlotConditions.DRY_LAND).num("radius", radius))
+				.condition(ConditionSpec.of(PlotConditions.FLAT_GROUND).num("radius", radius).num("max_change", maxChange))
+				.plotRules(PlotRules.builder(PlotRules.Kind.CIRCLE, area, area).count(1, 1).gap(4).bias(PlotRules.Bias.INNER).build())
 				.build();
 	}
 
@@ -164,19 +191,19 @@ public final class BaseFeatures {
 		return FeatureType.builder(MARKET, GeometryKind.POINT)
 				.influenceRadius(0).tags("market").category("settlement").priority(40)
 				.tier(Tiers.SETTLEMENT)
-				.binding(FeatureType.Binding.BOUND).attachesTo("tag:settlement").maxPerParent(1)
-				.plot(PlotSpec.of("center", 9, 4, Blocks.COBBLESTONE))
+				.fitsPlot(MARKET_PLOT).consumesPlot(true)
+				.leveling(new Leveling(4, Blocks.COBBLESTONE))
 				.build();
 	}
 
-	/** Smith: needs a market in the same village and creates it if it is missing (design doc, section 7). */
+	/** Smith: needs a market in the same village (design doc, section 7). */
 	static FeatureType smith() {
 		return FeatureType.builder(SMITH, GeometryKind.POINT)
 				.influenceRadius(0).tags("craft").category("settlement").priority(30)
 				.tier(Tiers.SETTLEMENT)
-				.binding(FeatureType.Binding.BOUND).attachesTo("tag:settlement").maxPerParent(1)
-				.need(NeedSpec.createIfMissing(MARKET))
-				.plot(PlotSpec.of("inner", 6, 4, Blocks.GRAVEL))
+				.fitsPlot(SMITH_PLOT).consumesPlot(true)
+				.need(NeedSpec.require(MARKET))
+				.leveling(new Leveling(4, Blocks.GRAVEL))
 				.build();
 	}
 }

@@ -7,6 +7,8 @@ package io.github.sirgodless.plannedworld.api.model;
  * plot and the limits. {@code countMin}/{@code countMax} and {@code coverMin}/{@code coverMax} are limits per parent: the
  * number of plots, and the share of the area where all queries hold that the plots may cover (0 to 1). {@code gap} is the
  * minimum distance between two plots (0 is dense), {@code fill} the probability that a plot that fits is created at all.
+ * {@code bias} says where in the parent the plots go: anywhere (random), or as close to the anchor of the parent as possible
+ * ({@code INNER}, first the anchor itself), or as far from it as possible ({@code OUTER}).
  */
 public record PlotRules(
 		Kind shape,
@@ -19,7 +21,11 @@ public record PlotRules(
 		double coverMin,
 		double coverMax,
 		double gap,
-		double fill) {
+		double fill,
+		Bias bias) {
+
+	/** Where in the parent plots are placed. */
+	public enum Bias { ANY, INNER, OUTER }
 
 	/** Circle and rectangle are cut out of the area, the blob grows in it. */
 	public enum Kind { CIRCLE, RECT, BLOB }
@@ -49,6 +55,9 @@ public record PlotRules(
 		if (!(fill >= 0) || fill > 1) {
 			throw new IllegalArgumentException("Plot fill probability must be between 0 and 1");
 		}
+		if (bias == null) {
+			throw new IllegalArgumentException("Plot rules without a bias");
+		}
 	}
 
 	public static Builder builder(Kind shape, double areaMin, double areaMax) {
@@ -67,6 +76,7 @@ public record PlotRules(
 		private double coverMax = 1;
 		private double gap;
 		private double fill = 1;
+		private Bias bias = Bias.ANY;
 
 		private Builder(Kind shape, double areaMin, double areaMax) {
 			this.shape = shape;
@@ -108,8 +118,14 @@ public record PlotRules(
 			return this;
 		}
 
+		/** Where the plots go in the parent (default anywhere). */
+		public Builder bias(Bias b) {
+			this.bias = b;
+			return this;
+		}
+
 		public PlotRules build() {
-			return new PlotRules(shape, areaMin, areaMax, aspect, speed, countMin, countMax, coverMin, coverMax, gap, fill);
+			return new PlotRules(shape, areaMin, areaMax, aspect, speed, countMin, countMax, coverMin, coverMax, gap, fill, bias);
 		}
 	}
 }

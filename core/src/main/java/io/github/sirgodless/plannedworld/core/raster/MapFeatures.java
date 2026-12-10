@@ -4,7 +4,6 @@ import io.github.sirgodless.plannedworld.api.Message;
 import io.github.sirgodless.plannedworld.api.model.Box;
 import io.github.sirgodless.plannedworld.api.model.Feature;
 import io.github.sirgodless.plannedworld.api.model.Geometry;
-import io.github.sirgodless.plannedworld.api.model.Plot;
 import io.github.sirgodless.plannedworld.api.model.ResolvedFeature;
 import io.github.sirgodless.plannedworld.api.model.ResolvedPlan;
 import java.io.ByteArrayInputStream;
@@ -89,15 +88,11 @@ public final class MapFeatures {
 				}
 			}
 		}
-		MapFeature.MapPlot plot = null;
-		if (r.plot().isPresent()) {
-			Plot p = r.plot().get();
-			plot = new MapFeature.MapPlot((float) p.x(), (float) p.z(), (float) p.radius(), cut(p.kind()));
-		}
 		String parent = r.placed().parentId() == null ? "" : r.placed().parentId();
-		return new MapFeature(f.id(), f.type().toString(), parent, status, r.created(),
+		return new MapFeature(f.id(), f.type().toString(), parent, status,
+				r.placed().geometry() instanceof Geometry.Polygon poly && poly.shape() != null,
 				f.origin().kind() == Feature.OriginKind.GENERATED, (float) r.weight(),
-				(float) b.minX(), (float) b.minZ(), (float) b.maxX(), (float) b.maxZ(), kind, shape, plot, texts);
+				(float) b.minX(), (float) b.minZ(), (float) b.maxX(), (float) b.maxZ(), kind, shape, texts);
 	}
 
 	private static String cut(String s) {
@@ -143,7 +138,7 @@ public final class MapFeatures {
 			d.writeUTF(f.type());
 			d.writeUTF(f.parentId());
 			d.writeByte(f.status().ordinal());
-			d.writeByte((f.created() ? 1 : 0) | (f.generated() ? 2 : 0));
+			d.writeByte((f.generated() ? 1 : 0) | (f.plot() ? 2 : 0));
 			d.writeFloat(f.weight());
 			d.writeFloat(f.minX());
 			d.writeFloat(f.minZ());
@@ -154,15 +149,6 @@ public final class MapFeatures {
 			d.writeInt(shape.length);
 			for (float v : shape) {
 				d.writeFloat(v);
-			}
-			if (f.plot() == null) {
-				d.writeBoolean(false);
-			} else {
-				d.writeBoolean(true);
-				d.writeFloat(f.plot().x());
-				d.writeFloat(f.plot().z());
-				d.writeFloat(f.plot().radius());
-				d.writeUTF(f.plot().kind());
 			}
 			d.writeByte(f.messages().size());
 			for (String m : f.messages()) {
@@ -205,17 +191,13 @@ public final class MapFeatures {
 				for (int k = 0; k < n; k++) {
 					shape[k] = d.readFloat();
 				}
-				MapFeature.MapPlot plot = null;
-				if (d.readBoolean()) {
-					plot = new MapFeature.MapPlot(d.readFloat(), d.readFloat(), d.readFloat(), d.readUTF());
-				}
 				int m = d.readUnsignedByte();
 				List<String> msgs = new ArrayList<>(m);
 				for (int k = 0; k < m; k++) {
 					msgs.add(d.readUTF());
 				}
-				out.add(new MapFeature(id, type, parent, status, (flags & 1) != 0, (flags & 2) != 0, weight, minX, minZ, maxX, maxZ,
-						MapFeature.ShapeKind.values()[kindOrdinal], shape, plot, msgs));
+				out.add(new MapFeature(id, type, parent, status, (flags & 2) != 0, (flags & 1) != 0, weight, minX, minZ, maxX, maxZ,
+						MapFeature.ShapeKind.values()[kindOrdinal], shape, msgs));
 			}
 			if (d.available() != 0) {
 				throw new IllegalArgumentException("Bytes left after the last feature");

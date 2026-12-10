@@ -14,8 +14,6 @@ import io.github.sirgodless.plannedworld.api.condition.Condition;
 import io.github.sirgodless.plannedworld.api.condition.ConditionContext;
 import io.github.sirgodless.plannedworld.api.condition.ConditionResult;
 import io.github.sirgodless.plannedworld.api.field.FieldDef;
-import io.github.sirgodless.plannedworld.api.generate.PlotContext;
-import io.github.sirgodless.plannedworld.api.generate.PlotProvider;
 import io.github.sirgodless.plannedworld.api.model.ConditionSpec;
 import io.github.sirgodless.plannedworld.api.model.Feature;
 import io.github.sirgodless.plannedworld.api.model.FeatureType;
@@ -23,8 +21,7 @@ import io.github.sirgodless.plannedworld.api.model.FeatureType.GeometryKind;
 import io.github.sirgodless.plannedworld.api.model.Geometry;
 import io.github.sirgodless.plannedworld.api.model.NeedSpec;
 import io.github.sirgodless.plannedworld.api.model.PlanDocument;
-import io.github.sirgodless.plannedworld.api.model.Plot;
-import io.github.sirgodless.plannedworld.api.model.PlotSpec;
+import io.github.sirgodless.plannedworld.api.model.PlotRules;
 import io.github.sirgodless.plannedworld.api.model.ResolvedFeature;
 import io.github.sirgodless.plannedworld.api.stage.Stage;
 import io.github.sirgodless.plannedworld.api.stage.StageContext;
@@ -40,13 +37,12 @@ import io.github.sirgodless.plannedworld.core.run.PlanResult;
 import io.github.sirgodless.plannedworld.core.run.PlanRunner;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
  * Tests of the mechanism of milestone 4 without the base extension: conditions, combinations, dependencies
- * ({@code needs}), plots, messages and order (design doc, sections 6 to 9). The smith example: a village, a smith that needs
+ * ({@code needs}), messages and order (design doc, sections 6 to 9). The smith example: a village, a smith that needs
  * a market.
  */
 class ResolveTest {
@@ -59,29 +55,6 @@ class ResolveTest {
 	static final Id ALL = Id.parse("plannedworld:all");
 	static final Id ANY = Id.parse("plannedworld:any");
 	static final Id NOT = Id.parse("plannedworld:not");
-
-	/** Plots in a row east of the village, a fixed number of slots, first free slot that fits. */
-	record RowPlots(int slots) implements PlotProvider {
-		@Override
-		public Optional<Plot> place(PlotContext ctx) {
-			Geometry.PointGeom c = (Geometry.PointGeom) ctx.parent().geometry();
-			double r = ctx.request().radius();
-			for (int i = 0; i < slots; i++) {
-				double x = c.x() + 30 * (i + 1);
-				double z = c.z();
-				boolean free = true;
-				for (Plot t : ctx.taken()) {
-					if (Math.hypot(t.x() - x, t.z() - z) < t.radius() + r) {
-						free = false;
-					}
-				}
-				if (free && ctx.conditionsHold(x, z)) {
-					return Optional.of(new Plot(x, z, r, ctx.request().spec().kind()));
-				}
-			}
-			return Optional.empty();
-		}
-	}
 
 	static final class Never implements Condition {
 		@Override
@@ -112,23 +85,40 @@ class ResolveTest {
 		}
 	}
 
-	static FeatureType hamlet(int slots) {
-		return FeatureType.builder(HAMLET, GeometryKind.POINT).influenceRadius(200).tags("settlement").priority(50).plots(new RowPlots(slots)).build();
+	static final Id SLOT = Id.parse("test:slot");
+
+	static FeatureType hamlet() {
+		return FeatureType.builder(HAMLET, GeometryKind.POINT).influenceRadius(200).tags("settlement").priority(50).build();
+	}
+
+	/** A plot of a hamlet; the parts of the hamlet stand in plots. */
+	static FeatureType slot() {
+		return FeatureType.builder(SLOT, GeometryKind.POLYGON).binding(FeatureType.Binding.BOUND).attachesTo("tag:settlement")
+				.plotRules(PlotRules.builder(PlotRules.Kind.CIRCLE, 50, 100).build()).build();
 	}
 
 	static FeatureType market() {
-		return FeatureType.builder(MARKET, GeometryKind.POINT).binding(FeatureType.Binding.BOUND).attachesTo("tag:settlement")
-				.priority(40).plot(PlotSpec.of("center", 5, 4, 0)).build();
+		return FeatureType.builder(MARKET, GeometryKind.POINT).priority(40).fitsPlot(SLOT).build();
 	}
 
 	static FeatureType smith() {
-		return FeatureType.builder(SMITH, GeometryKind.POINT).binding(FeatureType.Binding.BOUND).attachesTo("tag:settlement")
-				.priority(30).need(NeedSpec.createIfMissing(MARKET)).plot(PlotSpec.of("inner", 5, 4, 0)).build();
+		return FeatureType.builder(SMITH, GeometryKind.POINT).priority(30).fitsPlot(SLOT).need(NeedSpec.require(MARKET)).build();
 	}
 
-	static Extension extension(int slots, FeatureType... more) {
+	/** A hamlet at the origin with two plots, {@code v/s1} in the middle and {@code v/s2} 60 blocks east. */
+	static final String HAMLET_PLAN = """
+			feature v test:hamlet
+			  at 0 0
+			feature v/s1 test:slot in=v
+			  circle 0 0 r=5
+			feature v/s2 test:slot in=v
+			  circle 60 0 r=5
+			""";
+
+	static Extension extension(FeatureType... more) {
 		return Fixtures.extension("test:village", r -> {
-			r.featureType(hamlet(slots));
+			r.featureType(hamlet());
+			r.featureType(slot());
 			r.featureType(market());
 			r.featureType(smith());
 			for (FeatureType t : more) {
@@ -139,8 +129,8 @@ class ResolveTest {
 		});
 	}
 
-	static ExtensionRegistry registry(int slots, FeatureType... more) {
-		return ExtensionRegistry.of(List.of(extension(slots, more)));
+	static ExtensionRegistry registry(FeatureType... more) {
+		return ExtensionRegistry.of(List.of(extension(more)));
 	}
 
 	static PlanResult run(ExtensionRegistry reg, String plan, int threads) {
@@ -164,126 +154,89 @@ class ResolveTest {
 	// ---- smith example ----
 
 	@Test
-	void theSmithGetsItsMarketCreatedAsAGeneratedChild() {
-		PlanResult r = run(registry(3), """
-				feature v test:hamlet
-				  at 100 100
-				feature v/smithy test:blacksmith in=v
-				  at 60 0
+	void theSmithFindsTheMarketInTheSameSettlementAcrossPlots() {
+		PlanResult r = run(registry(), HAMLET_PLAN + """
+				feature v/m test:market in=v/s1
+				  at 0 0
+				feature v/smithy test:blacksmith in=v/s2
+				  at 0 0
 				""", 1);
-		ResolvedFeature market = feature(r, "v/market");
-		assertTrue(market.created());
-		assertTrue(market.active());
-		assertEquals("v", market.placed().parentId());
-		assertEquals(Feature.OriginKind.GENERATED, market.placed().feature().origin().kind());
-		assertEquals("plannedworld:needs", market.placed().feature().origin().generator());
-		// The market lies on the first plot (30 east of the village), the position is relative to the village in the document
-		assertEquals(130, ((Geometry.PointGeom) market.placed().geometry()).x(), 1e-9);
-		assertEquals(30, ((Geometry.PointGeom) market.placed().feature().geometry()).x(), 1e-9);
+		assertTrue(feature(r, "v/m").active());
 		assertTrue(feature(r, "v/smithy").active());
-		assertFalse(feature(r, "v/smithy").created());
-		assertTrue(market.plot().isPresent());
+		assertEquals("v/s2", feature(r, "v/smithy").placed().parentId());
+		// A child of a plot is placed relative to the middle of the plot
+		assertEquals(60, ((Geometry.PointGeom) feature(r, "v/smithy").placed().geometry()).x(), 1e-9);
 		assertTrue(r.messages().isEmpty(), r.messages().toString());
-		// The created feature is part of the resolved document (smith and market)
-		assertEquals(2, r.resolved().document().features().get(0).children().size());
 	}
 
 	@Test
-	void anExistingMarketIsUsedAndNothingIsCreated() {
-		PlanResult r = run(registry(3), """
-				feature v test:hamlet
-				  at 100 100
-				feature v/m test:market in=v
-				  at 0 40
-				feature v/smithy test:blacksmith in=v
-				  at 60 0
-				""", 1);
-		assertEquals(3, r.resolved().all().size());
-		assertTrue(r.resolved().all().stream().noneMatch(ResolvedFeature::created));
-		assertTrue(r.messages().isEmpty());
-	}
-
-	@Test
-	void theLayoutReservesFixedChildrenFirst() {
-		// The smith is fixed on the first slot (30 east): the created market has to take the second
-		PlanResult r = run(registry(3), """
-				feature v test:hamlet
+	void withoutAMarketTheNeedFailsWithAReason() {
+		String plan = HAMLET_PLAN + """
+				feature v/smithy test:blacksmith in=v/s2 %s
 				  at 0 0
-				feature v/smithy test:blacksmith in=v
-				  at 30 0
-				""", 1);
-		assertEquals(60, ((Geometry.PointGeom) feature(r, "v/market").placed().geometry()).x(), 1e-9);
-	}
-
-	@Test
-	void withoutAFreePlotTheNeedFailsWithAReason() {
-		// A single slot is taken by a fixed child: the market cannot be created
-		String plan = """
-				feature v test:hamlet
-				  at 0 0
-				feature v/smithy test:blacksmith in=v %s
-				  at 30 0
 				""";
-		PlanResult generated = run(registry(1), plan.formatted("generated=gen"), 1);
+		PlanResult generated = run(registry(), plan.formatted("generated=gen"), 1);
 		assertEquals(ResolvedFeature.Status.NOT_GENERATED, feature(generated, "v/smithy").status());
 		assertTrue(keys(generated, Message.Severity.NOT_GENERATED, "v/smithy").contains("resolve.not_generated"));
 		Message m = generated.messages().stream().filter(x -> "v/smithy".equals(x.featureId())).findFirst().orElseThrow();
-		assertTrue(m.text().args().contains("resolve.need_failed") || m.text().args().contains("resolve.need_cannot_create"), m.text().toString());
-		assertTrue(generated.resolved().byId("v/market").isEmpty(), "The market was not created");
-		assertEquals(List.of("resolve.no_plot"), keys(generated, Message.Severity.NOT_GENERATED, "v/market"));
+		assertTrue(m.text().args().contains("resolve.need_failed") && m.text().args().contains("resolve.need_missing"), m.text().toString());
+		assertTrue(generated.resolved().byId("v/market").isEmpty(), "The core does not create the market");
 
 		// Hand-placed: it stays, with a warning
-		PlanResult manual = run(registry(1), plan.formatted(""), 1);
+		PlanResult manual = run(registry(), plan.formatted(""), 1);
 		assertTrue(feature(manual, "v/smithy").active());
 		assertEquals(List.of("resolve.not_met"), keys(manual, Message.Severity.WARNING, "v/smithy"));
+	}
+
+	@Test
+	void aMarketInAnotherSettlementDoesNotCount() {
+		PlanResult r = run(registry(), HAMLET_PLAN + """
+				feature w test:hamlet
+				  at 1000 0
+				feature w/s1 test:slot in=w
+				  circle 1000 0 r=5
+				feature w/m test:market in=w/s1
+				  at 0 0
+				feature v/smithy test:blacksmith in=v/s2 generated=gen
+				  at 0 0
+				""", 1);
+		assertEquals(ResolvedFeature.Status.NOT_GENERATED, feature(r, "v/smithy").status());
+		assertTrue(feature(r, "w/m").active());
 	}
 
 	// ---- conditions ----
 
 	@Test
 	void failedConditionsDependOnOriginAndMustHave() {
-		String plan = """
-				feature v test:hamlet
+		String plan = HAMLET_PLAN + """
+				feature v/a test:market in=v/s1 %s
 				  at 0 0
-				feature v/a test:market in=v %s
-				  at 0 40
 				  condition test:never
 				""";
 		// generated: does not exist, and nothing more is created for it
-		PlanResult generated = run(registry(3), plan.formatted("generated=gen"), 1);
+		PlanResult generated = run(registry(), plan.formatted("generated=gen"), 1);
 		assertEquals(ResolvedFeature.Status.NOT_GENERATED, feature(generated, "v/a").status());
 		assertEquals(List.of("resolve.not_generated"), keys(generated, Message.Severity.NOT_GENERATED, "v/a"));
 		// generated and must_have: built, with a warning
-		PlanResult must = run(registry(3), plan.formatted("generated=gen must_have"), 1);
+		PlanResult must = run(registry(), plan.formatted("generated=gen must_have"), 1);
 		assertTrue(feature(must, "v/a").active());
 		assertEquals(List.of("resolve.not_met"), keys(must, Message.Severity.WARNING, "v/a"));
 		// hand-placed: stays, with a warning
-		PlanResult manual = run(registry(3), plan.formatted(""), 1);
+		PlanResult manual = run(registry(), plan.formatted(""), 1);
 		assertTrue(feature(manual, "v/a").active());
 		assertEquals(List.of("resolve.not_met"), keys(manual, Message.Severity.WARNING, "v/a"));
 	}
 
 	@Test
-	void aFailedFeatureDoesNotCreateItsDependencies() {
-		PlanResult r = run(registry(3), """
-				feature v test:hamlet
-				  at 0 0
-				feature v/smithy test:blacksmith in=v generated=gen
-				  at 60 0
-				  condition test:never
-				""", 1);
-		assertEquals(ResolvedFeature.Status.NOT_GENERATED, feature(r, "v/smithy").status());
-		assertTrue(r.resolved().byId("v/market").isEmpty());
-	}
-
-	@Test
 	void childrenOfAFeatureThatIsNotGeneratedAreNotGeneratedEither() {
-		PlanResult r = run(registry(3), """
+		PlanResult r = run(registry(), """
 				feature v test:hamlet generated=gen
 				  at 0 0
 				  condition test:never
-				feature v/m test:market in=v
-				  at 0 40
+				feature v/s1 test:slot in=v
+				  circle 0 0 r=5
+				feature v/m test:market in=v/s1
+				  at 0 0
 				""", 1);
 		assertEquals(ResolvedFeature.Status.NOT_GENERATED, feature(r, "v").status());
 		assertEquals(ResolvedFeature.Status.NOT_GENERATED, feature(r, "v/m").status());
@@ -292,28 +245,24 @@ class ResolveTest {
 
 	@Test
 	void combinationsAllAnyNot() {
-		String plan = """
-				feature v test:hamlet
+		String plan = HAMLET_PLAN + """
+				feature v/a test:market in=v/s1 generated=gen
 				  at 0 0
-				feature v/a test:market in=v generated=gen
-				  at 0 40
 				  condition %s
 				""";
-		assertTrue(feature(run(registry(3), plan.formatted("plannedworld:all\n    condition test:east_of x=-10\n    condition test:east_of x=-20\n  end"), 1), "v/a").active());
-		assertFalse(feature(run(registry(3), plan.formatted("plannedworld:all\n    condition test:east_of x=-10\n    condition test:never\n  end"), 1), "v/a").active());
-		assertTrue(feature(run(registry(3), plan.formatted("plannedworld:any\n    condition test:never\n    condition test:east_of x=-10\n  end"), 1), "v/a").active());
-		assertFalse(feature(run(registry(3), plan.formatted("plannedworld:any\n    condition test:never\n    condition test:never\n  end"), 1), "v/a").active());
-		assertTrue(feature(run(registry(3), plan.formatted("plannedworld:not\n    condition test:never\n  end"), 1), "v/a").active());
-		assertFalse(feature(run(registry(3), plan.formatted("plannedworld:not\n    condition test:east_of x=-10\n  end"), 1), "v/a").active());
+		assertTrue(feature(run(registry(), plan.formatted("plannedworld:all\n    condition test:east_of x=-10\n    condition test:east_of x=-20\n  end"), 1), "v/a").active());
+		assertFalse(feature(run(registry(), plan.formatted("plannedworld:all\n    condition test:east_of x=-10\n    condition test:never\n  end"), 1), "v/a").active());
+		assertTrue(feature(run(registry(), plan.formatted("plannedworld:any\n    condition test:never\n    condition test:east_of x=-10\n  end"), 1), "v/a").active());
+		assertFalse(feature(run(registry(), plan.formatted("plannedworld:any\n    condition test:never\n    condition test:never\n  end"), 1), "v/a").active());
+		assertTrue(feature(run(registry(), plan.formatted("plannedworld:not\n    condition test:never\n  end"), 1), "v/a").active());
+		assertFalse(feature(run(registry(), plan.formatted("plannedworld:not\n    condition test:east_of x=-10\n  end"), 1), "v/a").active());
 	}
 
 	@Test
 	void theWeightIsTheProductOfTheConditions() {
-		PlanResult r = run(registry(3), """
-				feature v test:hamlet
+		PlanResult r = run(registry(), HAMLET_PLAN + """
+				feature v/a test:market in=v/s1
 				  at 0 0
-				feature v/a test:market in=v
-				  at 0 40
 				  condition test:east_of x=-100
 				  condition test:east_of x=-100
 				""", 1);
@@ -323,7 +272,7 @@ class ResolveTest {
 	@Test
 	void theConditionsOfATypeApplyUnlessTheFeatureNamesItsOwn() {
 		FeatureType picky = FeatureType.builder(Id.parse("test:picky"), GeometryKind.POINT).condition(ConditionSpec.of(NEVER)).build();
-		ExtensionRegistry reg = registry(3, picky);
+		ExtensionRegistry reg = registry(picky);
 		String plan = """
 				feature p test:picky generated=gen
 				  at 0 0
@@ -336,43 +285,27 @@ class ResolveTest {
 		assertTrue(feature(r, "q").active());
 	}
 
-	@Test
-	void conditionsAreEvaluatedAtTheCandidatePositionOfAPlot() {
-		// The first slot lies at x=30, the condition demands x>=50: the market goes to the second slot at x=60
-		FeatureType shop = FeatureType.builder(Id.parse("test:shop"), GeometryKind.POINT).binding(FeatureType.Binding.BOUND)
-				.attachesTo("tag:settlement").plot(PlotSpec.of("center", 5, 4, 0)).condition(ConditionSpec.of(EAST_OF).num("x", 50)).build();
-		FeatureType trader = FeatureType.builder(Id.parse("test:trader"), GeometryKind.POINT).binding(FeatureType.Binding.BOUND)
-				.attachesTo("tag:settlement").need(NeedSpec.createIfMissing(shop.id())).build();
-		PlanResult r = run(registry(3, shop, trader), """
-				feature v test:hamlet
-				  at 0 0
-				feature v/t test:trader in=v
-				  at 0 40
-				""", 1);
-		assertEquals(60, ((Geometry.PointGeom) feature(r, "v/shop").placed().geometry()).x(), 1e-9);
-	}
-
 	// ---- registration and validation ----
 
 	@Test
 	void aCycleOfDependenciesIsAStartupError() {
 		FeatureType a = FeatureType.builder(Id.parse("test:a"), GeometryKind.POINT).need(NeedSpec.require(Id.parse("test:b"))).build();
 		FeatureType b = FeatureType.builder(Id.parse("test:b"), GeometryKind.POINT).need(NeedSpec.require(Id.parse("test:a"))).build();
-		RegistryException e = assertThrows(RegistryException.class, () -> registry(3, a, b));
+		RegistryException e = assertThrows(RegistryException.class, () -> registry(a, b));
 		assertTrue(e.getMessage().contains("test:a") && e.getMessage().contains("test:b"), e.getMessage());
 	}
 
 	@Test
 	void anUnknownDependencyOrConditionIsAStartupError() {
 		FeatureType a = FeatureType.builder(Id.parse("test:a"), GeometryKind.POINT).need(NeedSpec.require(Id.parse("test:missing"))).build();
-		assertTrue(assertThrows(RegistryException.class, () -> registry(3, a)).getMessage().contains("test:missing"));
+		assertTrue(assertThrows(RegistryException.class, () -> registry(a)).getMessage().contains("test:missing"));
 		FeatureType c = FeatureType.builder(Id.parse("test:c"), GeometryKind.POINT).condition(ConditionSpec.of(Id.parse("test:nothing"))).build();
-		assertTrue(assertThrows(RegistryException.class, () -> registry(3, c)).getMessage().contains("test:nothing"));
+		assertTrue(assertThrows(RegistryException.class, () -> registry(c)).getMessage().contains("test:nothing"));
 	}
 
 	@Test
 	void theValidatorRefusesUnknownConditionsAndParametersOutOfRange() {
-		ExtensionRegistry reg = registry(3);
+		ExtensionRegistry reg = registry();
 		PlanDocument unknown = DocumentText.parse("world size=4096 seed=1\nfeature v test:hamlet\n  at 0 0\n  condition test:nothing\n", 1, null);
 		assertTrue(DocumentValidator.validate(unknown, reg).stream().anyMatch(m -> m.text().key().equals("validation.unknown_condition")));
 		PlanDocument range = DocumentText.parse("world size=4096 seed=1\nfeature v test:hamlet\n  at 0 0\n  condition test:east_of x=99999\n", 1, reg);
@@ -382,30 +315,20 @@ class ResolveTest {
 		assertThrows(PlanValidationException.class, () -> PlanRunner.run(range, reg, 1));
 	}
 
-	@Test
-	void aParentThatCannotProvidePlotsLeavesTheNeedUnsatisfied() {
-		FeatureType camp = FeatureType.builder(Id.parse("test:camp"), GeometryKind.POINT).tags("settlement").build();
-		PlanResult r = run(registry(3, camp), """
-				feature c test:camp
-				  at 0 0
-				feature c/smithy test:blacksmith in=c generated=gen
-				  at 10 0
-				""", 1);
-		assertEquals(ResolvedFeature.Status.NOT_GENERATED, feature(r, "c/smithy").status());
-	}
-
 	// ---- document formats ----
 
 	@Test
 	void conditionsAndChildrenSurviveBinaryAndTextRoundTrips() {
-		ExtensionRegistry reg = registry(3);
+		ExtensionRegistry reg = registry();
 		PlanDocument doc = DocumentText.parse("""
 				world size=4096 seed=1
 				feature v test:hamlet
 				  at 100 100
 				  condition test:east_of x=5
-				feature v/smithy test:blacksmith in=v generated=gen must_have
-				  at 60 0
+				feature v/s1 test:slot in=v
+				  circle 160 100 r=5
+				feature v/smithy test:blacksmith in=v/s1 generated=gen must_have
+				  at 0 0
 				  condition plannedworld:any
 				    condition test:never
 				    condition plannedworld:not
@@ -413,7 +336,7 @@ class ResolveTest {
 				    end
 				  end
 				""", 1, reg);
-		Feature smithy = doc.features().get(0).children().get(0);
+		Feature smithy = doc.features().get(0).children().get(0).children().get(0);
 		assertEquals(1, smithy.conditions().size());
 		assertEquals(2, smithy.conditions().get(0).children().size());
 		assertEquals(doc, DocumentCodec.decode(DocumentCodec.encode(doc)));
@@ -436,18 +359,26 @@ class ResolveTest {
 		String plan = """
 				feature v test:hamlet
 				  at 100 100
-				feature v/smithy test:blacksmith in=v
-				  at 60 0
+				feature v/s1 test:slot in=v
+				  circle 100 100 r=5
+				feature v/s2 test:slot in=v
+				  circle 160 100 r=5
+				feature v/m test:market in=v/s1
+				  at 0 0
+				feature v/smithy test:blacksmith in=v/s2
+				  at 0 0
 				feature w test:hamlet
 				  at -500 0
-				feature w/smithy test:blacksmith in=w generated=gen
-				  at 60 0
+				feature w/s1 test:slot in=w
+				  circle -440 0 r=5
+				feature w/smithy test:blacksmith in=w/s1 generated=gen
+				  at 0 0
 				""";
 		String reference = null;
 		for (int threads : new int[] {1, 4}) {
-			PlanResult r = run(registry(3), plan, threads);
+			PlanResult r = run(registry(), plan, threads);
 			String text = DocumentText.export(r.resolved().document()) + r.resolved().all().stream()
-					.map(f -> f.placed().feature().id() + f.status() + f.plot()).toList() + r.messages();
+					.map(f -> f.placed().feature().id() + f.status()).toList() + r.messages();
 			if (reference == null) {
 				reference = text;
 			}

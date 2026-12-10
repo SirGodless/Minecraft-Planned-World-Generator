@@ -433,7 +433,7 @@ public final class PlanMapScreen extends Screen {
 			g.outline((int) Math.round(sx0), (int) Math.round(sy0), (int) Math.round(sx1 - sx0), (int) Math.round(sy1 - sy0), withAlpha(color, sel ? 0xFF : 0x90));
 			// Shape
 			float[] s = f.shape();
-			int shapeColor = sel ? 0xFFFFFFAA : WHITE_LINE;
+			int shapeColor = sel ? 0xFFFFFFAA : f.plot() ? CYAN : WHITE_LINE;
 			switch (f.shapeKind()) {
 				case POINT -> {
 					int px = (int) Math.round(toScreenX(s[0]));
@@ -453,10 +453,6 @@ public final class PlanMapScreen extends Screen {
 						line(g, toScreenX(s[2 * i]), toScreenY(s[2 * i + 1]), toScreenX(s[2 * j]), toScreenY(s[2 * j + 1]), shapeColor);
 					}
 				}
-			}
-			// Plot
-			if (f.plot() != null) {
-				circle(g, toScreenX(f.plot().x()), toScreenY(f.plot().z()), f.plot().radius() / blocksPerPixel, CYAN);
 			}
 			if (showLabels) {
 				double[] a = MapGeometry.anchor(f);
@@ -585,9 +581,7 @@ public final class PlanMapScreen extends Screen {
 		out.add(Component.literal(f.id()).withColor(0xFFFFFF));
 		out.add(Component.literal(f.type()).withColor(0xB0B0B8));
 		Component status = Component.translatable("plannedworld.map.status." + f.status().name().toLowerCase(Locale.ROOT)).withColor(statusColor(f.status()) & 0xFFFFFF);
-		if (f.created()) {
-			status = Component.empty().append(status).append(Component.literal(", ")).append(Component.translatable("plannedworld.map.created"));
-		} else if (f.generated()) {
+		if (f.generated()) {
 			status = Component.empty().append(status).append(Component.literal(", ")).append(Component.translatable("plannedworld.map.generated"));
 		}
 		out.add(status);
@@ -597,8 +591,8 @@ public final class PlanMapScreen extends Screen {
 		if (!f.parentId().isEmpty()) {
 			out.add(Component.translatable("plannedworld.map.parent", f.parentId()).withColor(0xB0B0B8));
 		}
-		if (f.plot() != null) {
-			out.add(Component.translatable("plannedworld.map.plot", f.plot().kind(), Math.round(f.plot().radius())).withColor(0x55FFFF));
+		if (f.plot()) {
+			out.add(Component.translatable("plannedworld.map.plot").withColor(0x55FFFF));
 		}
 		double[] a = MapGeometry.anchor(f);
 		out.add(Component.literal("x " + Math.round(a[0]) + "  z " + Math.round(a[1])).withColor(0xB0B0B8));

@@ -35,9 +35,9 @@ final class PlotRegion {
 		this.count = count;
 	}
 
-	/** Cell size for a smallest plot area and the size of the search area: a quarter of the smallest plot's edge, at least 8 blocks. */
+	/** Cell size for a smallest plot area and the size of the search area: a quarter of the smallest plot's edge, at least 2 blocks. */
 	static double cellSize(Box bounds, double areaMin) {
-		double wanted = Math.max(8, Math.sqrt(areaMin) / 4);
+		double wanted = Math.max(2, Math.sqrt(areaMin) / 4);
 		double w = Math.max(1, bounds.maxX() - bounds.minX());
 		double h = Math.max(1, bounds.maxZ() - bounds.minZ());
 		double minForLimit = Math.sqrt(w * h / MAX_CELLS);
@@ -90,5 +90,24 @@ final class PlotRegion {
 			}
 		}
 		throw new IllegalStateException("unreachable");
+	}
+
+	/**
+	 * Eligible points ordered by distance to ({@code x}, {@code z}): the point itself first if it is eligible, then the cell
+	 * centers. Ties go by position, so the order is the same everywhere.
+	 */
+	java.util.List<double[]> byDistance(double x, double z, boolean nearestFirst) {
+		java.util.List<double[]> out = new java.util.ArrayList<>(count + 1);
+		for (int i = 0; i < eligible.length; i++) {
+			if (eligible[i]) {
+				out.add(new double[] {minX + (i % nx + 0.5) * cell, minZ + (i / nx + 0.5) * cell});
+			}
+		}
+		java.util.Comparator<double[]> byD = java.util.Comparator.comparingDouble(p -> Math.hypot(p[0] - x, p[1] - z));
+		out.sort((nearestFirst ? byD : byD.reversed()).thenComparingDouble(p -> p[0]).thenComparingDouble(p -> p[1]));
+		if (nearestFirst && at(x, z)) {
+			out.add(0, new double[] {x, z});
+		}
+		return out;
 	}
 }

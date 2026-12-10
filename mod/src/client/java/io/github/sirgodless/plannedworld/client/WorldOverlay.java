@@ -36,7 +36,6 @@ final class WorldOverlay {
 	private static final double LINE_HEIGHT = 0.8;
 	/** Width of one character in blocks per unit of text scale (about 6 font pixels). */
 	private static final double CHAR_WIDTH = 0.4;
-	private static final int PLOT_SEGMENTS = 48;
 	private static final float PILLAR_HEIGHT = 24;
 	private static final int PLOT_COLOR = 0xFF55FFFF;
 	private static final int SHAPE_COLOR = 0xFFFFFFFF;
@@ -85,11 +84,7 @@ final class WorldOverlay {
 			drawPath(level, OverlayPath.rectangle(f.minX(), f.minZ(), f.maxX(), f.maxZ()), true, cam, fallbackY, (color & 0xFFFFFF) | 0xA0000000, 2, budget);
 			// The shape itself
 			if (f.shapeKind() != MapFeature.ShapeKind.POINT) {
-				drawPath(level, f.shape(), f.shapeKind() == MapFeature.ShapeKind.POLYGON, cam, fallbackY, color, 3, budget);
-			}
-			if (f.plot() != null) {
-				MapFeature.MapPlot p = f.plot();
-				drawPath(level, OverlayPath.circle(p.x(), p.z(), p.radius(), PLOT_SEGMENTS), true, cam, fallbackY, PLOT_COLOR, 3, budget);
+				drawPath(level, f.shape(), f.shapeKind() == MapFeature.ShapeKind.POLYGON, cam, fallbackY, f.plot() ? PLOT_COLOR : color, 3, budget);
 			}
 			// A pillar at the anchor, so a feature can be found from afar, and the label near it
 			double[] a = MapGeometry.anchor(f);

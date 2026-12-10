@@ -12,13 +12,13 @@ import org.junit.jupiter.api.Test;
 
 class MapGeometryTest {
 
-	private static MapFeature feature(String id, ShapeKind kind, float[] shape, float minX, float minZ, float maxX, float maxZ, MapFeature.MapPlot plot) {
-		return new MapFeature(id, "t:t", "", MapFeature.Status.ACTIVE, false, false, 1, minX, minZ, maxX, maxZ, kind, shape, plot, List.of());
+	private static MapFeature feature(String id, ShapeKind kind, float[] shape, float minX, float minZ, float maxX, float maxZ) {
+		return new MapFeature(id, "t:t", "", MapFeature.Status.ACTIVE, false, false, 1, minX, minZ, maxX, maxZ, kind, shape, List.of());
 	}
 
-	private static final MapFeature SQUARE = feature("sq", ShapeKind.POLYGON, new float[] {0, 0, 100, 0, 100, 100, 0, 100}, 0, 0, 100, 100, null);
-	private static final MapFeature ROAD = feature("road", ShapeKind.LINE, new float[] {0, 0, 100, 0, 100, 100}, 0, 0, 100, 100, null);
-	private static final MapFeature SPOT = feature("spot", ShapeKind.POINT, new float[] {50, 50}, 40, 40, 60, 60, new MapFeature.MapPlot(60, 60, 5, "market"));
+	private static final MapFeature SQUARE = feature("sq", ShapeKind.POLYGON, new float[] {0, 0, 100, 0, 100, 100, 0, 100}, 0, 0, 100, 100);
+	private static final MapFeature ROAD = feature("road", ShapeKind.LINE, new float[] {0, 0, 100, 0, 100, 100}, 0, 0, 100, 100);
+	private static final MapFeature SPOT = feature("spot", ShapeKind.POINT, new float[] {50, 50}, 40, 40, 60, 60);
 
 	@Test
 	void theLevelFollowsTheZoomAndIsClamped() {
@@ -44,18 +44,17 @@ class MapGeometryTest {
 	}
 
 	@Test
-	void hitsByShapePlotAndBounds() {
+	void hitsByShapeAndBounds() {
 		assertEquals(Hit.SHAPE, MapGeometry.hit(SQUARE, 50, 50, 1));
 		assertEquals(Hit.NONE, MapGeometry.hit(SQUARE, 150, 50, 1));
 		// Road: close to the line is a hit, the inside of the bounds is only the bounds
 		assertEquals(Hit.SHAPE, MapGeometry.hit(ROAD, 50, 2, 3));
 		assertEquals(Hit.BOUNDS, MapGeometry.hit(ROAD, 20, 80, 3));
-		// A point with plot
+		// A point
 		assertEquals(Hit.SHAPE, MapGeometry.hit(SPOT, 51, 51, 3));
-		assertEquals(Hit.PLOT, MapGeometry.hit(SPOT, 63, 60, 1));
 		assertEquals(Hit.BOUNDS, MapGeometry.hit(SPOT, 42, 42, 1));
 		// A click slightly outside the bounds still hits a point (tolerance)
-		assertEquals(Hit.SHAPE, MapGeometry.hit(feature("p", ShapeKind.POINT, new float[] {0, 0}, 0, 0, 0, 0, null), 2, 2, 4));
+		assertEquals(Hit.SHAPE, MapGeometry.hit(feature("p", ShapeKind.POINT, new float[] {0, 0}, 0, 0, 0, 0), 2, 2, 4));
 	}
 
 	@Test

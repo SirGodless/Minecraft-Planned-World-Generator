@@ -112,12 +112,8 @@ public final class OverlayPath {
 		return Math.hypot(dx, dz);
 	}
 
-	/**
-	 * Distance from the viewer at which a feature is worth showing: its bounds distance must not exceed {@code range}
-	 * (the plot circle is inside the bounds of its feature, or at most a plot radius outside).
-	 */
+	/** Whether a feature is worth showing: its bounds distance from the viewer must not exceed {@code range}. */
 	public static boolean near(MapFeature f, double x, double z, double range) {
-		double extra = f.plot() == null ? 0 : f.plot().radius();
-		return distanceToBounds(f, x, z) <= range + extra;
+		return distanceToBounds(f, x, z) <= range;
 	}
 }

@@ -253,26 +253,11 @@ public final class RandomGenerators {
 			super(VILLAGES, Tiers.phaseOf(Tiers.SETTLEMENT), BaseFeatures.VILLAGE, "village", 0.12, Set.of("water", "settlement"));
 		}
 
-		@Override
-		public Set<Id> produces() {
-			return Set.of(BaseFeatures.VILLAGE, BaseFeatures.SMITH);
-		}
-
-		/** A village comes with a smith at a random spot inside; the smith needs a market, which the core creates. */
+		/** Only the village: market and smith stand in plots that the plot generator makes (design doc, section 39). */
 		@Override
 		Feature sample(String featureId, double x, double z, Rng rng, GeneratorContext ctx) {
 			double radius = round(50 + 70 * rng.nextDouble());
-			Feature village = base(featureId, x, z, Map.of("radius", num(radius)));
-			double angle = rng.nextDouble() * 2 * Math.PI;
-			double distance = radius * (0.3 + 0.3 * rng.nextDouble());
-			double dx = round(Math.cos(angle) * distance);
-			double dz = round(Math.sin(angle) * distance);
-			if (!ctx.blocked(BaseFeatures.SMITH) && !ctx.underwater(x + dx, z + dz)) {
-				Feature smith = Feature.create(featureId + "/smithy", BaseFeatures.SMITH, new Geometry.PointGeom(dx, dz))
-						.withOrigin(Feature.Origin.generated(ctx.generatorId()));
-				return village.withChildren(List.of(smith));
-			}
-			return village;
+			return base(featureId, x, z, Map.of("radius", num(radius)));
 		}
 
 		@Override
@@ -284,7 +269,7 @@ public final class RandomGenerators {
 					ConditionSpec.of(BaseConditions.NEAR_WATER, Map.of("max_distance", num(500))));
 		}
 
-		/** A village only shapes the ground under its plots, after the resolution: its conditions stay valid in the final plan. */
+		/** A village only shapes the ground under the plots of its parts, after the resolution: its conditions stay valid in the final plan. */
 		@Override
 		boolean attachConditions() {
 			return true;

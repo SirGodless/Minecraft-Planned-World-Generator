@@ -1,7 +1,8 @@
-# Example plan for the dev server: a lake, a village near it with a smith, and villages that are not generated.
+# Example plan for the dev server: a lake, a village near it with a market and a smith, and a village that is not generated.
 # Copy to <world>/plannedworld/plan.txt (only read while no baked plan exists).
-# In the first village the smith is placed by hand and needs a market: the core creates it ("v1/market").
-# Positions of children are relative to the parent.
+# Market and smith stand in plots (design doc, section 39): a plot is a feature of its own with a shape in world coordinates
+# (circle X Z r=), the market or smith is its child. Positions of children are relative to the parent; the origin of a plot is its middle.
+# In random mode the plot generator makes these plots (market in the middle, smith next to it).
 
 world size=16384 seed=7
 
@@ -14,8 +15,17 @@ feature v1 plannedworld:village
   at 300 150
   condition plannedworld:near_water max_distance=200
 
-feature v1/smithy plannedworld:smith in=v1
-  at 30 40
+feature v1/market_plot plannedworld:market_plot in=v1
+  circle 300 150 r=9
+
+feature v1/market plannedworld:market in=v1/market_plot
+  at 0 0
+
+feature v1/smith_plot plannedworld:smith_plot in=v1
+  circle 335 195 r=6
+
+feature v1/smithy plannedworld:smith in=v1/smith_plot
+  at 0 0
 
 # Generated and too far from water: does not exist (see the message "resolve.not_generated" in the log of the plan run)
 feature v2 plannedworld:village generated=example
@@ -23,5 +33,14 @@ feature v2 plannedworld:village generated=example
   at -900 700
   condition plannedworld:near_water max_distance=60
 
-feature v2/smithy plannedworld:smith in=v2 generated=example
-  at 20 20
+feature v2/market_plot plannedworld:market_plot in=v2 generated=example
+  circle -900 700 r=9
+
+feature v2/market plannedworld:market in=v2/market_plot generated=example
+  at 0 0
+
+feature v2/smith_plot plannedworld:smith_plot in=v2 generated=example
+  circle -870 730 r=6
+
+feature v2/smithy plannedworld:smith in=v2/smith_plot generated=example
+  at 0 0

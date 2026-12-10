@@ -29,7 +29,7 @@ class PlotLayoutTest {
 	}
 
 	private static List<Geometry.Polygon> place(PlotRegion region, PlotRules rules, long seed) {
-		return PlotLayout.place(region, rules, List.of(), List.of(), rng(seed)).plots();
+		return PlotLayout.place(region, rules, List.of(), List.of(), rng(seed), 0, 0).plots();
 	}
 
 	@Test
@@ -49,6 +49,22 @@ class PlotLayoutTest {
 					assertTrue(GeometryMath.distance(plots.get(i), plots.get(j)) > 0, kind + " plots " + i + " and " + j + " overlap");
 				}
 			}
+		}
+	}
+
+	@Test
+	void biasPutsPlotsNextToTheAnchorOrAwayFromIt() {
+		PlotRegion region = region((x, z) -> Math.hypot(x - 500, z - 500) < 300, 250);
+		PlotRules inner = PlotRules.builder(PlotRules.Kind.CIRCLE, 250, 250).count(3, 3).gap(4).bias(PlotRules.Bias.INNER).build();
+		List<Geometry.Polygon> near = PlotLayout.place(region, inner, List.of(), List.of(), rng(1), 500, 500).plots();
+		assertEquals(3, near.size());
+		assertEquals(new PlotShape.Circle(500, 500, Math.sqrt(250 / Math.PI)), near.get(0).shape(), "the first plot is at the anchor");
+		for (Geometry.Polygon p : near) {
+			assertTrue(Math.hypot(p.shape().anchorX() - 500, p.shape().anchorZ() - 500) < 40);
+		}
+		PlotRules outer = PlotRules.builder(PlotRules.Kind.CIRCLE, 250, 250).count(3, 3).gap(4).bias(PlotRules.Bias.OUTER).build();
+		for (Geometry.Polygon p : PlotLayout.place(region, outer, List.of(), List.of(), rng(1), 500, 500).plots()) {
+			assertTrue(Math.hypot(p.shape().anchorX() - 500, p.shape().anchorZ() - 500) > 250);
 		}
 	}
 
@@ -95,12 +111,12 @@ class PlotLayoutTest {
 		PlotRegion region = region((x, z) -> true, 2000);
 		Geometry.Polygon big = Geometry.Polygon.of(new PlotShape.Rect(500, 500, 900, 900, 0));
 		PlotRules rules = PlotRules.builder(PlotRules.Kind.CIRCLE, 1500, 3000).count(0, 3).build();
-		List<Geometry.Polygon> created = PlotLayout.place(region, rules, List.of(big), List.of(), rng(2)).plots();
+		List<Geometry.Polygon> created = PlotLayout.place(region, rules, List.of(big), List.of(), rng(2), 0, 0).plots();
 		assertTrue(created.size() <= 2, "the hand-placed plot counts");
 		for (Geometry.Polygon p : created) {
 			assertTrue(GeometryMath.distance(p, big) > 0);
 		}
-		List<Geometry.Polygon> other = PlotLayout.place(region, rules, List.of(), List.of(big), rng(2)).plots();
+		List<Geometry.Polygon> other = PlotLayout.place(region, rules, List.of(), List.of(big), rng(2), 0, 0).plots();
 		for (Geometry.Polygon p : other) {
 			assertTrue(GeometryMath.distance(p, big) > 0, "plots of other types are avoided as well");
 		}

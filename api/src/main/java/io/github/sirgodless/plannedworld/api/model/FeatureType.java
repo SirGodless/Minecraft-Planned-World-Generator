@@ -2,7 +2,6 @@ package io.github.sirgodless.plannedworld.api.model;
 
 import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.field.ClaimResponse;
-import io.github.sirgodless.plannedworld.api.generate.PlotProvider;
 import io.github.sirgodless.plannedworld.api.stage.TerrainShaper;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -30,8 +29,7 @@ public record FeatureType(
 		double influenceFactor,
 		List<ConditionSpec> conditions,
 		List<NeedSpec> needs,
-		PlotSpec plot,
-		PlotProvider plots,
+		Leveling leveling,
 		PlotRules plotRules,
 		SortedSet<String> fitsPlot,
 		boolean consumesPlot) {
@@ -131,8 +129,7 @@ public record FeatureType(
 		private double influenceFactor;
 		private final List<ConditionSpec> conditions = new ArrayList<>();
 		private final List<NeedSpec> needs = new ArrayList<>();
-		private PlotSpec plot;
-		private PlotProvider plots;
+		private Leveling leveling;
 		private PlotRules plotRules;
 		private final TreeSet<String> fitsPlot = new TreeSet<>();
 		private boolean consumesPlot;
@@ -229,15 +226,9 @@ public record FeatureType(
 			return this;
 		}
 
-		/** Plot this type needs in its parent (design doc, section 8). */
-		public Builder plot(PlotSpec p) {
-			this.plot = p;
-			return this;
-		}
-
-		/** This type provides plots for its children. */
-		public Builder plots(PlotProvider p) {
-			this.plots = p;
+		/** How this type levels the plot it stands in (design doc, section 8). */
+		public Builder leveling(Leveling l) {
+			this.leveling = l;
 			return this;
 		}
 
@@ -271,7 +262,7 @@ public record FeatureType(
 
 		public FeatureType build() {
 			return new FeatureType(id, geometry, influenceRadius, tags, params, attachesTo, binding, maxPerParent, category, priority, tier,
-					shaper, claims, responses, influenceParam, influenceFactor, conditions, needs, plot, plots, plotRules, fitsPlot, consumesPlot);
+					shaper, claims, responses, influenceParam, influenceFactor, conditions, needs, leveling, plotRules, fitsPlot, consumesPlot);
 		}
 	}
 

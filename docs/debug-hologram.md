@@ -19,7 +19,7 @@ Shows what the plan contains inside the world, as outlines made of vanilla displ
 
 - **Bounds** of every feature (influence radius and all children included) as a rectangle on the ground.
 - **Shape**: white. A point is a small circle, a line follows its vertices, a polygon is closed.
-- **Plots**: cyan circles of the reserved plots.
+- **Plots**: plot features (polygons with a shape definition) are drawn in cyan.
 - **Beam and label** per feature: id, type, status, weight (if below 1), and the message keys of the plan run. Labels of features at the same place are stacked at different heights.
 - **Color of the bounds, beam and label**: green = active, yellow = active with a warning, red = not generated (the reason is in the label, for example `resolve.not_generated`).
 

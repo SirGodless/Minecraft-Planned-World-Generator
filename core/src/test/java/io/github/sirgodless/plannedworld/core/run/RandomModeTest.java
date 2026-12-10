@@ -56,6 +56,18 @@ class RandomModeTest {
 		return doc.features().stream().filter(f -> f.type().toString().equals(type)).toList();
 	}
 
+	/** The features of the type below a feature, at any depth. */
+	static List<Feature> below(Feature f, String type) {
+		List<Feature> out = new java.util.ArrayList<>();
+		for (Feature c : f.children()) {
+			if (c.type().toString().equals(type)) {
+				out.add(c);
+			}
+			out.addAll(below(c, type));
+		}
+		return out;
+	}
+
 	@Test
 	void withoutRandomModeTheDocumentStaysAsItIs() {
 		PlanDocument off = input.withRandom(false);
@@ -79,8 +91,11 @@ class RandomModeTest {
 			}
 		}
 		assertTrue(doc.random(), "The flag stays, so that the document can be baked again");
-		long smiths = ofType(doc, "plannedworld:village").stream().filter(v -> !v.children().isEmpty()).count();
-		assertTrue(smiths > 0, "Villages come with a smith");
+		long smiths = ofType(doc, "plannedworld:village").stream().filter(v -> !below(v, "plannedworld:smith").isEmpty()).count();
+		assertTrue(smiths > 0, "Villages come with a smith in a plot");
+		for (Feature v : ofType(doc, "plannedworld:village")) {
+			assertFalse(below(v, "plannedworld:market_plot").isEmpty(), v.id() + " has a plot for its market");
+		}
 		assertEquals(generated.document().features().stream().filter(f -> f.type().toString().equals("plannedworld:village")).count(),
 				doc.features().stream().filter(f -> f.type().toString().equals("plannedworld:village")).count());
 	}
@@ -101,7 +116,7 @@ class RandomModeTest {
 	void theGeneratedDocumentChecksumStaysFixed() {
 		PlanDocument small = DocumentText.parse("world size=4096 seed=5\nrandom on\n", 1, REG);
 		Generation.Result r = Generation.run(small, REG, BakeOptions.defaults(2));
-		assertEquals("9a879d65fa775efc35f336954325dd6e610eaa0ad5a1755eed96f3ec8dbc9066", DocumentCodec.checksum(r.document()));
+		assertEquals("58c6aff9ebddd4c719273d8999813a453a282a414b1a013f1b5d302e5499a665", DocumentCodec.checksum(r.document()));
 		assertTrue(r.document().features().size() > 5);
 	}
 
@@ -157,9 +172,9 @@ class RandomModeTest {
 			ResolvedFeature rf = r.resolved().byId(v.id()).orElseThrow();
 			assertTrue(rf.active(), v.id() + " has to pass its own conditions in the final plan too");
 			assertTrue(rf.weight() > 0);
-			for (Feature smith : v.children()) {
+			for (Feature smith : below(v, "plannedworld:smith")) {
 				assertTrue(r.resolved().byId(smith.id()).orElseThrow().active(), smith.id() + " exists");
-				assertTrue(r.resolved().byId(v.id() + "/market").orElseThrow().active(), "the smith got its market");
+				assertFalse(below(v, "plannedworld:market").isEmpty(), "the smith has a market in its village");
 			}
 		}
 		assertTrue(r.resolved().all().stream().noneMatch(x -> !x.active() && x.placed().feature().origin().generator().startsWith("plannedworld:")),
@@ -170,7 +185,7 @@ class RandomModeTest {
 	void blockedTypesAreNotGenerated() {
 		PlanDocument noSmiths = Generation.run(input.withBlocked(List.of("plannedworld:smith")), REG, BakeOptions.defaults(2)).document();
 		assertFalse(ofType(noSmiths, "plannedworld:village").isEmpty());
-		assertTrue(ofType(noSmiths, "plannedworld:village").stream().allMatch(v -> v.children().isEmpty()));
+		assertTrue(ofType(noSmiths, "plannedworld:village").stream().allMatch(v -> below(v, "plannedworld:smith").isEmpty()));
 		PlanDocument blocked = input.withBlocked(List.of("plannedworld:village", "plannedworld:hill"));
 		PlanDocument doc = Generation.run(blocked, REG, BakeOptions.defaults(2)).document();
 		assertTrue(ofType(doc, "plannedworld:village").isEmpty());
@@ -355,8 +370,8 @@ class RandomModeTest {
 	@Test
 	void theGeneratorsRunInPhasesAndByIdWithinAPhase() {
 		assertEquals(List.of("plannedworld:continents", "plannedworld:landforms", "plannedworld:hills", "plannedworld:lakes",
-				"plannedworld:villages"),
+				"plannedworld:villages", "plannedworld:plots_tier4", "plannedworld:plots_tier4_fill"),
 				REG.generators().stream().map(g -> g.id().toString()).toList());
-		assertEquals(List.of(0, 1, 2, 2, 3), REG.generators().stream().map(FeatureGenerator::phase).toList());
+		assertEquals(List.of(0, 1, 2, 2, 3, 4, 4), REG.generators().stream().map(FeatureGenerator::phase).toList());
 	}
 }

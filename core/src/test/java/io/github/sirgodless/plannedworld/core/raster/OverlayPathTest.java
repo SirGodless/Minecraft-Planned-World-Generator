@@ -91,11 +91,11 @@ class OverlayPathTest {
 	@Test
 	void distanceToBoundsAndNearness() {
 		MapFeature f = new MapFeature("a", "t:t", "", MapFeature.Status.ACTIVE, false, false, 1, 0, 0, 10, 10, ShapeKind.POINT,
-				new float[] {5, 5}, new MapFeature.MapPlot(12, 5, 4, "market"), List.of());
+				new float[] {5, 5}, List.of());
 		assertEquals(0, OverlayPath.distanceToBounds(f, 5, 5), 1e-9);
 		assertEquals(10, OverlayPath.distanceToBounds(f, 20, 5), 1e-9);
 		assertEquals(5, OverlayPath.distanceToBounds(f, 13, 14), 1e-9);
-		assertTrue(OverlayPath.near(f, 20, 5, 7), "the plot circle reaches a radius beyond the bounds");
+		assertTrue(OverlayPath.near(f, 20, 5, 10));
 		assertFalse(OverlayPath.near(f, 20, 5, 5));
 	}
 }

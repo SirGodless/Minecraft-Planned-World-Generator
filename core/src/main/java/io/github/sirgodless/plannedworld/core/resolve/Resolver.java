@@ -8,8 +8,6 @@ import io.github.sirgodless.plannedworld.api.condition.ConditionContext;
 import io.github.sirgodless.plannedworld.api.condition.ConditionResult;
 import io.github.sirgodless.plannedworld.api.field.FieldGrid;
 import io.github.sirgodless.plannedworld.api.field.StandardFields;
-import io.github.sirgodless.plannedworld.api.generate.PlotContext;
-import io.github.sirgodless.plannedworld.api.generate.Rng;
 import io.github.sirgodless.plannedworld.api.model.ConditionSpec;
 import io.github.sirgodless.plannedworld.api.model.Feature;
 import io.github.sirgodless.plannedworld.api.model.FeatureIndex;
@@ -18,9 +16,6 @@ import io.github.sirgodless.plannedworld.api.model.Geometry;
 import io.github.sirgodless.plannedworld.api.model.NeedSpec;
 import io.github.sirgodless.plannedworld.api.model.PlacedFeature;
 import io.github.sirgodless.plannedworld.api.model.PlanDocument;
-import io.github.sirgodless.plannedworld.api.model.Plot;
-import io.github.sirgodless.plannedworld.api.model.PlotRequest;
-import io.github.sirgodless.plannedworld.api.model.PlotSpec;
 import io.github.sirgodless.plannedworld.api.model.ResolvedFeature;
 import io.github.sirgodless.plannedworld.api.model.ResolvedPlan;
 import io.github.sirgodless.plannedworld.api.stage.StageContext;
@@ -35,22 +30,17 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Resolves conditions, dependencies and plots (design doc, sections 6 to 9).
+ * Resolves conditions and dependencies (design doc, sections 6 to 9).
  *
  * <p>Rules: conditions are evaluated at the position of the feature. If they fail (or a dependency cannot
  * be satisfied), a hand-placed or {@code mustHave} feature stays with a warning, any other generated feature is
- * "not generated". A dependency looks for a feature of the needed type in the same parent and creates it as a
- * generated child if it is missing (it needs a plot provider in the parent). The plots of the fixed children are reserved first, then the
- * rest is placed in the order: dependencies first, then priority (higher first), then ID. Reservations remain
- * even if a feature turns out not to be generated, so that the layout does not depend on the result.
+ * "not generated". A dependency looks for a feature of the needed type in the same settlement (the closest parent that is not a
+ * plot, below it at any depth) and fails if there is none; the core does not create features. Plots are features of their own
+ * (design doc, section 39), made by the plot generator or by hand.
  */
 final class Resolver {
 
-	/** Maximum depth of chained dependencies. */
-	static final int MAX_NEED_DEPTH = 8;
-
 	private static final String SOURCE = "core";
-	private static final String GENERATOR = "plannedworld:needs";
 
 	private final StageContext ctx;
 	private final ExtensionRegistry reg;
@@ -69,14 +59,11 @@ final class Resolver {
 		final FeatureType type;
 		Geometry abs;
 		Status status;
-		boolean created;
 		boolean evaluating;
 		double weight = 1;
-		Plot plot;
 		/** Area feature (continent, landform) that contains this feature, assigned by containment; {@code null} if none. */
 		Node area;
 		final List<Node> children = new ArrayList<>();
-		final List<Plot> taken = new ArrayList<>();
 
 		Node(Feature feature, Node parent, FeatureType type, Geometry abs) {
 			this.feature = feature;
@@ -156,7 +143,7 @@ final class Resolver {
 		for (Node c : n.children) {
 			PlacedFeature placed = index.byId(c.id()).orElseThrow();
 			out.add(new ResolvedFeature(placed, c.status == Status.ACTIVE ? ResolvedFeature.Status.ACTIVE : ResolvedFeature.Status.NOT_GENERATED,
-					c.created, c.weight, Optional.ofNullable(c.plot), Optional.ofNullable(c.area).map(Node::id)));
+					c.weight, Optional.ofNullable(c.area).map(Node::id)));
 			collect(c, index, out);
 		}
 	}
@@ -176,14 +163,6 @@ final class Resolver {
 	// ---- evaluation ----
 
 	private void processChildren(Node n, int depth) {
-		for (Node c : n.children) {
-			if (c.type != null && c.type.plot() != null) {
-				PlotSpec spec = c.type.plot();
-				Plot p = new Plot(c.x(), c.z(), spec.radiusOf(c.type, c.feature), spec.kind());
-				c.plot = p;
-				n.taken.add(p);
-			}
-		}
 		List<Node> order = new ArrayList<>(n.children);
 		order.sort(Comparator.<Node>comparingInt(c -> -c.priority()).thenComparing(Node::id));
 		for (Node c : order) {
@@ -289,82 +268,46 @@ final class Resolver {
 	}
 
 	private LocalizedText satisfyNeeds(Node n, int depth) {
+		Node scope = settlement(n);
 		for (NeedSpec need : n.type.needs()) {
 			List<Node> candidates = new ArrayList<>();
-			for (Node s : n.parent.children) {
-				if (s != n && s.type != null && s.type.id().equals(need.type())) {
-					candidates.add(s);
-				}
-			}
+			collectOfType(scope, need.type(), n, candidates);
 			candidates.sort(Comparator.comparing(Node::id));
-			if (!candidates.isEmpty()) {
-				boolean ok = false;
-				for (Node c : candidates) {
-					if (c.evaluating) {
-						continue;
-					}
-					evaluate(c, depth);
-					ok |= c.status == Status.ACTIVE;
-				}
-				if (!ok) {
-					return new LocalizedText("resolve.need_failed", List.of(n.id(), need.type().toString(), "resolve.need_not_generated"));
-				}
-				continue;
-			}
-			if (!need.createIfMissing()) {
+			if (candidates.isEmpty()) {
 				return new LocalizedText("resolve.need_failed", List.of(n.id(), need.type().toString(), "resolve.need_missing"));
 			}
-			LocalizedText problem = create(n.parent, reg.type(need.type()).orElseThrow(), depth + 1);
-			if (problem != null) {
-				return wrap("resolve.need_failed", n.id(), new LocalizedText("resolve.need_cannot_create",
-						List.of(need.type().toString(), problem.key())));
+			boolean ok = false;
+			for (Node c : candidates) {
+				if (c.evaluating) {
+					continue;
+				}
+				evaluate(c, depth);
+				ok |= c.status == Status.ACTIVE;
+			}
+			if (!ok) {
+				return new LocalizedText("resolve.need_failed", List.of(n.id(), need.type().toString(), "resolve.need_not_generated"));
 			}
 		}
 		return null;
 	}
 
-	/** Creates a generated child of the needed type. Returns {@code null} on success, otherwise the reason. */
-	private LocalizedText create(Node parent, FeatureType type, int depth) {
-		if (depth > MAX_NEED_DEPTH) {
-			return LocalizedText.of("resolve.too_deep");
+	/** The closest parent that is not a plot: the settlement that a feature in a plot belongs to. */
+	private static Node settlement(Node n) {
+		Node p = n.parent;
+		while (p.type != null && p.type.isPlotType() && p.parent != null) {
+			p = p.parent;
 		}
-		if (parent.type == null || parent.type.plots() == null) {
-			return LocalizedText.of("resolve.no_plot_provider");
+		return p;
+	}
+
+	/** All features of the type below {@code scope}, at any depth, except {@code self}. */
+	private static void collectOfType(Node scope, Id type, Node self, List<Node> out) {
+		for (Node c : scope.children) {
+			if (c != self && c.type != null && c.type.id().equals(type)) {
+				out.add(c);
+			}
+			collectOfType(c, type, self, out);
 		}
-		if (!parent.type.accepts(type)) {
-			return LocalizedText.of("resolve.not_attachable");
-		}
-		if (type.geometry() != FeatureType.GeometryKind.POINT) {
-			return LocalizedText.of("resolve.cannot_create");
-		}
-		String id = parent.id() + "/" + type.id().name();
-		for (int i = 2; byId.containsKey(id); i++) {
-			id = parent.id() + "/" + type.id().name() + "#" + i;
-		}
-		Feature f = Feature.create(id, type.id(), new Geometry.PointGeom(0, 0)).withOrigin(Feature.Origin.generated(GENERATOR));
-		Node c = new Node(f, parent, type, new Geometry.PointGeom(0, 0));
-		c.created = true;
-		PlotSpec spec = type.plot();
-		double radius = spec == null ? 0 : spec.radiusOf(type, f);
-		PlotRequest request = new PlotRequest(id, type.id(), spec == null ? PlotSpec.of("default", 0, 0, 0) : spec, radius);
-		Optional<Plot> plot = parent.type.plots().place(new PlotCtx(parent, c, request));
-		if (plot.isEmpty()) {
-			ctx.messages().add(new Message(Message.Severity.NOT_GENERATED, id, SOURCE,
-					LocalizedText.of("resolve.no_plot", id, parent.id())));
-			return LocalizedText.of("resolve.no_plot");
-		}
-		Plot p = plot.get();
-		c.feature = f.withGeometry(new Geometry.PointGeom(p.x() - parent.x(), p.z() - parent.z()));
-		c.abs = new Geometry.PointGeom(p.x(), p.z());
-		c.plot = p;
-		parent.taken.add(p);
-		parent.children.add(c);
-		byId.put(id, c);
-		evaluate(c, depth);
-		if (c.status != Status.ACTIVE) {
-			return LocalizedText.of("resolve.need_not_generated");
-		}
-		return null;
 	}
 
 	private ConditionResult evaluateConditions(Node n, double x, double z) {
@@ -471,71 +414,6 @@ final class Resolver {
 		@Override
 		public ConditionResult evaluate(ConditionSpec spec) {
 			return eval(spec, node, x, z);
-		}
-	}
-
-	private final class PlotCtx implements PlotContext {
-		private final Node parent;
-		private final Node child;
-		private final PlotRequest request;
-
-		PlotCtx(Node parent, Node child, PlotRequest request) {
-			this.parent = parent;
-			this.child = child;
-			this.request = request;
-		}
-
-		@Override
-		public PlacedFeature parent() {
-			return new PlacedFeature(parent.feature, parent.abs, parent.abs.bounds(), parent.parent.id());
-		}
-
-		@Override
-		public FeatureType parentType() {
-			return parent.type;
-		}
-
-		@Override
-		public PlotRequest request() {
-			return request;
-		}
-
-		@Override
-		public List<Plot> taken() {
-			return List.copyOf(parent.taken);
-		}
-
-		@Override
-		public long seed() {
-			return ctx.seed();
-		}
-
-		@Override
-		public Rng rng() {
-			return ctx.randomFor(request.featureId());
-		}
-
-		@Override
-		public FieldGrid field(Id id) {
-			if (!parent.type.plots().readsFields().contains(id)) {
-				throw new IllegalStateException("The plot provider of " + parent.type.id() + " accesses the undeclared field " + id);
-			}
-			return ctx.field(id);
-		}
-
-		@Override
-		public double groundHeight(double x, double z) {
-			return ground(x, z);
-		}
-
-		@Override
-		public boolean underwater(double x, double z) {
-			return Resolver.this.underwater(x, z);
-		}
-
-		@Override
-		public boolean conditionsHold(double x, double z) {
-			return evaluateConditions(child, x, z).ok();
 		}
 	}
 }

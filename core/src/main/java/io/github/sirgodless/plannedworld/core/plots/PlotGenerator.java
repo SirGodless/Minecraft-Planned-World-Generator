@@ -84,7 +84,11 @@ public final class PlotGenerator implements FeatureGenerator {
 				plotTypes.add(t);
 			}
 		}
+		// Fixed order: higher priority first (the market gets the middle before the smith), then ID
+		plotTypes.sort(java.util.Comparator.comparingInt((FeatureType t) -> -t.priority()).thenComparing(t -> t.id().toString()));
 		List<Feature> created = new ArrayList<>();
+		// Plots of other types made earlier in this run (not in the index yet) occupy space too
+		java.util.Map<String, List<Geometry.Polygon>> madeHere = new java.util.HashMap<>();
 		for (PlacedFeature parent : ctx.features().all()) {
 			FeatureType parentType = ctx.featureType(parent.feature().type()).orElse(null);
 			if (parentType == null || parentType.tier() != tier || ctx.blocked(parentType.id())) {
@@ -92,14 +96,19 @@ public final class PlotGenerator implements FeatureGenerator {
 			}
 			for (FeatureType plotType : plotTypes) {
 				if (parentType.accepts(plotType)) {
-					created.addAll(generateFor(ctx, parent, parentType, plotType));
+					List<Feature> made = generateFor(ctx, parent, parentType, plotType, madeHere.computeIfAbsent(parent.feature().id(), k -> new ArrayList<>()));
+					created.addAll(made);
+					for (Feature f : made) {
+						madeHere.get(parent.feature().id()).add((Geometry.Polygon) f.geometry());
+					}
 				}
 			}
 		}
 		return created;
 	}
 
-	private List<Feature> generateFor(GeneratorContext ctx, PlacedFeature parent, FeatureType parentType, FeatureType plotType) {
+	private List<Feature> generateFor(GeneratorContext ctx, PlacedFeature parent, FeatureType parentType, FeatureType plotType,
+			List<Geometry.Polygon> madeHere) {
 		PlotRules rules = plotType.plotRules();
 		Box bounds = searchBox(ctx, parent, parentType);
 		if (bounds == null) {
@@ -115,11 +124,12 @@ public final class PlotGenerator implements FeatureGenerator {
 				}
 			}
 		}
+		others.addAll(madeHere);
 		double cell = PlotRegion.cellSize(bounds, rules.areaMin());
 		String parentId = parent.feature().id();
 		PlotRegion region = PlotRegion.build(bounds, cell, (x, z) -> inParent(parent, parentType, x, z) && queriesHold(ctx, plotType, x, z));
 		Rng rng = ctx.random(parentId + ":" + plotType.id());
-		PlotLayout.Result result = PlotLayout.place(region, rules, existing, others, rng);
+		PlotLayout.Result result = PlotLayout.place(region, rules, existing, others, rng, parent.geometry().anchorX(), parent.geometry().anchorZ());
 		List<Feature> out = new ArrayList<>();
 		int n = existing.size();
 		for (Geometry.Polygon plot : result.plots()) {

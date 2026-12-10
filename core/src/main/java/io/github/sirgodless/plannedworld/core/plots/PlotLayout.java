@@ -34,8 +34,10 @@ final class PlotLayout {
 	/**
 	 * @param existing plots of this type that are already there (they count for the limits)
 	 * @param others   other occupied space in the parent (plots of other types)
+	 * @param anchorX  anchor of the parent, the reference of {@link PlotRules.Bias}
 	 */
-	static Result place(PlotRegion region, PlotRules rules, List<Geometry.Polygon> existing, List<Geometry.Polygon> others, Rng rng) {
+	static Result place(PlotRegion region, PlotRules rules, List<Geometry.Polygon> existing, List<Geometry.Polygon> others, Rng rng,
+			double anchorX, double anchorZ) {
 		List<Geometry.Polygon> occupied = new ArrayList<>(existing);
 		occupied.addAll(others);
 		List<Geometry.Polygon> created = new ArrayList<>();
@@ -47,9 +49,12 @@ final class PlotLayout {
 		int count = existing.size();
 		int failures = 0;
 		int rounds = 0;
+		// With a bias the candidates come in a fixed order, each once; without, they are drawn
+		java.util.Iterator<double[]> ordered = rules.bias() == PlotRules.Bias.ANY || region.isEmpty() ? null
+				: region.byDistance(anchorX, anchorZ, rules.bias() == PlotRules.Bias.INNER).iterator();
 		// The fill probability decides for every plot that would fit: a skipped plot still counts as a round, so the loop ends
 		while (!region.isEmpty() && count < rules.countMax() && covered < maxCover && failures < MAX_FAILURES && rounds++ < 400) {
-			double[] at = freePoint(region, rules.gap(), occupied, rng);
+			double[] at = ordered == null ? freePoint(region, rules.gap(), occupied, rng) : nextFree(ordered, rules.gap() + Math.sqrt(rules.areaMin() / Math.PI), occupied);
 			if (at == null) {
 				failures++;
 				continue;
@@ -83,6 +88,17 @@ final class PlotLayout {
 			count++;
 		}
 		return new Result(List.copyOf(created), covered);
+	}
+
+	/** The next candidate that keeps {@code clearance} from the occupied plots: the gap plus the radius of the smallest plot. */
+	private static double[] nextFree(java.util.Iterator<double[]> ordered, double clearance, List<Geometry.Polygon> occupied) {
+		while (ordered.hasNext()) {
+			double[] p = ordered.next();
+			if (!near(p[0], p[1], clearance, occupied)) {
+				return p;
+			}
+		}
+		return null;
 	}
 
 	private static double[] freePoint(PlotRegion region, double gap, List<Geometry.Polygon> occupied, Rng rng) {

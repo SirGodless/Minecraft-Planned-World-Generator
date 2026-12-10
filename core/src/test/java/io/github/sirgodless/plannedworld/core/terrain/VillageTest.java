@@ -10,7 +10,7 @@ import io.github.sirgodless.plannedworld.api.Message;
 import io.github.sirgodless.plannedworld.api.field.StandardFields;
 import io.github.sirgodless.plannedworld.api.model.Geometry;
 import io.github.sirgodless.plannedworld.api.model.PlanDocument;
-import io.github.sirgodless.plannedworld.api.model.Plot;
+import io.github.sirgodless.plannedworld.api.model.PlotShape;
 import io.github.sirgodless.plannedworld.api.model.ResolvedFeature;
 import io.github.sirgodless.plannedworld.base.BaseExtension;
 import io.github.sirgodless.plannedworld.core.bake.BakeOptions;
@@ -31,9 +31,9 @@ import org.junit.jupiter.api.io.TempDir;
 class VillageTest {
 
 	/**
-	 * The village {@code v1} lies near the lake, so its condition holds. The smith is a hand-placed child and needs a market
-	 * that the core creates. {@code far} lies far from any water and is generated: it does not exist, and neither does its
-	 * smith. {@code tiny} wants a body of water of one square kilometer within 400 blocks: the lake is too small.
+	 * The village {@code v1} lies near the lake, so its condition holds. Market and smith stand in hand-placed plots; the smith
+	 * needs the market. {@code far} lies far from any water and is generated: it does not exist, and neither do its plots and
+	 * its smith. {@code tiny} wants a body of water of one square kilometer within 400 blocks: the lake is too small.
 	 */
 	static final String PLAN = """
 			world size=4096 seed=11
@@ -44,14 +44,22 @@ class VillageTest {
 			  param radius=90
 			  at 200 0
 			  condition plannedworld:near_water max_distance=200
-			feature v1/smithy plannedworld:smith in=v1
-			  at 30 40
+			feature v1/market_plot plannedworld:market_plot in=v1
+			  circle 200 0 r=9
+			feature v1/market plannedworld:market in=v1/market_plot
+			  at 0 0
+			feature v1/smith_plot plannedworld:smith_plot in=v1
+			  circle 230 40 r=6
+			feature v1/smithy plannedworld:smith in=v1/smith_plot
+			  at 0 0
 			feature far plannedworld:village generated=gen
 			  param radius=60
 			  at 500 -400
 			  condition plannedworld:near_water max_distance=60
-			feature far/smithy plannedworld:smith in=far generated=gen
-			  at 20 20
+			feature far/smith_plot plannedworld:smith_plot in=far generated=gen
+			  circle 520 -380 r=6
+			feature far/smithy plannedworld:smith in=far/smith_plot generated=gen
+			  at 0 0
 			feature tiny plannedworld:village generated=gen
 			  param radius=60
 			  at 300 300
@@ -70,22 +78,24 @@ class VillageTest {
 		sampler = new TerrainSampler(FieldSource.of(result.fields()), doc.seed(), doc.dimensions());
 	}
 
+	/** The circle of the plot that the feature stands in: {@code x, z, radius}. */
+	static double[] plotOf(String id) {
+		ResolvedFeature plot = feature(feature(id).placed().parentId());
+		PlotShape.Circle c = (PlotShape.Circle) ((Geometry.Polygon) plot.placed().geometry()).shape();
+		return new double[] {c.x(), c.z(), c.radius()};
+	}
+
 	static ResolvedFeature feature(String id) {
 		return result.resolved().byId(id).orElseThrow(() -> new AssertionError("Feature missing: " + id));
 	}
 
 	@Test
-	void theVillageNearTheLakeExistsAndItsSmithGetsAMarket() {
+	void theVillageNearTheLakeExistsWithMarketAndSmith() {
 		assertTrue(feature("v1").active());
+		assertTrue(feature("v1/market_plot").active());
+		assertTrue(feature("v1/market").active());
 		assertTrue(feature("v1/smithy").active());
-		ResolvedFeature market = feature("v1/market");
-		assertTrue(market.created());
-		assertTrue(market.active());
-		assertEquals("v1", market.placed().parentId());
-		Plot plot = market.plot().orElseThrow();
-		assertEquals("center", plot.kind());
-		// "center": the market lies in the middle of the village
-		assertTrue(Math.hypot(plot.x() - 200, plot.z()) < 30, plot.toString());
+		assertEquals("v1/market_plot", feature("v1/market").placed().parentId());
 		assertTrue(result.messages().stream().noneMatch(m -> m.severity() != Message.Severity.NOT_GENERATED), result.messages().toString());
 	}
 
@@ -93,7 +103,7 @@ class VillageTest {
 	void villagesThatFailTheirConditionsAreNotGeneratedWithTheirParts() {
 		assertEquals(ResolvedFeature.Status.NOT_GENERATED, feature("far").status());
 		assertEquals(ResolvedFeature.Status.NOT_GENERATED, feature("far/smithy").status());
-		assertTrue(result.resolved().byId("far/market").isEmpty(), "No market is created for a village that does not exist");
+		assertEquals(ResolvedFeature.Status.NOT_GENERATED, feature("far/smith_plot").status());
 		assertEquals(ResolvedFeature.Status.NOT_GENERATED, feature("tiny").status());
 		List<String> keys = result.messages().stream().filter(m -> "far".equals(m.featureId())).map(m -> m.text().key()).toList();
 		assertEquals(List.of("resolve.not_generated"), keys);
@@ -113,14 +123,14 @@ class VillageTest {
 	@Test
 	void theTerrainUnderThePlotsIsFlatAndMarked() {
 		for (String id : List.of("v1/market", "v1/smithy")) {
-			Plot p = feature(id).plot().orElseThrow();
+			double[] p = plotOf(id);
 			int top = -1;
 			int cobble = 0;
 			int checked = 0;
-			for (int x = (int) Math.floor(p.x() - p.radius()); x <= p.x() + p.radius(); x++) {
-				for (int z = (int) Math.floor(p.z() - p.radius()); z <= p.z() + p.radius(); z++) {
-					double d = Math.hypot(x + 0.5 - p.x(), z + 0.5 - p.z());
-					if (d > p.radius() * 0.8) {
+			for (int x = (int) Math.floor(p[0] - p[2]); x <= p[0] + p[2]; x++) {
+				for (int z = (int) Math.floor(p[1] - p[2]); z <= p[1] + p[2]; z++) {
+					double d = Math.hypot(x + 0.5 - p[0], z + 0.5 - p[1]);
+					if (d > p[2] * 0.8) {
 						continue;
 					}
 					Column c = sampler.column(x, z);
@@ -145,14 +155,14 @@ class VillageTest {
 		PlanResult plain = PlanRunner.run(DocumentText.parse(PLAN.replaceAll("(?s)feature v1 .*?feature far ", "feature far "), 1, REG), REG, 2);
 		TerrainSampler s0 = new TerrainSampler(FieldSource.of(plain.fields()), doc.seed(), doc.dimensions());
 		assertTrue(plain.resolved().byId("v1").isEmpty());
-		List<Plot> plots = List.of(feature("v1/market").plot().orElseThrow(), feature("v1/smithy").plot().orElseThrow());
+		List<double[]> plots = List.of(plotOf("v1/market"), plotOf("v1/smithy"));
 		int same = 0;
 		int changed = 0;
 		for (int x = 100; x <= 300; x++) {
 			for (int z = -100; z <= 100; z++) {
 				boolean near = false;
-				for (Plot p : plots) {
-					near |= Math.hypot(x - p.x(), z - p.z()) < p.radius() + 30;
+				for (double[] p : plots) {
+					near |= Math.hypot(x - p[0], z - p[1]) < p[2] + 30;
 				}
 				if (near || Math.hypot(x - 50, z) < 80) {
 					continue;
@@ -163,9 +173,9 @@ class VillageTest {
 		}
 		assertTrue(same > 10000);
 		// Under the plots the terrain differs
-		for (Plot p : plots) {
+		for (double[] p : plots) {
 			for (int k = 0; k < 20; k++) {
-				changed += s0.column((int) p.x() + k - 10, (int) p.z()).top() != sampler.column((int) p.x() + k - 10, (int) p.z()).top() ? 1 : 0;
+				changed += s0.column((int) p[0] + k - 10, (int) p[1]).top() != sampler.column((int) p[0] + k - 10, (int) p[1]).top() ? 1 : 0;
 			}
 		}
 		assertTrue(changed > 0);
@@ -185,21 +195,19 @@ class VillageTest {
 		PlanBaker.bake(doc, REG, dir.resolve("plan"), io.github.sirgodless.plannedworld.core.bake.BakeOptions.defaults(2));
 		try (BakedPlan plan = BakedPlan.open(dir.resolve("plan"), 64)) {
 			TerrainSampler baked = new TerrainSampler(plan, doc.seed(), doc.dimensions());
-			Plot p = feature("v1/market").plot().orElseThrow();
+			double[] p = plotOf("v1/market");
 			for (int k = -8; k <= 8; k += 2) {
-				assertEquals(sampler.column((int) p.x() + k, (int) p.z()).top(), baked.column((int) p.x() + k, (int) p.z()).top());
-				assertEquals(sampler.column((int) p.x() + k, (int) p.z()).surface(), baked.column((int) p.x() + k, (int) p.z()).surface());
+				assertEquals(sampler.column((int) p[0] + k, (int) p[1]).top(), baked.column((int) p[0] + k, (int) p[1]).top());
+				assertEquals(sampler.column((int) p[0] + k, (int) p[1]).surface(), baked.column((int) p[0] + k, (int) p[1]).surface());
 			}
 			assertEquals(result.fieldsChecksum(), plan.fieldsChecksum());
-			// The resolution is stored with the plan: statuses, created features, plots and messages
+			// The resolution is stored with the plan: statuses, weights and messages
 			BakedPlan.Resolution stored = plan.resolved(REG).orElseThrow();
 			assertEquals(result.resolved().document(), stored.plan().document());
 			assertEquals(result.resolved().all().size(), stored.plan().all().size());
 			for (ResolvedFeature f : result.resolved().all()) {
 				ResolvedFeature g = stored.plan().byId(f.placed().feature().id()).orElseThrow();
 				assertEquals(f.status(), g.status());
-				assertEquals(f.created(), g.created());
-				assertEquals(f.plot(), g.plot());
 				assertEquals(f.weight(), g.weight(), 0);
 				assertEquals(f.placed().geometry(), g.placed().geometry());
 			}
@@ -212,20 +220,19 @@ class VillageTest {
 
 	@Test
 	void aVillageReferenceChecksumStaysFixed() {
-		assertEquals("7928c4730f8e2a013be2a8559c24211f22e9cf9fcc24dc0a6214e13a4f30ab1b", result.fieldsChecksum());
+		assertEquals("b826472b576ba84a82b3127e39bb4a0efcf650575e320637437a0e9b50537c21", result.fieldsChecksum());
 	}
 
 	@Test
-	void theSmithExampleOnTheTextFormatIsReadableAfterExport() {
+	void thePlotsOfTheVillageAreReadableAfterExport() {
 		String exported = DocumentText.export(result.resolved().document());
-		assertTrue(exported.contains("feature v1/market plannedworld:market in=v1 generated=plannedworld:needs"), exported);
-		// The resolved document can be read again and resolves to the same result
+		assertTrue(exported.contains("feature v1/market_plot plannedworld:market_plot in=v1"), exported);
+		assertTrue(exported.contains("circle 200 0 r=9"), exported);
+		// The exported document can be read again and resolves to the same result
 		PlanDocument again = DocumentText.parse(exported, 1, REG);
 		PlanResult r2 = PlanRunner.run(again, REG, 2);
-		assertEquals(feature("v1/market").plot().orElseThrow().x(), r2.resolved().byId("v1/market").orElseThrow().plot().orElseThrow().x(), 1e-9);
 		assertTrue(r2.resolved().byId("v1/market").orElseThrow().active());
 		assertEquals(result.fieldsChecksum(), r2.fieldsChecksum());
-		assertTrue(((Geometry.PointGeom) feature("v1/market").placed().geometry()).x() > 0);
 	}
 
 	@Test
@@ -235,11 +242,10 @@ class VillageTest {
 		PlanResult r = PlanRunner.run(example, REG, 2);
 		assertTrue(r.resolved().byId("v1").orElseThrow().active());
 		assertTrue(r.resolved().byId("v1/smithy").orElseThrow().active());
-		ResolvedFeature market = r.resolved().byId("v1/market").orElseThrow();
-		assertTrue(market.created() && market.active());
+		assertTrue(r.resolved().byId("v1/market").orElseThrow().active());
 		assertEquals(ResolvedFeature.Status.NOT_GENERATED, r.resolved().byId("v2").orElseThrow().status());
 		assertEquals(ResolvedFeature.Status.NOT_GENERATED, r.resolved().byId("v2/smithy").orElseThrow().status());
-		assertTrue(r.resolved().byId("v2/market").isEmpty());
+		assertEquals(ResolvedFeature.Status.NOT_GENERATED, r.resolved().byId("v2/market").orElseThrow().status());
 		assertTrue(r.messages().stream().noneMatch(m -> m.severity() == Message.Severity.ERROR), r.messages().toString());
 	}
 }
