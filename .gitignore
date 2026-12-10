@@ -23,3 +23,7 @@ Thumbs.db
 
 # Local scratch data (large dumps, do not commit)
 docs/archive/spikes/**/work/
+
+# Python
+__pycache__/
+*.pyc

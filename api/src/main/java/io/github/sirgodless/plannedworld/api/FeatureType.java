@@ -1,7 +1,6 @@
 package io.github.sirgodless.plannedworld.api;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.SortedSet;
@@ -285,9 +284,5 @@ public record FeatureType(
 			return c.value();
 		}
 		throw new IllegalArgumentException("Parameter is not a choice: " + name);
-	}
-
-	public static Collection<String> emptyTags() {
-		return List.of();
 	}
 }

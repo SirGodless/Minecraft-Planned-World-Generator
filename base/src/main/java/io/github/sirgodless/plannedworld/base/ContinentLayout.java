@@ -57,9 +57,6 @@ final class ContinentLayout {
 	}
 
 	private record Blob(boolean land, double speed, double x, double z, boolean ring) {
-		Blob withSpeed(double s) {
-			return new Blob(land, s, x, z, ring);
-		}
 	}
 
 	private final int n;

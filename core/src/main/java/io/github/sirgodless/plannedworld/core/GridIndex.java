@@ -3,7 +3,6 @@ package io.github.sirgodless.plannedworld.core;
 import io.github.sirgodless.plannedworld.api.Box;
 import io.github.sirgodless.plannedworld.api.Feature;
 import io.github.sirgodless.plannedworld.api.FeatureIndex;
-import io.github.sirgodless.plannedworld.api.FeatureType;
 import io.github.sirgodless.plannedworld.api.Geometry;
 import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.PlacedFeature;

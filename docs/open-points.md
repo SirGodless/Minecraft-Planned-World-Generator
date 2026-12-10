@@ -1,6 +1,6 @@
 # Open points
 
-State: after milestone 5 (see `docs/milestone-5.md`, `docs/milestone-4.md`, and `docs/entwurf-v2.md`, sections 18, 29 and 30). The design document is German, this list is English.
+State: 10 Dec 2026, after milestone 9b. The sections "Known limitations of milestone 3 and 4" and "Next" are older; for what is built and what is not, see `docs/code-review-2026-12.md`, and for the plan `docs/terrain-redesign.md` and `docs/entwurf-v2.md` section 39. The design document is German, this list is English.
 
 ## Needs the project owner (tests on a real client or decisions)
 - **License:** decide the final license before any publication (README currently names PolyForm Noncommercial 1.0.0 with additional permissions, written without legal review).
@@ -23,7 +23,7 @@ See `docs/milestone-4.md`, section "Not in milestone 4". Short: no houses yet (p
 
 ## Housekeeping
 - The design document `docs/entwurf-v2.md`, `docs/decisions.md` and the spec are German (translation on request). New documents are English.
-- CI: `.github/workflows/check.yml` runs `./gradlew clean check :mod:build` on JDK 25 and keeps the mod jar as artifact. It was written without a run on GitHub; check the first run.
+- CI: `.github/workflows/check.yml` runs `./gradlew clean check :mod:build` on JDK 25 and keeps the mod jar as artifact. It runs green on GitHub for every milestone push since 8a.
 - Nether and End stay vanilla (decided); nothing to do.
 
 ## Next: rivers and roads in the random mode, houses, editor

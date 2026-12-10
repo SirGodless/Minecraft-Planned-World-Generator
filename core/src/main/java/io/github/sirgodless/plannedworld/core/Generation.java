@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeMap;
 
 /**
  * Random mode (design doc, sections 11 and 18, milestone 5): turns the seed into features of the document before it is

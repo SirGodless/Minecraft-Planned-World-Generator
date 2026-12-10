@@ -2,7 +2,6 @@ package io.github.sirgodless.plannedworld.client;
 
 import io.github.sirgodless.plannedworld.core.layers.Layer;
 import io.github.sirgodless.plannedworld.core.layers.Layers;
-import io.github.sirgodless.plannedworld.core.layers.Mode;
 import io.github.sirgodless.plannedworld.map.MapPayloads.AroundData;
 import java.util.ArrayList;
 import java.util.List;

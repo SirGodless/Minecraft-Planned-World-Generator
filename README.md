@@ -13,7 +13,7 @@ Fabric mod for Minecraft Java 26.x. It replaces the world generator with one tha
 | `base` | The built-in extension (base landscape and the feature types). Only uses `api`. |
 | `mod` | The Fabric mod. Adapter to Minecraft (chunk generator, biome source); bundles `api`, `core` and `base`. |
 | `docs` | Design document, open points, decisions; `docs/archive` holds the old phase 0/1 documents. |
-| `tools` | Helper scripts (top view of a generated world, vanilla protocol probe). |
+| `tools` | Helper scripts (top view of a generated world, vanilla protocol probe, map protocol probe). |
 
 ## Build
 

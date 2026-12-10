@@ -104,3 +104,11 @@ Found by a reference scan over all source sets (identifier appears once in main 
 3. Move `ContinentStage.Ring` and `validRing` into their own classes; unify the two point-in-polygon functions.
 4. Message keys: either add the translation files or state in the document that keys are shown as they are for now.
 5. Then milestone 9c (plots as features), which touches every consumer listed in section 6.
+
+## 9. Done after the review (10 Dec 2026)
+
+- Section 3 (outdated documents): refreshed the headers and tables of `entwurf-v2.md`, `terrain-redesign.md`, `open-points.md`, `decisions.md` and the tools row of the README.
+- Section 6 (dead code): removed `FeatureType.emptyTags`, `Plot.distanceTo`, `BakedPlan.hasField`, `ContinentLayout.Blob.withSpeed` and all unused imports. `FeatureType.nameKey` stays (names of types come with the translations). The test-only helpers stay.
+- Section 7 (hygiene): the tracked `.pyc` is removed, `__pycache__/` and `*.pyc` are ignored.
+- Sections 8.3 (shared helpers) and the package sorting follow in separate commits.
+

@@ -1,6 +1,6 @@
 # Entwurf v2: Feature-Plan, Bedingungen, Erweiterungs-API
 
-Stand: 03.12.2026. Entwurf. Meilenstein 0, 1 und 2 sind umgesetzt (Abschnitte 27 und 28). Er ersetzt den Aufbau von v1 (Branch `v1`, Stand 17ff3eb) und weicht an mehreren Stellen von `docs/spec/` ab (siehe Abschnitt 17).
+Stand: 10.12.2026. Entwurf mit Umsetzungsstand: Meilensteine 0 bis 9b sind umgesetzt (Abschnitte 27 bis 38, Tabelle in Abschnitt 18). Abschnitt 39 ist ein Entwurf ohne Umsetzung. Eine Gegenprüfung von Doku und Code steht in `docs/code-review-2026-12.md`. Er ersetzt den Aufbau von v1 (Branch `v1`, Stand 17ff3eb) und weicht an mehreren Stellen von `docs/spec/` ab (siehe Abschnitt 17).
 Alles hier stammt aus dem Gespräch mit dem Repo-Besitzer. Abschnitte 20 bis 26 kamen später dazu (Kompatibilität, Boxen, Kollisionen, Befehle und UI, Versionen, weitere Festlegungen, Module). Was ich ergänzt oder angenommen habe, steht unter "Annahmen und offene Fragen" (Abschnitt 16).
 
 ## 1. Ziel und Grenze
@@ -233,7 +233,13 @@ Offen:
 | 3 (erledigt, Abschnitt 29) | Features: Gewässer und Straßen als erste Features, Beiträge zu Feldern, Ansprüche und Kollisionsregeln | Gelände um Gewässer und Straßen |
 | 4 (erledigt, Abschnitt 30) | Bedingungen, Abhängigkeiten, Teile und Plätze (erster Elternteil: einfaches Dorf) | Schmied-Beispiel läuft |
 | 5 (erledigt, Abschnitt 31) | Zufallsmodus (Generator) als Erweiterung | Seed erzeugt ein Dokument |
-| 6 | Editor außerhalb von Minecraft, 2D mit Zoom | Features setzen und einstellen |
+| 6a, 6b (erledigt, Abschnitte 32 und 33) | Plan-Karte im Spiel (Taste M) und Overlay in der Welt (Taste O) | Plan ansehen, ohne Chunks zu erzeugen |
+| 7 (erledigt, Abschnitt 34) | Feld-Ansichten (Taste J), Plan gegen tatsächliche Werte | Debugging der Felder |
+| 8a, 8b (erledigt, Abschnitte 35 und 36) | Kontinente im Plan, glatte Basishöhe, generierte Kontinente | Land und Meer kommen aus dem Plan |
+| 9a, 9b (erledigt, Abschnitte 37 und 38) | Stufen und Gebiete, Landformen (Gebirge, Plateau, Wasserfläche, Ebene) | Landschaft in groben Formen |
+| 9c (geplant, Abschnitt 39) | Plots als Features, danach Klippe und weitere Detail-Typen, Siedlungsplaner | |
+| 10, 11 (geplant, `docs/terrain-redesign.md`) | Klima und Biome, Zonen und Erzeugung Ebene für Ebene | |
+| offen | Editor außerhalb von Minecraft, 2D mit Zoom (früher Meilenstein 6) | Features setzen und einstellen |
 | später | Untergrund, Bäume, Erze, Dörfer mit Stilen, Hub im Spiel | |
 
 ## 19. Umgang mit dem v1-Code

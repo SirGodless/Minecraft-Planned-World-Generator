@@ -1,8 +1,10 @@
 # Terrain redesign: natural world first (draft)
 
-Status: draft for discussion. Nothing in this document is implemented. Statements about the current code were checked
-in the sources (`BaseFieldsStage`, `ShapeStage`, `ShapeContext`, `Resolver`, `PlanRunner`, `BaseFeatures`); open points
-are listed at the end and marked as such.
+Status (10 Dec 2026): sections 1 to 4 describe the starting point and the design; milestones 8a, 8b, 9a and 9b are
+implemented (records in `docs/milestone-*.md`), 9c is replanned (section 6, and `docs/entwurf-v2.md` section 39), 10 and
+11 are not started. The text of sections 1 and 4 still describes the state before 8a where it says "today". Statements
+about the code were checked in the sources when they were written; see `docs/code-review-2026-12.md` for the state of
+the code. Open points are listed at the end and marked as such.
 
 ## 1. Problem
 

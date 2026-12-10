@@ -114,10 +114,6 @@ public final class BakedPlan implements FieldSource, AutoCloseable {
 		return manifest.fieldsChecksum();
 	}
 
-	public boolean hasField(Id id) {
-		return fieldIndex.containsKey(id);
-	}
-
 	public int levels(Id id) {
 		return files.get(index(id)).levels();
 	}

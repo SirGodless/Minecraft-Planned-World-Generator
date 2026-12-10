@@ -7,7 +7,6 @@ import com.mojang.brigadier.context.CommandContext;
 import io.github.sirgodless.plannedworld.api.FieldDef;
 import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.core.BakedPlan;
-import io.github.sirgodless.plannedworld.core.ExtensionRegistry;
 import io.github.sirgodless.plannedworld.core.terrain.Column;
 import io.github.sirgodless.plannedworld.worldgen.PlanProvider;
 import io.github.sirgodless.plannedworld.worldgen.PlannedChunkGenerator;
