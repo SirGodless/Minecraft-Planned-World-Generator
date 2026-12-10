@@ -80,3 +80,8 @@ das in der Entwicklungsumgebung gesperrt war. Die Distribution ist deshalb nicht
    nur 4.096 × 4.096 Zellen und nicht 8.192 × 8.192. Ich halte die Klammerung auf 1 Block pro Zelle fest.
 4. **Lizenz:** `LICENSE` enthält den unveränderten PolyForm-Noncommercial-1.0.0-Text und darunter drei Zusatzerlaubnisse (Serverbetrieb, API-Nutzung, Forks).
    Die Zusatzerlaubnisse habe ich ohne juristische Prüfung formuliert. Copyright-Zeile nennt "SirGodless".
+
+## Entscheidung: Plots als Features (10.12.2026)
+
+Auf Wunsch des Repo-Besitzers werden Plots ein allgemeiner Mechanismus (Entwurf in `docs/entwurf-v2.md`, Abschnitt 39). Kurz: Plots sind Features mit Polygon-Geometrie im Plan-Dokument; jedes Feature kann beliebig viele anbieten; Plot-Typen werden getrennt deklariert und entstehen durch Bedingungen auf dem Elternfeature; Kandidaten füllen sie nach Bedingungen und Gewicht, ein Plot nimmt genau ein Feature auf, ein Verbrauchs-Flag am Typ steuert das. Modifier sind frei von der Hierarchie. Gründe: Die Entscheidung "weiche Küste oder Klippe" (und ähnliche Fälle) soll nicht in einem Typ verdrahtet sein. Eine Datenstruktur (Polygon) hält die Weiterverarbeitung einfach. Ersetzt für neue Plots den Provider-Code aus Abschnitt 8; der Siedlungsplaner kommt danach.
+

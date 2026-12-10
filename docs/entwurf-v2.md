@@ -109,7 +109,7 @@ Der Kern sucht einen vorhandenen Markt im selben Elternteil. Fehlt er, versucht 
 
 ## 8. Teile und Plätze
 
-Damit zufällig erzeugte Dörfer ihre Kinder unterbringen, stellt der Elternteil-Typ **Plätze** bereit (`plot:large`, `plot:near_market`), und das Kind deklariert, welchen Platz es braucht. Der Elternteil muss seine Kinder (nach ID sortiert) zuerst als feste Eingaben behandeln, ihre Flächen reservieren und erst danach den Rest zufällig füllen.
+**Überholt in Teilen durch Abschnitt 39 (Plots als Features, noch nicht umgesetzt).** Damit zufällig erzeugte Dörfer ihre Kinder unterbringen, stellt der Elternteil-Typ **Plätze** bereit (`plot:large`, `plot:near_market`), und das Kind deklariert, welchen Platz es braucht. Der Elternteil muss seine Kinder (nach ID sortiert) zuerst als feste Eingaben behandeln, ihre Flächen reservieren und erst danach den Rest zufällig füllen.
 
 Dadurch ändert ein neuer Schmied das Layout dieses Dorfes (Parzellen verschieben sich), aber nichts außerhalb. Völlig vermeiden lässt sich das nicht, solange der Rest zufällig gefüllt wird.
 
@@ -442,3 +442,27 @@ Der Stand steht in der englischen Datei `docs/milestone-9a.md`. Kurz: Ein Featur
 ## 38. Umsetzungsstand Meilenstein 9b (Landformen)
 
 Der Stand steht in der englischen Datei `docs/milestone-9b.md`. Kurz: Neue Polygon-Typen der Stufe 2 (`mountains`, `plateau`, `water_area`, `plain`) und die Felder `landform` (Klasse je Zelle) und `landform_height` (Höhenaufschlag). Die Wirkung steckt in der groben Basishöhe (weiche Rampen, ca. 280 Blöcke breit; erhöhte Landformen blenden zur Küste aus), nicht in feinen Formstufen-Schichten, weil sonst Gigabytes an Speicher nötig wären. Im Zufallsmodus teilt der Generator `plannedworld:landforms` (Phase 1) jeden Kontinent per Wachstum in Regionen (Gebirge 30 %, Plateau 10 %, Wasserfläche 10 %, Ebene 50 % ohne Polygon). Hügel, Seen und Dörfer bekommen die Landform als Gebiet. Nicht gemacht: Ansprüche der Ebene, Einstellungen im Dokument, Kartenumrisse (nur die Ebene zeigt sie).
+
+## 39. Plots als allgemeiner Mechanismus (Entwurf, noch nicht umgesetzt)
+
+Stand der Abstimmung vom 10.12.2026. Anlass: Ein Gebirge am Rand eines Kontinents soll entweder weich ins Meer auslaufen oder als Steilküste enden. Die Entscheidung soll nicht im Gebirge fest verdrahtet sein, sondern an Stellen fallen, die das Gebirge anbietet. Heute gibt es Plots nur als Kreise im Elternteil (Abschnitt 8), die ein Kind anfordert und ein Provider-Code im Elternteil vergibt.
+
+**Grundsätze**
+1. **Ein Plot ist ein Feature** mit Polygon-Geometrie, eigenem Typ, ID und Herkunft (von Hand oder generiert). Plots stehen im Plan-Dokument, sind auf der Karte sichtbar und von Hand setz-, verschieb- und löschbar. Bisher werden sie erst in der Auflösung berechnet.
+2. **Jedes Feature kann beliebig viele Plots anbieten.** Plots im selben Elternfeature dürfen sich nicht überlappen. Kinder legen eigene Plots an, die mit dem Plot ihres Elternteils überlappen dürfen. Eine Obergrenze pro Feature schützt vor Ausufern.
+3. **Plot-Typen werden getrennt deklariert**, wie Feature-Typen. Ein Plot-Typ nennt: in welchen Feature-Typen er vorkommen darf, unter welchen Bedingungen er entsteht, seine Form, die Füllwahrscheinlichkeit (Gewicht aus dem Seed) und Abstände.
+4. **Form:** Kreis, Viereck (mit Drehung), geschlossener Pfad und Blob-Wachstum. **Intern ist alles ein Polygon**, es gibt nur diese eine Datenstruktur. Die Definition bleibt im Plan, damit man sie ändern kann: Kreis (Mittelpunkt, Radius), Viereck (Mittelpunkt, Größe, Drehung), Pfad (Eckpunkte), Blob (Ursprung, Wachstumsgeschwindigkeit, Seed und weitere Werte). Ein verschobener Blob wächst neu und kann dabei an seiner Umgebung eine andere Gestalt bekommen; er wird nicht starr verschoben.
+5. **Plots entstehen durch Bedingungen auf dem Elternfeature.** Eine Bedingung liefert hier einen Bereich, nicht nur Ja/Nein für einen Punkt: Sie wird entlang des Randes oder im Inneren auf einem Raster ausgewertet, zusammenhängende Treffer werden zusammengefasst, und daraus werden Plots geschnitten oder (bei Blobs, begrenzt auf diesen Bereich) gewachsen. Beispiel: "Gibt es am Kontinent einen Übergang zu Meer?" Wenn ja, entstehen dort Küsten-Plots. Plot-Typen können weitere Abfragen haben, die festlegen, wo sie existieren dürfen.
+6. **Füllen:** Feature-Typen geben an, in welche Plot-Typen sie passen. Mehrere Kandidaten bewerben sich mit ihren Bedingungen und Gewichten, die Reihenfolge ist fest (Priorität, dann ID). Ein Plot nimmt genau ein Feature auf. Ein Plot kann leer bleiben (Füllwahrscheinlichkeit). Das Kind ist Teil des Plots.
+7. **Verbrauchs-Flag:** Ein Feature-Typ gibt an, ob er einen Plot verbraucht. Eine Klippe verbraucht den Küsten-Plot und schließt die weiche Küste dort aus. Ein Modifier, der nichts verbraucht (zum Beispiel ein Strand davor), liegt auf einem eigenen Plot, den das Feature selbst anlegt, oder frei. Ein Feature kann einen Plot in voller Größe selbst anlegen und darin ein weiteres Feature aufnehmen.
+8. **Modifier und Shaper hängen nicht am Elternteil**, sie sind frei von der Hierarchie und sehen die Umgebung (Felder, Ansprüche, andere Features). Ein Modifier kann ein eigener Feature-Typ sein; sein Shaper bleibt Code am Typ.
+9. **Siedlungsplaner:** Städte brauchen zusätzlich eigene Planungslogik (Abstände zwischen Plots, Straßenverlauf, Platzwahl). Er baut auf diesem Mechanismus auf und ist nicht Teil des ersten Umbaus.
+
+**Folgen und offene Punkte**
+- Die Plot-Generatoren laufen vor dem Backen und speichern die Plots im Dokument. Das Dokument wird größer. Reihenfolge der Phasen: Plot-Erzeugung nach dem Elternfeature und vor den Füllern.
+- Bestehende Verbraucher des Kreises müssen umgestellt werden: Einebnen des Geländes (`PlotStage`), Dorf, Markt und Schmied (`VillagePlots`), Hologramm, Overlay, Speicherung in `resolved.bin`.
+- Neu nötig: Überlappungsprüfung Polygon gegen Polygon (`GeometryMath`), Bedingungen mit Bereichsergebnis, Plot-Registry.
+- **Zirkel bei der Küste:** Die weiche Küste liegt heute in der groben Basishöhe, die früh berechnet wird, die Plots entstehen später. Entscheidung: Die harte Kante (Klippe) wirkt erst in den feinen Feldern nach den Plots (Formstufe). Die grobe Basishöhe muss am Gebirgsrand schon steil genug sein. Parameter `coast_fade` am Gebirge (0 bis 400 Blöcke, heute fest 400) steuert, wie weit die grobe Höhe zur Küste ausblendet.
+- **Reihenfolge:** Zuerst der Plot-Mechanismus (Meilenstein 9c), das Dorf wird darauf umgestellt. Danach die Klippe und die weiteren Detail-Typen (Grat, Vulkan, Schlucht), danach der Siedlungsplaner.
+- Offen: genaue Gestalt der Bedingungen mit Bereichsergebnis, Obergrenze der Plots pro Feature, Speicherformat der Plot-Definitionen im Textformat.
+

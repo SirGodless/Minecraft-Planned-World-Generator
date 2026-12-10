@@ -192,7 +192,14 @@ baked again (delete `<world>/plannedworld/plan`), as with the island border.
   plateau, water area. Claims: a plain refuses strong elevations (existing claim mechanism, `docs/entwurf-v2.md` section 22).
 - Tests: plain stays within its height band, mountains reach their target, seam invariant (see 9c).
 
-*9c: shared adaptation mechanism and detail features (L).*
+*9c (replanned 10 Dec 2026): plots as a general mechanism, before the detail features.* Design in `docs/entwurf-v2.md`
+section 39 (German): plots are polygon features in the document, offered by any feature, declared as plot types, created by
+conditions that return regions, filled by candidate features (one per plot, consume flag). The village is moved onto it.
+Then the cliff and the other detail types are built on the plots, the settlement planner after that. The mountain also gets a
+`coast_fade` parameter (0 to 400 blocks) for the coarse height at the coast. The part below is the older plan; the site check,
+the anchor mode and the seam test stay in it, the "not through the plot mechanism" remark for details is obsolete.
+
+*9c (older plan): shared adaptation mechanism and detail features (L).*
 - Site check API on the feature type (maximum slope, maximum height difference under the footprint, allowed landforms),
   anchor mode (relative or absolute, may reshape within bounds), blending limit at the border.
 - Seam invariant test per feature type (maximum height step at the border of the footprint), reported as a plan
