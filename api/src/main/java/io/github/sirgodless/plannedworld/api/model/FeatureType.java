@@ -250,11 +250,16 @@ public record FeatureType(
 			return this;
 		}
 
-		/** Plot types that features of this type fit into (a feature of this type may stand in a plot of one of them). */
+		/**
+		 * Plot types that features of this type fit into (a feature of this type may stand in a plot of one of them). The type
+		 * becomes bound to them: they are added to {@code attachesTo}.
+		 */
 		public Builder fitsPlot(Id... plotTypes) {
 			for (Id id : plotTypes) {
 				fitsPlot.add(id.toString());
+				attachesTo.add(id.toString());
 			}
+			this.binding = Binding.BOUND;
 			return this;
 		}
 

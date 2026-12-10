@@ -31,6 +31,9 @@ public interface GeneratorContext {
 
 	Optional<FeatureType> featureType(Id id);
 
+	/** All registered feature types, sorted by ID. */
+	java.util.List<FeatureType> featureTypes();
+
 	/** Whether the document forbids this type (block list, by type or namespace). */
 	boolean blocked(Id type);
 

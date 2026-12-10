@@ -99,6 +99,9 @@ public final class ExtensionRegistry {
 			});
 		}
 		reg.addResolveStage();
+		for (FeatureGenerator g : io.github.sirgodless.plannedworld.core.plots.PlotGenerator.forTypes(reg.types())) {
+			reg.addGenerator("core", g);
+		}
 		reg.checkConsistency();
 		reg.order = reg.computeOrder();
 		return reg;

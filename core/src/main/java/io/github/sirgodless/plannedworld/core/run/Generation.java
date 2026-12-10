@@ -68,14 +68,7 @@ public final class Generation {
 		for (FeatureGenerator g : active) {
 			ids.add(g.id().toString());
 		}
-		List<Feature> kept = new ArrayList<>();
-		for (Feature f : input.features()) {
-			boolean mine = f.origin().kind() == Feature.OriginKind.GENERATED && ids.contains(f.origin().generator());
-			if (!mine) {
-				kept.add(f);
-			}
-		}
-		PlanDocument doc = input.withFeatures(kept);
+		PlanDocument doc = input.withFeatures(withoutGenerated(input.features(), ids));
 		List<Message> messages = new ArrayList<>();
 		Set<String> used = new HashSet<>();
 		for (Feature f : doc.features()) {
@@ -103,13 +96,76 @@ public final class Generation {
 				Ctx ctx = new Ctx(g, doc, index, view, fields, reg, messages);
 				List<Feature> created = g.generate(ctx);
 				check(g, created, doc, used);
-				List<Feature> all = new ArrayList<>(doc.features());
-				all.addAll(created);
-				doc = doc.withFeatures(all);
+				doc = doc.withFeatures(attach(doc.features(), created));
 			}
 			i = end;
 		}
 		return new Result(doc, List.copyOf(messages));
+	}
+
+	/** The features without those that one of the generators created earlier, also below other features. */
+	private static List<Feature> withoutGenerated(List<Feature> features, Set<String> generators) {
+		List<Feature> kept = new ArrayList<>();
+		for (Feature f : features) {
+			boolean mine = f.origin().kind() == Feature.OriginKind.GENERATED && generators.contains(f.origin().generator());
+			if (!mine) {
+				kept.add(f.withChildren(withoutGenerated(f.children(), generators)));
+			}
+		}
+		return kept;
+	}
+
+	/**
+	 * Adds the created features: top-level, or below the feature that a {@link FeatureGenerator#PARENT_ROLE} relation names. The
+	 * parent may be another created feature (a plot and what stands in it): features whose parent is not there yet wait for a
+	 * later pass.
+	 */
+	private static List<Feature> attach(List<Feature> features, List<Feature> created) {
+		List<Feature> result = new ArrayList<>(features);
+		List<Feature> pending = new ArrayList<>();
+		for (Feature f : created) {
+			if (f.relations().stream().anyMatch(r -> r.role().equals(FeatureGenerator.PARENT_ROLE))) {
+				pending.add(f);
+			} else {
+				result.add(f);
+			}
+		}
+		while (!pending.isEmpty()) {
+			List<Feature> waiting = new ArrayList<>();
+			for (Feature f : pending) {
+				String parent = f.relations().stream().filter(r -> r.role().equals(FeatureGenerator.PARENT_ROLE)).map(Feature.Relation::targetId)
+						.findFirst().orElseThrow();
+				boolean[] found = {false};
+				Feature plain = f.withRelations(f.relations().stream().filter(r -> !r.role().equals(FeatureGenerator.PARENT_ROLE)).toList());
+				List<Feature> next = addChildren(result, parent, List.of(plain), found);
+				if (found[0]) {
+					result = next;
+				} else {
+					waiting.add(f);
+				}
+			}
+			if (waiting.size() == pending.size()) {
+				throw new IllegalStateException("A generator placed features below the unknown feature "
+						+ waiting.get(0).relations().stream().filter(r -> r.role().equals(FeatureGenerator.PARENT_ROLE)).findFirst().orElseThrow().targetId());
+			}
+			pending = waiting;
+		}
+		return result;
+	}
+
+	private static List<Feature> addChildren(List<Feature> features, String parentId, List<Feature> add, boolean[] found) {
+		List<Feature> out = new ArrayList<>(features.size());
+		for (Feature f : features) {
+			if (f.id().equals(parentId)) {
+				found[0] = true;
+				List<Feature> children = new ArrayList<>(f.children());
+				children.addAll(add);
+				out.add(f.withChildren(children));
+			} else {
+				out.add(f.withChildren(addChildren(f.children(), parentId, add, found)));
+			}
+		}
+		return out;
 	}
 
 	private static FieldGrid field(Map<Id, TiledField> fields, Id id) {
@@ -216,6 +272,11 @@ public final class Generation {
 		@Override
 		public Optional<FeatureType> featureType(Id id) {
 			return reg.type(id);
+		}
+
+		@Override
+		public List<FeatureType> featureTypes() {
+			return reg.types();
 		}
 
 		@Override

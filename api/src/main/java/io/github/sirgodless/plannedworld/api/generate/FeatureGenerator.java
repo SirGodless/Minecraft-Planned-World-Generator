@@ -16,6 +16,13 @@ import java.util.Set;
  */
 public interface FeatureGenerator {
 
+	/**
+	 * Role of a relation that places a created feature below an existing one: a new feature with {@code Relation(PARENT_ROLE,
+	 * parentId)} becomes a child of the feature with this ID (anywhere in the document), without the relation. Coordinates
+	 * follow the rules of children (areas use world coordinates). Without it a created feature is a top-level feature.
+	 */
+	String PARENT_ROLE = "in";
+
 	Id id();
 
 	/** Lower phases run first. */
