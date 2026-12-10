@@ -6,19 +6,20 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.sirgodless.plannedworld.api.Blocks;
-import io.github.sirgodless.plannedworld.api.Geometry;
 import io.github.sirgodless.plannedworld.api.Message;
-import io.github.sirgodless.plannedworld.api.Plot;
-import io.github.sirgodless.plannedworld.api.PlanDocument;
-import io.github.sirgodless.plannedworld.api.ResolvedFeature;
-import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.api.field.StandardFields;
+import io.github.sirgodless.plannedworld.api.model.Geometry;
+import io.github.sirgodless.plannedworld.api.model.PlanDocument;
+import io.github.sirgodless.plannedworld.api.model.Plot;
+import io.github.sirgodless.plannedworld.api.model.ResolvedFeature;
 import io.github.sirgodless.plannedworld.base.BaseExtension;
-import io.github.sirgodless.plannedworld.core.BakedPlan;
-import io.github.sirgodless.plannedworld.core.DocumentText;
-import io.github.sirgodless.plannedworld.core.ExtensionRegistry;
-import io.github.sirgodless.plannedworld.core.PlanBaker;
-import io.github.sirgodless.plannedworld.core.PlanResult;
-import io.github.sirgodless.plannedworld.core.PlanRunner;
+import io.github.sirgodless.plannedworld.core.bake.BakeOptions;
+import io.github.sirgodless.plannedworld.core.bake.BakedPlan;
+import io.github.sirgodless.plannedworld.core.bake.PlanBaker;
+import io.github.sirgodless.plannedworld.core.document.DocumentText;
+import io.github.sirgodless.plannedworld.core.registry.ExtensionRegistry;
+import io.github.sirgodless.plannedworld.core.run.PlanResult;
+import io.github.sirgodless.plannedworld.core.run.PlanRunner;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -181,7 +182,7 @@ class VillageTest {
 	@Test
 	void theVillageSurvivesBakingAndTheTextFormat(@TempDir Path dir) throws Exception {
 		assertEquals(doc, DocumentText.parse(DocumentText.export(doc), 1, REG));
-		PlanBaker.bake(doc, REG, dir.resolve("plan"), io.github.sirgodless.plannedworld.core.BakeOptions.defaults(2));
+		PlanBaker.bake(doc, REG, dir.resolve("plan"), io.github.sirgodless.plannedworld.core.bake.BakeOptions.defaults(2));
 		try (BakedPlan plan = BakedPlan.open(dir.resolve("plan"), 64)) {
 			TerrainSampler baked = new TerrainSampler(plan, doc.seed(), doc.dimensions());
 			Plot p = feature("v1/market").plot().orElseThrow();

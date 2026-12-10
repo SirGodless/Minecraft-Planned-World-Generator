@@ -6,12 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.sirgodless.plannedworld.api.PlanDocument;
+import io.github.sirgodless.plannedworld.api.model.PlanDocument;
 import io.github.sirgodless.plannedworld.base.BaseExtension;
-import io.github.sirgodless.plannedworld.core.ExtensionRegistry;
-import io.github.sirgodless.plannedworld.core.PlanResult;
-import io.github.sirgodless.plannedworld.core.PlanRunner;
 import io.github.sirgodless.plannedworld.core.raster.PlanRaster;
+import io.github.sirgodless.plannedworld.core.registry.ExtensionRegistry;
+import io.github.sirgodless.plannedworld.core.run.PlanResult;
+import io.github.sirgodless.plannedworld.core.run.PlanRunner;
 import io.github.sirgodless.plannedworld.core.terrain.BiomeRules;
 import io.github.sirgodless.plannedworld.core.terrain.Column;
 import io.github.sirgodless.plannedworld.core.terrain.FieldSource;

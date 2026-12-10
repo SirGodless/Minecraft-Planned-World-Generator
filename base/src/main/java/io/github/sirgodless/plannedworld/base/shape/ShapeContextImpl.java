@@ -1,16 +1,16 @@
 package io.github.sirgodless.plannedworld.base.shape;
 
-import io.github.sirgodless.plannedworld.api.Contribution;
-import io.github.sirgodless.plannedworld.api.FeatureIndex;
-import io.github.sirgodless.plannedworld.api.FeatureType;
-import io.github.sirgodless.plannedworld.api.FieldGrid;
 import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.MessageSink;
-import io.github.sirgodless.plannedworld.api.PlanDocument;
-import io.github.sirgodless.plannedworld.api.Rng;
-import io.github.sirgodless.plannedworld.api.ShapeContext;
-import io.github.sirgodless.plannedworld.api.StageContext;
-import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.api.field.Contribution;
+import io.github.sirgodless.plannedworld.api.field.FieldGrid;
+import io.github.sirgodless.plannedworld.api.field.StandardFields;
+import io.github.sirgodless.plannedworld.api.generate.Rng;
+import io.github.sirgodless.plannedworld.api.model.FeatureIndex;
+import io.github.sirgodless.plannedworld.api.model.FeatureType;
+import io.github.sirgodless.plannedworld.api.model.PlanDocument;
+import io.github.sirgodless.plannedworld.api.stage.ShapeContext;
+import io.github.sirgodless.plannedworld.api.stage.StageContext;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;

@@ -1,12 +1,12 @@
 package io.github.sirgodless.plannedworld.base.continent;
 
-import io.github.sirgodless.plannedworld.api.Feature;
-import io.github.sirgodless.plannedworld.api.FeatureGenerator;
-import io.github.sirgodless.plannedworld.api.GeneratorContext;
 import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.LocalizedText;
 import io.github.sirgodless.plannedworld.api.Message;
-import io.github.sirgodless.plannedworld.api.Tiers;
+import io.github.sirgodless.plannedworld.api.generate.FeatureGenerator;
+import io.github.sirgodless.plannedworld.api.generate.GeneratorContext;
+import io.github.sirgodless.plannedworld.api.model.Feature;
+import io.github.sirgodless.plannedworld.api.model.Tiers;
 import io.github.sirgodless.plannedworld.base.BaseFeatures;
 import io.github.sirgodless.plannedworld.base.grid.MaskOutline;
 import java.util.ArrayList;

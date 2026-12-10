@@ -1,7 +1,7 @@
 package io.github.sirgodless.plannedworld.core.layers;
 
 import io.github.sirgodless.plannedworld.api.Blocks;
-import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.api.field.StandardFields;
 import io.github.sirgodless.plannedworld.core.raster.PlanRaster;
 import io.github.sirgodless.plannedworld.core.terrain.BiomeRules;
 import java.util.ArrayList;

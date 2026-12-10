@@ -1,6 +1,6 @@
 package io.github.sirgodless.plannedworld;
 
-import io.github.sirgodless.plannedworld.core.DocumentCodec;
+import io.github.sirgodless.plannedworld.core.document.DocumentCodec;
 import io.github.sirgodless.plannedworld.debug.HoloCommand;
 import io.github.sirgodless.plannedworld.debug.LocateCommand;
 import io.github.sirgodless.plannedworld.map.MapPayloads;

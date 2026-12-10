@@ -7,9 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.sirgodless.plannedworld.api.Geometry;
-import io.github.sirgodless.plannedworld.api.GeometryMath;
-import io.github.sirgodless.plannedworld.api.Rng;
+import io.github.sirgodless.plannedworld.api.generate.Rng;
+import io.github.sirgodless.plannedworld.api.math.GeometryMath;
+import io.github.sirgodless.plannedworld.api.model.Geometry;
 import io.github.sirgodless.plannedworld.base.grid.MaskOutline;
 import java.util.ArrayList;
 import java.util.List;

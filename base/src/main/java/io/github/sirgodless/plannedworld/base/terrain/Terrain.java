@@ -1,7 +1,7 @@
 package io.github.sirgodless.plannedworld.base.terrain;
 
-import io.github.sirgodless.plannedworld.api.FieldGrid;
-import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.api.field.FieldGrid;
+import io.github.sirgodless.plannedworld.api.field.StandardFields;
 
 /** Reads the ground and the water from the fields of the shape stage (without fine detail), as the terrain sampler sees them. */
 final class Terrain {

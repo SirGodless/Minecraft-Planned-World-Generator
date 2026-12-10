@@ -1,10 +1,10 @@
 package io.github.sirgodless.plannedworld.base.terrain;
 
-import io.github.sirgodless.plannedworld.api.FieldGrid;
 import io.github.sirgodless.plannedworld.api.Id;
-import io.github.sirgodless.plannedworld.api.Stage;
-import io.github.sirgodless.plannedworld.api.StageContext;
-import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.api.field.FieldGrid;
+import io.github.sirgodless.plannedworld.api.field.StandardFields;
+import io.github.sirgodless.plannedworld.api.stage.Stage;
+import io.github.sirgodless.plannedworld.api.stage.StageContext;
 import io.github.sirgodless.plannedworld.base.shape.ShapeStage;
 import java.util.Set;
 

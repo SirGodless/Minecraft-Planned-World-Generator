@@ -1,12 +1,12 @@
 package io.github.sirgodless.plannedworld.base.shape;
 
-import io.github.sirgodless.plannedworld.api.Feature;
-import io.github.sirgodless.plannedworld.api.FeatureType;
-import io.github.sirgodless.plannedworld.api.Geometry;
-import io.github.sirgodless.plannedworld.api.PlacedFeature;
-import io.github.sirgodless.plannedworld.api.Rng;
-import io.github.sirgodless.plannedworld.api.ShapeContext;
-import io.github.sirgodless.plannedworld.api.TerrainShaper;
+import io.github.sirgodless.plannedworld.api.generate.Rng;
+import io.github.sirgodless.plannedworld.api.model.Feature;
+import io.github.sirgodless.plannedworld.api.model.FeatureType;
+import io.github.sirgodless.plannedworld.api.model.Geometry;
+import io.github.sirgodless.plannedworld.api.model.PlacedFeature;
+import io.github.sirgodless.plannedworld.api.stage.ShapeContext;
+import io.github.sirgodless.plannedworld.api.stage.TerrainShaper;
 
 /**
  * Lake and spring: a basin with an irregular edge. The water level is at the lowest point of the

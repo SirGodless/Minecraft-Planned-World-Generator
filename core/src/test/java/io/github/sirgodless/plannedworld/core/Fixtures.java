@@ -1,28 +1,29 @@
 package io.github.sirgodless.plannedworld.core;
 
 import io.github.sirgodless.plannedworld.api.Extension;
-import io.github.sirgodless.plannedworld.api.Feature;
-import io.github.sirgodless.plannedworld.api.FeatureType;
-import io.github.sirgodless.plannedworld.api.Geometry;
 import io.github.sirgodless.plannedworld.api.Id;
-import io.github.sirgodless.plannedworld.api.ParamValue;
-import io.github.sirgodless.plannedworld.api.PlanDocument;
 import io.github.sirgodless.plannedworld.api.Registry;
+import io.github.sirgodless.plannedworld.api.model.Feature;
+import io.github.sirgodless.plannedworld.api.model.FeatureType;
+import io.github.sirgodless.plannedworld.api.model.Geometry;
+import io.github.sirgodless.plannedworld.api.model.ParamValue;
+import io.github.sirgodless.plannedworld.api.model.PlanDocument;
+import io.github.sirgodless.plannedworld.core.registry.ExtensionRegistry;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
 /** Shared test data: a small extension with village, smith and river. */
-final class Fixtures {
+public final class Fixtures {
 
-	static final Id VILLAGE = Id.parse("test:village");
-	static final Id SMITH = Id.parse("test:smith");
-	static final Id RIVER = Id.parse("test:river");
+	public static final Id VILLAGE = Id.parse("test:village");
+	public static final Id SMITH = Id.parse("test:smith");
+	public static final Id RIVER = Id.parse("test:river");
 
 	private Fixtures() {
 	}
 
-	static FeatureType village() {
+	public static FeatureType village() {
 		return FeatureType.builder(VILLAGE, FeatureType.GeometryKind.POINT).influenceRadius(200).tags("settlement")
 				.param(FeatureType.ParamSpec.integer("population", 1, 1000, 50))
 				.param(FeatureType.ParamSpec.number("size", 10, 500, 100))
@@ -30,17 +31,17 @@ final class Fixtures {
 				.category("settlement").build();
 	}
 
-	static FeatureType smith() {
+	public static FeatureType smith() {
 		return FeatureType.builder(SMITH, FeatureType.GeometryKind.POINT).binding(FeatureType.Binding.BOUND)
 				.attachesTo("tag:settlement").maxPerParent(1).priority(5).category("craft").build();
 	}
 
-	static FeatureType river() {
+	public static FeatureType river() {
 		return FeatureType.builder(RIVER, FeatureType.GeometryKind.POLYLINE).influenceRadius(50)
 				.param(FeatureType.ParamSpec.number("depth", 0.5, 20, 2)).tags("water").build();
 	}
 
-	static Extension extension(String id, FeatureType... types) {
+	public static Extension extension(String id, FeatureType... types) {
 		return new Extension() {
 			@Override
 			public Id id() {
@@ -61,7 +62,7 @@ final class Fixtures {
 		};
 	}
 
-	static Extension extension(String id, Consumer<Registry> body) {
+	public static Extension extension(String id, Consumer<Registry> body) {
 		return new Extension() {
 			@Override
 			public Id id() {
@@ -80,20 +81,20 @@ final class Fixtures {
 		};
 	}
 
-	static ExtensionRegistry testRegistry() {
+	public static ExtensionRegistry testRegistry() {
 		return ExtensionRegistry.of(List.of(extension("test:world", village(), smith(), river())));
 	}
 
-	static Feature villageAt(String id, double x, double z, int population) {
+	public static Feature villageAt(String id, double x, double z, int population) {
 		return Feature.create(id, VILLAGE, new Geometry.PointGeom(x, z)).withParam("population", new ParamValue.Int(population));
 	}
 
-	static Feature smithAt(String id, double dx, double dz) {
+	public static Feature smithAt(String id, double dx, double dz) {
 		return Feature.create(id, SMITH, new Geometry.PointGeom(dx, dz))
 				.withOrigin(Feature.Origin.generated("test:random")).withMustHave(true);
 	}
 
-	static Feature riverFeature(String id) {
+	public static Feature riverFeature(String id) {
 		return Feature.create(id, RIVER, new Geometry.Polyline(List.of(
 				new Geometry.Vertex(-1000, -500, Map.of("width", 4.0)),
 				new Geometry.Vertex(0, 0, Map.of("width", 6.0)),
@@ -102,7 +103,7 @@ final class Fixtures {
 	}
 
 	/** Document with two villages (one with a smith), a river and a reference. */
-	static PlanDocument sampleDocument() {
+	public static PlanDocument sampleDocument() {
 		Feature v1 = villageAt("village-1", 1000, 1000, 120).withChildren(List.of(smithAt("smith-1", 30, -20)))
 				.withTags(List.of("big")).withParam("style", new ParamValue.Choice("stone"));
 		Feature v2 = villageAt("village-2", -3000, 500, 40);

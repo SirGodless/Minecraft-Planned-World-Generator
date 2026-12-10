@@ -1,15 +1,15 @@
 package io.github.sirgodless.plannedworld.base;
 
 import io.github.sirgodless.plannedworld.api.Blocks;
-import io.github.sirgodless.plannedworld.api.ClaimResponse;
-import io.github.sirgodless.plannedworld.api.ClaimSpec;
-import io.github.sirgodless.plannedworld.api.FeatureType.GeometryKind;
-import io.github.sirgodless.plannedworld.api.FeatureType.ParamSpec;
-import io.github.sirgodless.plannedworld.api.FeatureType;
 import io.github.sirgodless.plannedworld.api.Id;
-import io.github.sirgodless.plannedworld.api.NeedSpec;
-import io.github.sirgodless.plannedworld.api.PlotSpec;
-import io.github.sirgodless.plannedworld.api.Tiers;
+import io.github.sirgodless.plannedworld.api.field.ClaimResponse;
+import io.github.sirgodless.plannedworld.api.model.ClaimSpec;
+import io.github.sirgodless.plannedworld.api.model.FeatureType;
+import io.github.sirgodless.plannedworld.api.model.FeatureType.GeometryKind;
+import io.github.sirgodless.plannedworld.api.model.FeatureType.ParamSpec;
+import io.github.sirgodless.plannedworld.api.model.NeedSpec;
+import io.github.sirgodless.plannedworld.api.model.PlotSpec;
+import io.github.sirgodless.plannedworld.api.model.Tiers;
 import io.github.sirgodless.plannedworld.base.settlement.VillagePlots;
 import io.github.sirgodless.plannedworld.base.shape.HillShaper;
 import io.github.sirgodless.plannedworld.base.shape.PoolShaper;

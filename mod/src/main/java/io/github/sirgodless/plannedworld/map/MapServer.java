@@ -1,7 +1,7 @@
 package io.github.sirgodless.plannedworld.map;
 
 import io.github.sirgodless.plannedworld.PlannedWorldMod;
-import io.github.sirgodless.plannedworld.core.BakedPlan;
+import io.github.sirgodless.plannedworld.core.bake.BakedPlan;
 import io.github.sirgodless.plannedworld.core.raster.MapFeature;
 import io.github.sirgodless.plannedworld.core.raster.MapFeatures;
 import io.github.sirgodless.plannedworld.core.raster.PlanRaster;

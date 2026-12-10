@@ -4,12 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.sirgodless.plannedworld.api.Box;
-import io.github.sirgodless.plannedworld.api.Feature;
-import io.github.sirgodless.plannedworld.api.Geometry;
-import io.github.sirgodless.plannedworld.api.GeometryMath;
-import io.github.sirgodless.plannedworld.api.PlacedFeature;
-import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.api.field.StandardFields;
+import io.github.sirgodless.plannedworld.api.math.GeometryMath;
+import io.github.sirgodless.plannedworld.api.model.Box;
+import io.github.sirgodless.plannedworld.api.model.Feature;
+import io.github.sirgodless.plannedworld.api.model.Geometry;
+import io.github.sirgodless.plannedworld.api.model.PlacedFeature;
 import io.github.sirgodless.plannedworld.base.BaseFeatures;
 import io.github.sirgodless.plannedworld.base.continent.ContinentLayoutTest;
 import java.util.ArrayList;

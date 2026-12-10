@@ -1,6 +1,6 @@
 package io.github.sirgodless.plannedworld.core.raster;
 
-import io.github.sirgodless.plannedworld.api.GeometryMath;
+import io.github.sirgodless.plannedworld.api.math.GeometryMath;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;

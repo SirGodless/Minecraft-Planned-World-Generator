@@ -1,12 +1,12 @@
 package io.github.sirgodless.plannedworld.core.raster;
 
-import io.github.sirgodless.plannedworld.api.Box;
-import io.github.sirgodless.plannedworld.api.Feature;
-import io.github.sirgodless.plannedworld.api.Geometry;
 import io.github.sirgodless.plannedworld.api.Message;
-import io.github.sirgodless.plannedworld.api.Plot;
-import io.github.sirgodless.plannedworld.api.ResolvedFeature;
-import io.github.sirgodless.plannedworld.api.ResolvedPlan;
+import io.github.sirgodless.plannedworld.api.model.Box;
+import io.github.sirgodless.plannedworld.api.model.Feature;
+import io.github.sirgodless.plannedworld.api.model.Geometry;
+import io.github.sirgodless.plannedworld.api.model.Plot;
+import io.github.sirgodless.plannedworld.api.model.ResolvedFeature;
+import io.github.sirgodless.plannedworld.api.model.ResolvedPlan;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;

@@ -1,10 +1,10 @@
 package io.github.sirgodless.plannedworld.core.raster;
 
-import io.github.sirgodless.plannedworld.api.GeometryMath;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.sirgodless.plannedworld.api.math.GeometryMath;
 import io.github.sirgodless.plannedworld.core.raster.MapFeature.ShapeKind;
 import io.github.sirgodless.plannedworld.core.raster.MapGeometry.Hit;
 import java.util.List;

@@ -1,16 +1,16 @@
 package io.github.sirgodless.plannedworld.base.landform;
 
-import io.github.sirgodless.plannedworld.api.Feature;
-import io.github.sirgodless.plannedworld.api.FeatureGenerator;
-import io.github.sirgodless.plannedworld.api.GeneratorContext;
-import io.github.sirgodless.plannedworld.api.Geometry;
 import io.github.sirgodless.plannedworld.api.Id;
-import io.github.sirgodless.plannedworld.api.ParamValue;
-import io.github.sirgodless.plannedworld.api.PlacedFeature;
-import io.github.sirgodless.plannedworld.api.Rng;
-import io.github.sirgodless.plannedworld.api.StandardFields;
-import io.github.sirgodless.plannedworld.api.Tiers;
+import io.github.sirgodless.plannedworld.api.field.StandardFields;
+import io.github.sirgodless.plannedworld.api.generate.FeatureGenerator;
+import io.github.sirgodless.plannedworld.api.generate.GeneratorContext;
+import io.github.sirgodless.plannedworld.api.generate.Rng;
 import io.github.sirgodless.plannedworld.api.math.ValueNoise;
+import io.github.sirgodless.plannedworld.api.model.Feature;
+import io.github.sirgodless.plannedworld.api.model.Geometry;
+import io.github.sirgodless.plannedworld.api.model.ParamValue;
+import io.github.sirgodless.plannedworld.api.model.PlacedFeature;
+import io.github.sirgodless.plannedworld.api.model.Tiers;
 import io.github.sirgodless.plannedworld.base.BaseFeatures;
 import io.github.sirgodless.plannedworld.base.grid.MaskOutline;
 import io.github.sirgodless.plannedworld.base.grid.PolygonRows;

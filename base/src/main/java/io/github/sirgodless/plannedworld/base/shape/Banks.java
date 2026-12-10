@@ -1,7 +1,7 @@
 package io.github.sirgodless.plannedworld.base.shape;
 
-import io.github.sirgodless.plannedworld.api.Contribution;
-import io.github.sirgodless.plannedworld.api.ShapeContext;
+import io.github.sirgodless.plannedworld.api.field.Contribution;
+import io.github.sirgodless.plannedworld.api.stage.ShapeContext;
 
 /** Banks of water bodies: crest at water height, then a soft transition into the natural terrain. */
 final class Banks {

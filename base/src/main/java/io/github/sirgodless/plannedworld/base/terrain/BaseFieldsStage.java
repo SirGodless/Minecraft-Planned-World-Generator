@@ -1,12 +1,12 @@
 package io.github.sirgodless.plannedworld.base.terrain;
 
-import io.github.sirgodless.plannedworld.api.FieldGrid;
 import io.github.sirgodless.plannedworld.api.Id;
-import io.github.sirgodless.plannedworld.api.Stage;
-import io.github.sirgodless.plannedworld.api.StageContext;
-import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.api.field.FieldGrid;
+import io.github.sirgodless.plannedworld.api.field.StandardFields;
 import io.github.sirgodless.plannedworld.api.math.Smooth;
 import io.github.sirgodless.plannedworld.api.math.ValueNoise;
+import io.github.sirgodless.plannedworld.api.stage.Stage;
+import io.github.sirgodless.plannedworld.api.stage.StageContext;
 import io.github.sirgodless.plannedworld.base.BaseExtension;
 import io.github.sirgodless.plannedworld.base.BaseFeatures;
 import io.github.sirgodless.plannedworld.base.continent.ContinentStage;

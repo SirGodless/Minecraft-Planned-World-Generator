@@ -1,10 +1,10 @@
 package io.github.sirgodless.plannedworld.base;
 
 import io.github.sirgodless.plannedworld.api.Extension;
-import io.github.sirgodless.plannedworld.api.FieldDef;
 import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.Registry;
-import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.api.field.FieldDef;
+import io.github.sirgodless.plannedworld.api.field.StandardFields;
 import io.github.sirgodless.plannedworld.base.continent.ContinentStage;
 import io.github.sirgodless.plannedworld.base.landform.LandformStage;
 import io.github.sirgodless.plannedworld.base.random.RandomGenerators;

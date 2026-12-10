@@ -1,7 +1,7 @@
 package io.github.sirgodless.plannedworld.core.terrain;
 
-import io.github.sirgodless.plannedworld.api.FieldGrid;
 import io.github.sirgodless.plannedworld.api.Id;
+import io.github.sirgodless.plannedworld.api.field.FieldGrid;
 import java.util.Map;
 
 /** Read access to fields, from memory or from disk. Must be thread-safe. */

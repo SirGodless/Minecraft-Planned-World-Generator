@@ -1,17 +1,17 @@
 package io.github.sirgodless.plannedworld.core.terrain;
 
-import io.github.sirgodless.plannedworld.api.Blocks;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.sirgodless.plannedworld.api.Blocks;
 import io.github.sirgodless.plannedworld.api.Id;
-import io.github.sirgodless.plannedworld.api.PlanDocument;
-import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.api.field.StandardFields;
+import io.github.sirgodless.plannedworld.api.model.PlanDocument;
 import io.github.sirgodless.plannedworld.base.BaseExtension;
-import io.github.sirgodless.plannedworld.core.ExtensionRegistry;
-import io.github.sirgodless.plannedworld.core.PlanResult;
-import io.github.sirgodless.plannedworld.core.PlanRunner;
+import io.github.sirgodless.plannedworld.core.registry.ExtensionRegistry;
+import io.github.sirgodless.plannedworld.core.run.PlanResult;
+import io.github.sirgodless.plannedworld.core.run.PlanRunner;
 import java.security.MessageDigest;
 import java.util.HashSet;
 import java.util.List;

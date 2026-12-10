@@ -1,9 +1,9 @@
 package io.github.sirgodless.plannedworld.core.terrain;
 
 import io.github.sirgodless.plannedworld.api.Blocks;
-import io.github.sirgodless.plannedworld.api.PlanDocument;
-import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.api.field.StandardFields;
 import io.github.sirgodless.plannedworld.api.math.ValueNoise;
+import io.github.sirgodless.plannedworld.api.model.PlanDocument;
 
 /**
  * Computes a column from the fields and the seed alone. Pure: the result depends only on (x, z),

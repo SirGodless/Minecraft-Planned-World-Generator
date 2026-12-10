@@ -1,8 +1,8 @@
 package io.github.sirgodless.plannedworld.base.grid;
 
-import io.github.sirgodless.plannedworld.api.Geometry;
-import io.github.sirgodless.plannedworld.api.GeometryMath;
+import io.github.sirgodless.plannedworld.api.math.GeometryMath;
 import io.github.sirgodless.plannedworld.api.math.ValueNoise;
+import io.github.sirgodless.plannedworld.api.model.Geometry;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;

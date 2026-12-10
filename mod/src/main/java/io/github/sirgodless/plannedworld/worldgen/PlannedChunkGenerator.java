@@ -2,8 +2,8 @@ package io.github.sirgodless.plannedworld.worldgen;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.github.sirgodless.plannedworld.api.PlanDocument;
 import io.github.sirgodless.plannedworld.api.Blocks;
+import io.github.sirgodless.plannedworld.api.model.PlanDocument;
 import io.github.sirgodless.plannedworld.core.terrain.Column;
 import java.util.List;
 import java.util.Set;

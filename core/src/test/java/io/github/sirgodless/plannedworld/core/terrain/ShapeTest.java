@@ -7,15 +7,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.sirgodless.plannedworld.api.Blocks;
 import io.github.sirgodless.plannedworld.api.Message;
-import io.github.sirgodless.plannedworld.api.PlanDocument;
-import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.api.field.StandardFields;
+import io.github.sirgodless.plannedworld.api.model.PlanDocument;
 import io.github.sirgodless.plannedworld.base.BaseExtension;
-import io.github.sirgodless.plannedworld.core.BakedPlan;
-import io.github.sirgodless.plannedworld.core.DocumentText;
-import io.github.sirgodless.plannedworld.core.ExtensionRegistry;
-import io.github.sirgodless.plannedworld.core.PlanBaker;
-import io.github.sirgodless.plannedworld.core.PlanResult;
-import io.github.sirgodless.plannedworld.core.PlanRunner;
+import io.github.sirgodless.plannedworld.core.bake.BakeOptions;
+import io.github.sirgodless.plannedworld.core.bake.BakedPlan;
+import io.github.sirgodless.plannedworld.core.bake.PlanBaker;
+import io.github.sirgodless.plannedworld.core.document.DocumentText;
+import io.github.sirgodless.plannedworld.core.registry.ExtensionRegistry;
+import io.github.sirgodless.plannedworld.core.run.PlanResult;
+import io.github.sirgodless.plannedworld.core.run.PlanRunner;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -249,8 +250,8 @@ class ShapeTest {
 		assertEquals("5fa5a81e08f87c3d358e79d25a90709d72831ed8ec089ab5aca73aec74369a01", result.fieldsChecksum());
 		// The fields of milestone 3 are bit-identical: milestone 4 only added the field of the water bodies
 		assertEquals("8c54515d1bf00ec63b2aa966b90a00b70d394d876912d1cd48e11bd51b6baf9e",
-				result.fieldsChecksumExcept(io.github.sirgodless.plannedworld.api.StandardFields.WATER_BODY_AREA,
-						io.github.sirgodless.plannedworld.api.StandardFields.LANDFORM, io.github.sirgodless.plannedworld.api.StandardFields.LANDFORM_HEIGHT));
+				result.fieldsChecksumExcept(io.github.sirgodless.plannedworld.api.field.StandardFields.WATER_BODY_AREA,
+						io.github.sirgodless.plannedworld.api.field.StandardFields.LANDFORM, io.github.sirgodless.plannedworld.api.field.StandardFields.LANDFORM_HEIGHT));
 	}
 
 	@Test
@@ -265,7 +266,7 @@ class ShapeTest {
 	@Test
 	void baking(@TempDir Path tmp) throws Exception {
 		Path dir = tmp.resolve("plan");
-		PlanBaker.bake(doc, REG, dir, io.github.sirgodless.plannedworld.core.BakeOptions.defaults(2));
+		PlanBaker.bake(doc, REG, dir, io.github.sirgodless.plannedworld.core.bake.BakeOptions.defaults(2));
 		try (BakedPlan plan = BakedPlan.open(dir, 64)) {
 			TerrainSampler baked = new TerrainSampler(plan, doc.seed(), doc.dimensions());
 			for (int x = -500; x < 500; x += 7) {

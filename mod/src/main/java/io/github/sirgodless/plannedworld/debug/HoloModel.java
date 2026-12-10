@@ -1,11 +1,11 @@
 package io.github.sirgodless.plannedworld.debug;
 
-import io.github.sirgodless.plannedworld.api.Box;
-import io.github.sirgodless.plannedworld.api.Geometry;
 import io.github.sirgodless.plannedworld.api.Message;
-import io.github.sirgodless.plannedworld.api.Plot;
-import io.github.sirgodless.plannedworld.api.ResolvedFeature;
-import io.github.sirgodless.plannedworld.api.ResolvedPlan;
+import io.github.sirgodless.plannedworld.api.model.Box;
+import io.github.sirgodless.plannedworld.api.model.Geometry;
+import io.github.sirgodless.plannedworld.api.model.Plot;
+import io.github.sirgodless.plannedworld.api.model.ResolvedFeature;
+import io.github.sirgodless.plannedworld.api.model.ResolvedPlan;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -151,7 +151,7 @@ public final class HoloModel {
 		StringBuilder state = new StringBuilder(r.active() ? "active" : "not generated");
 		if (r.created()) {
 			state.append(", created");
-		} else if (r.placed().feature().origin().kind() == io.github.sirgodless.plannedworld.api.Feature.OriginKind.GENERATED) {
+		} else if (r.placed().feature().origin().kind() == io.github.sirgodless.plannedworld.api.model.Feature.OriginKind.GENERATED) {
 			state.append(", generated");
 		}
 		if (r.active() && r.weight() < 0.9995) {

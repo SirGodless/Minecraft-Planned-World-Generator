@@ -1,7 +1,7 @@
 package io.github.sirgodless.plannedworld.core.terrain;
 
 import io.github.sirgodless.plannedworld.api.Blocks;
-import io.github.sirgodless.plannedworld.api.PlanDocument;
+import io.github.sirgodless.plannedworld.api.model.PlanDocument;
 
 /**
  * Builds the terrain for arbitrary boxes, without knowledge of chunks (design doc, section 21). A box

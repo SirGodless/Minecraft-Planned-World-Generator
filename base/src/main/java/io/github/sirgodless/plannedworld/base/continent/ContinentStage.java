@@ -1,11 +1,11 @@
 package io.github.sirgodless.plannedworld.base.continent;
 
-import io.github.sirgodless.plannedworld.api.Geometry;
 import io.github.sirgodless.plannedworld.api.Id;
-import io.github.sirgodless.plannedworld.api.PlacedFeature;
-import io.github.sirgodless.plannedworld.api.Stage;
-import io.github.sirgodless.plannedworld.api.StageContext;
-import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.api.field.StandardFields;
+import io.github.sirgodless.plannedworld.api.model.Geometry;
+import io.github.sirgodless.plannedworld.api.model.PlacedFeature;
+import io.github.sirgodless.plannedworld.api.stage.Stage;
+import io.github.sirgodless.plannedworld.api.stage.StageContext;
 import io.github.sirgodless.plannedworld.base.BaseFeatures;
 import io.github.sirgodless.plannedworld.base.grid.PolygonRows;
 import java.util.ArrayList;

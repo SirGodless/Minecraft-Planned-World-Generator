@@ -1,17 +1,17 @@
 package io.github.sirgodless.plannedworld.base.settlement;
 
-import io.github.sirgodless.plannedworld.api.Contribution;
-import io.github.sirgodless.plannedworld.api.FeatureType;
 import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.LocalizedText;
 import io.github.sirgodless.plannedworld.api.Message;
-import io.github.sirgodless.plannedworld.api.Plot;
-import io.github.sirgodless.plannedworld.api.PlotSpec;
-import io.github.sirgodless.plannedworld.api.ResolvedFeature;
-import io.github.sirgodless.plannedworld.api.Stage;
-import io.github.sirgodless.plannedworld.api.StageContext;
-import io.github.sirgodless.plannedworld.api.StandardFields;
-import io.github.sirgodless.plannedworld.api.StandardStages;
+import io.github.sirgodless.plannedworld.api.field.Contribution;
+import io.github.sirgodless.plannedworld.api.field.StandardFields;
+import io.github.sirgodless.plannedworld.api.model.FeatureType;
+import io.github.sirgodless.plannedworld.api.model.Plot;
+import io.github.sirgodless.plannedworld.api.model.PlotSpec;
+import io.github.sirgodless.plannedworld.api.model.ResolvedFeature;
+import io.github.sirgodless.plannedworld.api.stage.Stage;
+import io.github.sirgodless.plannedworld.api.stage.StageContext;
+import io.github.sirgodless.plannedworld.api.stage.StandardStages;
 import io.github.sirgodless.plannedworld.base.shape.ShapeContextImpl;
 import java.util.ArrayList;
 import java.util.Comparator;

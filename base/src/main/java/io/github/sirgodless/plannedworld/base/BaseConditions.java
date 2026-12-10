@@ -1,20 +1,20 @@
 package io.github.sirgodless.plannedworld.base;
 
-import io.github.sirgodless.plannedworld.api.Box;
-import io.github.sirgodless.plannedworld.api.Condition;
-import io.github.sirgodless.plannedworld.api.ConditionContext;
-import io.github.sirgodless.plannedworld.api.ConditionResult;
-import io.github.sirgodless.plannedworld.api.ConditionSpec;
-import io.github.sirgodless.plannedworld.api.FeatureType;
-import io.github.sirgodless.plannedworld.api.FeatureType.ParamKind;
-import io.github.sirgodless.plannedworld.api.FeatureType.ParamSpec;
-import io.github.sirgodless.plannedworld.api.FieldGrid;
-import io.github.sirgodless.plannedworld.api.GeometryMath;
 import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.LocalizedText;
-import io.github.sirgodless.plannedworld.api.ParamValue;
-import io.github.sirgodless.plannedworld.api.PlacedFeature;
-import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.api.condition.Condition;
+import io.github.sirgodless.plannedworld.api.condition.ConditionContext;
+import io.github.sirgodless.plannedworld.api.condition.ConditionResult;
+import io.github.sirgodless.plannedworld.api.field.FieldGrid;
+import io.github.sirgodless.plannedworld.api.field.StandardFields;
+import io.github.sirgodless.plannedworld.api.math.GeometryMath;
+import io.github.sirgodless.plannedworld.api.model.Box;
+import io.github.sirgodless.plannedworld.api.model.ConditionSpec;
+import io.github.sirgodless.plannedworld.api.model.FeatureType;
+import io.github.sirgodless.plannedworld.api.model.FeatureType.ParamKind;
+import io.github.sirgodless.plannedworld.api.model.FeatureType.ParamSpec;
+import io.github.sirgodless.plannedworld.api.model.ParamValue;
+import io.github.sirgodless.plannedworld.api.model.PlacedFeature;
 import java.util.List;
 import java.util.Set;
 

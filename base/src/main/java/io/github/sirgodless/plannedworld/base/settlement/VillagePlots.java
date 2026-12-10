@@ -1,11 +1,11 @@
 package io.github.sirgodless.plannedworld.base.settlement;
 
-import io.github.sirgodless.plannedworld.api.Geometry;
-import io.github.sirgodless.plannedworld.api.Plot;
-import io.github.sirgodless.plannedworld.api.PlotContext;
-import io.github.sirgodless.plannedworld.api.PlotProvider;
-import io.github.sirgodless.plannedworld.api.PlotRequest;
-import io.github.sirgodless.plannedworld.api.Rng;
+import io.github.sirgodless.plannedworld.api.generate.PlotContext;
+import io.github.sirgodless.plannedworld.api.generate.PlotProvider;
+import io.github.sirgodless.plannedworld.api.generate.Rng;
+import io.github.sirgodless.plannedworld.api.model.Geometry;
+import io.github.sirgodless.plannedworld.api.model.Plot;
+import io.github.sirgodless.plannedworld.api.model.PlotRequest;
 import java.util.Optional;
 
 /**
