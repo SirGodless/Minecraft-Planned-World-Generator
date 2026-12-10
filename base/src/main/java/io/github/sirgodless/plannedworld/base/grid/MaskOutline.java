@@ -1,7 +1,7 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.grid;
 
-import io.github.sirgodless.plannedworld.api.GeometryMath;
 import io.github.sirgodless.plannedworld.api.Geometry;
+import io.github.sirgodless.plannedworld.api.GeometryMath;
 import io.github.sirgodless.plannedworld.api.math.ValueNoise;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -11,11 +11,11 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Outlines of the land of a {@link ContinentLayout.Result}: the contour of the (blurred) mask is traced with marching
+ * Outlines of the land of a continent layout: the contour of the (blurred) mask is traced with marching
  * squares, given detail by a small seeded displacement and simplified with the Douglas-Peucker method. Coordinates are
  * world blocks. Loops that run the other way round are holes of the land and are dropped (the layout has no inland water).
  */
-final class MaskOutline {
+public final class MaskOutline {
 
 	private static final double LEVEL = 0.5;
 
@@ -23,13 +23,13 @@ final class MaskOutline {
 	}
 
 	/** Closed ring of points {@code (x[i], z[i])}; the last point connects to the first. */
-	record Ring(double[] x, double[] z) {
-		int size() {
+	public record Ring(double[] x, double[] z) {
+		public int size() {
 			return x.length;
 		}
 
 		/** The ring as a polygon of the plan. */
-		Geometry.Polygon toPolygon() {
+		public Geometry.Polygon toPolygon() {
 			List<Geometry.PointGeom> points = new ArrayList<>(x.length);
 			for (int k = 0; k < x.length; k++) {
 				points.add(new Geometry.PointGeom(x[k], z[k]));
@@ -38,7 +38,7 @@ final class MaskOutline {
 		}
 
 		/** Unsigned area in square blocks. */
-		double area() {
+		public double area() {
 			return Math.abs(signedArea(x, z));
 		}
 	}
@@ -51,16 +51,11 @@ final class MaskOutline {
 		return a / 2;
 	}
 
-	/** Raw contour loops of the land (inside on the left), one per piece of land, with the vertices of the marching squares. */
-	static List<Ring> trace(ContinentLayout.Result r, long worldSize) {
-		return trace(r.n(), r.land(), -worldSize / 2.0, -worldSize / 2.0, (double) worldSize / r.n());
-	}
-
 	/**
 	 * Contour loops of a mask on a square grid of {@code n x n} cells. Cell {@code (i, j)} has its centre at
 	 * {@code (originX + (i + 0.5) * cell, originZ + (j + 0.5) * cell)}.
 	 */
-	static List<Ring> trace(int n, byte[] land, double originX, double originZ, double cell) {
+	public static List<Ring> trace(int n, byte[] land, double originX, double originZ, double cell) {
 		// 3 x 3 average of the mask: the contour at 0.5 is smooth below the cell size; one-cell necks and specks fall away
 		float[] s = new float[n * n];
 		for (int z = 0; z < n; z++) {
@@ -180,7 +175,7 @@ final class MaskOutline {
 	 * result is the one with the smallest z (then x), so that the anchor of the polygon is stable. Coordinates are rounded to
 	 * 0.1 blocks. Returns {@code null} if fewer than three vertices remain.
 	 */
-	static Ring finish(Ring raw, double cell, long noiseSeed, double detail, double tolerance) {
+	public static Ring finish(Ring raw, double cell, long noiseSeed, double detail, double tolerance) {
 		int n = raw.size();
 		double[] x = new double[n];
 		double[] z = new double[n];
@@ -297,7 +292,7 @@ final class MaskOutline {
 	 * The first outline of the ladder ({detail, tolerance} steps, see {@link #finish}) that is a ring without
 	 * self-intersection, otherwise {@code null}.
 	 */
-	static Ring validRing(Ring raw, double cell, long noiseSeed, double[][] ladder) {
+	public static Ring validRing(Ring raw, double cell, long noiseSeed, double[][] ladder) {
 		for (double[] step : ladder) {
 			Ring ring = finish(raw, cell, noiseSeed, step[0], step[1]);
 			if (ring != null && !GeometryMath.selfIntersects(ring.toPolygon())) {

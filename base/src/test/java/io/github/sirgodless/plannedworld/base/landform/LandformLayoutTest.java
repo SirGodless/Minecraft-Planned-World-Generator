@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.landform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -10,6 +10,8 @@ import io.github.sirgodless.plannedworld.api.Geometry;
 import io.github.sirgodless.plannedworld.api.GeometryMath;
 import io.github.sirgodless.plannedworld.api.PlacedFeature;
 import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.base.BaseFeatures;
+import io.github.sirgodless.plannedworld.base.continent.ContinentLayoutTest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;

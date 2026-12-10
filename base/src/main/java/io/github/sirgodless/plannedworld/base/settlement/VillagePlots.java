@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.settlement;
 
 import io.github.sirgodless.plannedworld.api.Geometry;
 import io.github.sirgodless.plannedworld.api.Plot;
@@ -16,7 +16,7 @@ import java.util.Optional;
  * village, keeps its distance to the plots already taken, has no water in or around the plot, has terrain
  * that the feature may level, and the conditions of the feature hold there.
  */
-final class VillagePlots implements PlotProvider {
+public final class VillagePlots implements PlotProvider {
 
 	/** Free space between two plots. */
 	static final double GAP = 4;

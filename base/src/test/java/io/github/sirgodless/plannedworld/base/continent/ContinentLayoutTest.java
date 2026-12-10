@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.continent;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -10,18 +10,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.sirgodless.plannedworld.api.Geometry;
 import io.github.sirgodless.plannedworld.api.GeometryMath;
 import io.github.sirgodless.plannedworld.api.Rng;
+import io.github.sirgodless.plannedworld.base.grid.MaskOutline;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** Tests of the growing blobs and of the outlines (milestone 8b). */
-class ContinentLayoutTest {
+public class ContinentLayoutTest {
 
 	static final int N = ContinentGenerator.GRID;
 	static final long SIZE = 16384;
 
 	/** SplitMix64, as the core uses it. */
-	static Rng rng(long seed) {
+	public static Rng rng(long seed) {
 		return new Rng() {
 			long state = seed;
 
@@ -111,7 +112,7 @@ class ContinentLayoutTest {
 		double half = SIZE / 2.0;
 		for (long seed = 1; seed <= 12; seed++) {
 			ContinentLayout.Result r = layout(seed, SIZE);
-			List<MaskOutline.Ring> raw = MaskOutline.trace(r, SIZE);
+			List<MaskOutline.Ring> raw = ContinentGenerator.trace(r, SIZE);
 			assertFalse(raw.isEmpty(), "seed " + seed);
 			double area = 0;
 			for (MaskOutline.Ring ring : raw) {
@@ -135,7 +136,7 @@ class ContinentLayoutTest {
 	void theFirstVertexIsTheOneWithTheSmallestZ() {
 		ContinentLayout.Result r = layout(3, SIZE);
 		double cell = (double) SIZE / N;
-		for (MaskOutline.Ring ring : MaskOutline.trace(r, SIZE)) {
+		for (MaskOutline.Ring ring : ContinentGenerator.trace(r, SIZE)) {
 			MaskOutline.Ring fin = MaskOutline.validRing(ring, cell, r.noiseSeed(), ContinentGenerator.LADDER);
 			for (int i = 1; i < fin.size(); i++) {
 				assertTrue(fin.z()[i] >= fin.z()[0], "z");
@@ -148,7 +149,7 @@ class ContinentLayoutTest {
 		ContinentLayout.Result r = layout(4, SIZE);
 		double cell = (double) SIZE / N;
 		MaskOutline.Ring biggest = null;
-		for (MaskOutline.Ring ring : MaskOutline.trace(r, SIZE)) {
+		for (MaskOutline.Ring ring : ContinentGenerator.trace(r, SIZE)) {
 			if (biggest == null || ring.area() > biggest.area()) {
 				biggest = ring;
 			}

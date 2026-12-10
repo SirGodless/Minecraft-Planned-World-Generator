@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.shape;
 
 import io.github.sirgodless.plannedworld.api.Blocks;
 import io.github.sirgodless.plannedworld.api.Contribution;
@@ -8,13 +8,14 @@ import io.github.sirgodless.plannedworld.api.Geometry;
 import io.github.sirgodless.plannedworld.api.PlacedFeature;
 import io.github.sirgodless.plannedworld.api.ShapeContext;
 import io.github.sirgodless.plannedworld.api.TerrainShaper;
+import io.github.sirgodless.plannedworld.base.grid.CellMap;
 
 /**
  * Road: follows the terrain with limited slope ({@code max_grade}), the carriageway is level across, the
  * embankments blend softly into the terrain. Water has priority (ford): there the road does not affect the
  * terrain, only its surface lies on the ground.
  */
-final class RoadShaper implements TerrainShaper {
+public final class RoadShaper implements TerrainShaper {
 
 	private static final int SMOOTH_WINDOW = 4;
 	private static final double MAX_BANK = 60;

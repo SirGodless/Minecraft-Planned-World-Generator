@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.grid;
 
 import java.util.Arrays;
 

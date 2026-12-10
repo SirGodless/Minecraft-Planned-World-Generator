@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.shape;
 
 import io.github.sirgodless.plannedworld.api.Box;
 import io.github.sirgodless.plannedworld.api.Feature;
@@ -10,6 +10,7 @@ import io.github.sirgodless.plannedworld.api.Message;
 import io.github.sirgodless.plannedworld.api.PlacedFeature;
 import io.github.sirgodless.plannedworld.api.ShapeContext;
 import io.github.sirgodless.plannedworld.api.TerrainShaper;
+import io.github.sirgodless.plannedworld.base.grid.CellMap;
 import java.util.OptionalDouble;
 
 /**
@@ -19,7 +20,7 @@ import java.util.OptionalDouble;
  * the level falls more strongly and the river reports it. Start and end need anchors (spring or lake,
  * lake or sea), otherwise there is a warning.
  */
-final class RiverShaper implements TerrainShaper {
+public final class RiverShaper implements TerrainShaper {
 
 	private static final int SMOOTH_WINDOW = 4;
 	private static final double MAX_BANK = 80;

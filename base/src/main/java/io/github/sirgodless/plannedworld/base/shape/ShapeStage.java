@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.shape;
 
 import io.github.sirgodless.plannedworld.api.Box;
 import io.github.sirgodless.plannedworld.api.ClaimResponse;
@@ -13,6 +13,7 @@ import io.github.sirgodless.plannedworld.api.PlacedFeature;
 import io.github.sirgodless.plannedworld.api.Stage;
 import io.github.sirgodless.plannedworld.api.StageContext;
 import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.base.BaseExtension;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -25,9 +26,9 @@ import java.util.Set;
  * {@code TerrainShaper}. Claims are checked beforehand. If a shaper fails, the feature is
  * skipped and reported.
  */
-final class ShapeStage implements Stage {
+public final class ShapeStage implements Stage {
 
-	static final Id ID = new Id("plannedworld", "shape");
+	public static final Id ID = new Id("plannedworld", "shape");
 
 	@Override
 	public Id id() {

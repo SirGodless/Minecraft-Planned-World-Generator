@@ -1,14 +1,15 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.terrain;
 
 import io.github.sirgodless.plannedworld.api.FieldGrid;
 import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.Stage;
 import io.github.sirgodless.plannedworld.api.StageContext;
 import io.github.sirgodless.plannedworld.api.math.ValueNoise;
+import io.github.sirgodless.plannedworld.base.BaseExtension;
 import java.util.Set;
 
 /** Temperature from noise, colder upwards. Reads the height and therefore follows the base fields. */
-final class ClimateStage implements Stage {
+public final class ClimateStage implements Stage {
 
 	private static final Id ID = new Id("plannedworld", "climate");
 

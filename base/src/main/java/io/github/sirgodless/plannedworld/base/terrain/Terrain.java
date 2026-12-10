@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.terrain;
 
 import io.github.sirgodless.plannedworld.api.FieldGrid;
 import io.github.sirgodless.plannedworld.api.StandardFields;

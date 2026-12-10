@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.settlement;
 
 import java.util.function.DoubleBinaryOperator;
 

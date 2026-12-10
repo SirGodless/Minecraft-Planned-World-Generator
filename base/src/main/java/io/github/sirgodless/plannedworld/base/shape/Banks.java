@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.shape;
 
 import io.github.sirgodless.plannedworld.api.Contribution;
 import io.github.sirgodless.plannedworld.api.ShapeContext;

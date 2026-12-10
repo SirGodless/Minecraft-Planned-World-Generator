@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.continent;
 
 import io.github.sirgodless.plannedworld.api.Rng;
 import io.github.sirgodless.plannedworld.api.math.ValueNoise;
@@ -20,7 +20,7 @@ import java.util.List;
  * <p>The result depends only on the arguments and the random stream. It does not depend on the thread count (the
  * computation is sequential).
  */
-final class ContinentLayout {
+public final class ContinentLayout {
 
 	/** Hard bounds of the settings. */
 	static final int MIN_BLOBS = 4;
@@ -54,7 +54,7 @@ final class ContinentLayout {
 	 * @param reached whether the minimum land share was reached
 	 * @param noiseSeed seed of the noise of the layout, also used for the detail of the contour
 	 */
-	record Result(int n, byte[] land, double share, double factor, boolean reached, long noiseSeed) {
+	public record Result(int n, byte[] land, double share, double factor, boolean reached, long noiseSeed) {
 	}
 
 	private record Blob(boolean land, double speed, double x, double z, boolean ring) {

@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.random;
 
 import io.github.sirgodless.plannedworld.api.ConditionResult;
 import io.github.sirgodless.plannedworld.api.ConditionSpec;
@@ -15,6 +15,10 @@ import io.github.sirgodless.plannedworld.api.ParamValue;
 import io.github.sirgodless.plannedworld.api.PlacedFeature;
 import io.github.sirgodless.plannedworld.api.Rng;
 import io.github.sirgodless.plannedworld.api.Tiers;
+import io.github.sirgodless.plannedworld.base.BaseConditions;
+import io.github.sirgodless.plannedworld.base.BaseFeatures;
+import io.github.sirgodless.plannedworld.base.continent.ContinentGenerator;
+import io.github.sirgodless.plannedworld.base.landform.LandformGenerator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -31,7 +35,7 @@ import java.util.TreeMap;
  * if the conditions of the feature let it pass. The weight of the conditions is the probability to keep it
  * (rejection sampling), so a weight below 1 makes a place less likely, not impossible.
  */
-final class RandomGenerators {
+public final class RandomGenerators {
 
 	static final Id HILLS = new Id("plannedworld", "hills");
 	static final Id LAKES = new Id("plannedworld", "lakes");
@@ -43,7 +47,7 @@ final class RandomGenerators {
 	private RandomGenerators() {
 	}
 
-	static List<FeatureGenerator> all() {
+	public static List<FeatureGenerator> all() {
 		return List.of(new ContinentGenerator(), new LandformGenerator(), new Hills(), new Lakes(), new Villages());
 	}
 

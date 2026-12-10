@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.settlement;
 
 import io.github.sirgodless.plannedworld.api.Contribution;
 import io.github.sirgodless.plannedworld.api.FeatureType;
@@ -12,6 +12,7 @@ import io.github.sirgodless.plannedworld.api.Stage;
 import io.github.sirgodless.plannedworld.api.StageContext;
 import io.github.sirgodless.plannedworld.api.StandardFields;
 import io.github.sirgodless.plannedworld.api.StandardStages;
+import io.github.sirgodless.plannedworld.base.shape.ShapeContextImpl;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -23,7 +24,7 @@ import java.util.Set;
  * height with a soft transition around it; a surface block marks the plot. If the terrain had to change more than
  * the type allows (hand-placed feature), there is a warning.
  */
-final class PlotStage implements Stage {
+public final class PlotStage implements Stage {
 
 	static final Id ID = new Id("plannedworld", "plots");
 

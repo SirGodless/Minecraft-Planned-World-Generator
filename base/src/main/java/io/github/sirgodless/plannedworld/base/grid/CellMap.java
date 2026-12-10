@@ -1,11 +1,11 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.grid;
 
 import java.util.Arrays;
 
 /** Map from cell (x, z) to {@code (distance, position)}, open addressing and without objects per entry. */
-final class CellMap {
+public final class CellMap {
 
-	interface Visitor {
+	public interface Visitor {
 		void visit(int x, int z, double distance, double pos);
 	}
 
@@ -25,7 +25,7 @@ final class CellMap {
 	}
 
 	/** Keeps the smaller distance, with a tie the smaller position. */
-	void offer(int x, int z, double d, double p) {
+	public void offer(int x, int z, double d, double p) {
 		if (size * 2 >= keys.length) {
 			grow();
 		}
@@ -53,7 +53,7 @@ final class CellMap {
 		return size;
 	}
 
-	void forEach(Visitor v) {
+	public void forEach(Visitor v) {
 		for (int i = 0; i < keys.length; i++) {
 			if (used[i]) {
 				v.visit((int) (keys[i] >> 32), (int) keys[i], dist[i], pos[i]);

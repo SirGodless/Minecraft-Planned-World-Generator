@@ -19,13 +19,13 @@ import java.util.List;
 import java.util.Set;
 
 /** The conditions of the base extension (design doc, section 6): near water, height range, temperature range, near a feature. */
-final class BaseConditions {
+public final class BaseConditions {
 
-	static final Id NEAR_WATER = new Id("plannedworld", "near_water");
-	static final Id HEIGHT_RANGE = new Id("plannedworld", "height_range");
+	public static final Id NEAR_WATER = new Id("plannedworld", "near_water");
+	public static final Id HEIGHT_RANGE = new Id("plannedworld", "height_range");
 	static final Id TEMPERATURE_RANGE = new Id("plannedworld", "temperature_range");
 	static final Id NEAR_FEATURE = new Id("plannedworld", "near_feature");
-	static final Id GENTLE_SLOPE = new Id("plannedworld", "gentle_slope");
+	public static final Id GENTLE_SLOPE = new Id("plannedworld", "gentle_slope");
 
 	private BaseConditions() {
 	}

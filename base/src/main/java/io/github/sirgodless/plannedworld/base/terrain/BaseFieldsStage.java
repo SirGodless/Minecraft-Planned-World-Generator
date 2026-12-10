@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.terrain;
 
 import io.github.sirgodless.plannedworld.api.FieldGrid;
 import io.github.sirgodless.plannedworld.api.Id;
@@ -7,6 +7,9 @@ import io.github.sirgodless.plannedworld.api.StageContext;
 import io.github.sirgodless.plannedworld.api.StandardFields;
 import io.github.sirgodless.plannedworld.api.math.Smooth;
 import io.github.sirgodless.plannedworld.api.math.ValueNoise;
+import io.github.sirgodless.plannedworld.base.BaseExtension;
+import io.github.sirgodless.plannedworld.base.BaseFeatures;
+import io.github.sirgodless.plannedworld.base.continent.ContinentStage;
 import java.util.Set;
 
 /**
@@ -14,7 +17,7 @@ import java.util.Set;
  * ({@link StandardFields#COAST_DISTANCE}): a gentle plain on land and a shelf that sinks to the sea floor, plus the height of
  * the landforms ({@link StandardFields#LANDFORM_HEIGHT}). Smaller relief comes from features (hills, rivers), not from this stage.
  */
-final class BaseFieldsStage implements Stage {
+public final class BaseFieldsStage implements Stage {
 
 	private static final Id ID = new Id("plannedworld", "base_fields");
 	/** Depth of the sea floor below sea level (deep ocean starts at 22). */

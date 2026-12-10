@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.landform;
 
 import io.github.sirgodless.plannedworld.api.FeatureType;
 import io.github.sirgodless.plannedworld.api.FieldGrid;
@@ -10,6 +10,8 @@ import io.github.sirgodless.plannedworld.api.StageContext;
 import io.github.sirgodless.plannedworld.api.StandardFields;
 import io.github.sirgodless.plannedworld.api.math.Smooth;
 import io.github.sirgodless.plannedworld.api.math.ValueNoise;
+import io.github.sirgodless.plannedworld.base.BaseFeatures;
+import io.github.sirgodless.plannedworld.base.grid.PolygonRows;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -25,7 +27,7 @@ import java.util.Set;
  * no cliff stands in the sea. The effect goes into the coarse base height, not into the fine feature layers: a landform
  * covers thousands of blocks in each direction, and one cell per block would cost gigabytes.
  */
-final class LandformStage implements Stage {
+public final class LandformStage implements Stage {
 
 	private static final Id ID = new Id("plannedworld", "landforms");
 	/** Radius of the blur in cells of 32 blocks; applied twice, so a ramp is about 280 blocks wide. */

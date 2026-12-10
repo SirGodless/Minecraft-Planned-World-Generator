@@ -3,31 +3,36 @@ package io.github.sirgodless.plannedworld.base;
 import io.github.sirgodless.plannedworld.api.Blocks;
 import io.github.sirgodless.plannedworld.api.ClaimResponse;
 import io.github.sirgodless.plannedworld.api.ClaimSpec;
-import io.github.sirgodless.plannedworld.api.FeatureType;
 import io.github.sirgodless.plannedworld.api.FeatureType.GeometryKind;
 import io.github.sirgodless.plannedworld.api.FeatureType.ParamSpec;
+import io.github.sirgodless.plannedworld.api.FeatureType;
 import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.NeedSpec;
 import io.github.sirgodless.plannedworld.api.PlotSpec;
 import io.github.sirgodless.plannedworld.api.Tiers;
+import io.github.sirgodless.plannedworld.base.settlement.VillagePlots;
+import io.github.sirgodless.plannedworld.base.shape.HillShaper;
+import io.github.sirgodless.plannedworld.base.shape.PoolShaper;
+import io.github.sirgodless.plannedworld.base.shape.RiverShaper;
+import io.github.sirgodless.plannedworld.base.shape.RoadShaper;
 import java.util.List;
 
 /** The feature types of the base extension: continent, hill, lake, spring, river, road and the first settlement (village, market, smith). */
-final class BaseFeatures {
+public final class BaseFeatures {
 
-	static final Id CONTINENT = new Id("plannedworld", "continent");
-	static final Id PLAIN = new Id("plannedworld", "plain");
-	static final Id MOUNTAINS = new Id("plannedworld", "mountains");
-	static final Id PLATEAU = new Id("plannedworld", "plateau");
-	static final Id WATER_AREA = new Id("plannedworld", "water_area");
-	static final Id HILL = new Id("plannedworld", "hill");
-	static final Id LAKE = new Id("plannedworld", "lake");
+	public static final Id CONTINENT = new Id("plannedworld", "continent");
+	public static final Id PLAIN = new Id("plannedworld", "plain");
+	public static final Id MOUNTAINS = new Id("plannedworld", "mountains");
+	public static final Id PLATEAU = new Id("plannedworld", "plateau");
+	public static final Id WATER_AREA = new Id("plannedworld", "water_area");
+	public static final Id HILL = new Id("plannedworld", "hill");
+	public static final Id LAKE = new Id("plannedworld", "lake");
 	static final Id SPRING = new Id("plannedworld", "spring");
 	static final Id RIVER = new Id("plannedworld", "river");
 	static final Id ROAD = new Id("plannedworld", "road");
-	static final Id VILLAGE = new Id("plannedworld", "village");
+	public static final Id VILLAGE = new Id("plannedworld", "village");
 	static final Id MARKET = new Id("plannedworld", "market");
-	static final Id SMITH = new Id("plannedworld", "smith");
+	public static final Id SMITH = new Id("plannedworld", "smith");
 
 	private BaseFeatures() {
 	}

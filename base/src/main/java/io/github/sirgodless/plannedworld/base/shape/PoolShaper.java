@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.shape;
 
 import io.github.sirgodless.plannedworld.api.Feature;
 import io.github.sirgodless.plannedworld.api.FeatureType;
@@ -12,7 +12,7 @@ import io.github.sirgodless.plannedworld.api.TerrainShaper;
  * Lake and spring: a basin with an irregular edge. The water level is at the lowest point of the
  * rim, so the water cannot overflow there. The result is available as attribute {@code level} for rivers.
  */
-final class PoolShaper implements TerrainShaper {
+public final class PoolShaper implements TerrainShaper {
 
 	private static final int RING = 32;
 

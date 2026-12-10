@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.continent;
 
 import io.github.sirgodless.plannedworld.api.Feature;
 import io.github.sirgodless.plannedworld.api.FeatureGenerator;
@@ -7,6 +7,8 @@ import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.LocalizedText;
 import io.github.sirgodless.plannedworld.api.Message;
 import io.github.sirgodless.plannedworld.api.Tiers;
+import io.github.sirgodless.plannedworld.base.BaseFeatures;
+import io.github.sirgodless.plannedworld.base.grid.MaskOutline;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -19,7 +21,7 @@ import java.util.Set;
  * <p>Runs in phase 0, before everything that needs land. It makes nothing if the document has a continent of its own
  * (hand-placed continents replace the generated ones) or blocks the type.
  */
-final class ContinentGenerator implements FeatureGenerator {
+public final class ContinentGenerator implements FeatureGenerator {
 
 	static final Id ID = new Id("plannedworld", "continents");
 	/** Cells per side of the layout grid, the same for every world size (spike 2: the shape does not depend on it). */
@@ -56,7 +58,7 @@ final class ContinentGenerator implements FeatureGenerator {
 		}
 		double cell = (double) size / GRID;
 		List<MaskOutline.Ring> rings = new ArrayList<>();
-		for (MaskOutline.Ring raw : MaskOutline.trace(layout, size)) {
+		for (MaskOutline.Ring raw : trace(layout, size)) {
 			MaskOutline.Ring ring = MaskOutline.validRing(raw, cell, layout.noiseSeed(), LADDER);
 			if (ring == null) {
 				ctx.messages().add(Message.warning("", ctx.generatorId(), LocalizedText.of("generation.continent_dropped")));
@@ -73,5 +75,10 @@ final class ContinentGenerator implements FeatureGenerator {
 					.withOrigin(Feature.Origin.generated(ID.toString())));
 		}
 		return out;
+	}
+
+	/** Raw contour loops of the land of a layout (inside on the left), one per piece of land. */
+	static List<MaskOutline.Ring> trace(ContinentLayout.Result r, long worldSize) {
+		return MaskOutline.trace(r.n(), r.land(), -worldSize / 2.0, -worldSize / 2.0, (double) worldSize / r.n());
 	}
 }

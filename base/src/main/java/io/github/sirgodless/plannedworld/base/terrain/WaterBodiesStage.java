@@ -1,10 +1,11 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.terrain;
 
 import io.github.sirgodless.plannedworld.api.FieldGrid;
 import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.Stage;
 import io.github.sirgodless.plannedworld.api.StageContext;
 import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.base.shape.ShapeStage;
 import java.util.Set;
 
 /**
@@ -13,7 +14,7 @@ import java.util.Set;
  * sample points lies below a water level; cells are connected over their edges. The stage sees the terrain
  * after the shaping of the features and before the plots.
  */
-final class WaterBodiesStage implements Stage {
+public final class WaterBodiesStage implements Stage {
 
 	static final Id ID = new Id("plannedworld", "water_bodies");
 

@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.shape;
 
 import io.github.sirgodless.plannedworld.api.Contribution;
 import io.github.sirgodless.plannedworld.api.FeatureIndex;
@@ -22,7 +22,7 @@ import java.util.OptionalDouble;
  * are only taken over after its success: if a shaper fails, nothing of the feature remains in the terrain
  * (design doc, section 16, item 14). Read accesses only see features that were completed earlier.
  */
-final class ShapeContextImpl implements ShapeContext {
+public final class ShapeContextImpl implements ShapeContext {
 
 	private final StageContext stage;
 	private final FieldGrid height;
@@ -54,7 +54,7 @@ final class ShapeContextImpl implements ShapeContext {
 	private final Map<String, Double> pendingAttributes = new HashMap<>();
 	private String current;
 
-	ShapeContextImpl(StageContext stage) {
+	public ShapeContextImpl(StageContext stage) {
 		this.stage = stage;
 		this.height = stage.field(StandardFields.HEIGHT);
 		this.target = stage.field(StandardFields.TERRAIN_TARGET);
@@ -66,7 +66,7 @@ final class ShapeContextImpl implements ShapeContext {
 		this.half = size / 2.0;
 	}
 
-	void begin(String featureId) {
+	public void begin(String featureId) {
 		current = featureId;
 		cCount = 0;
 		wCount = 0;
@@ -74,7 +74,7 @@ final class ShapeContextImpl implements ShapeContext {
 		pendingAttributes.clear();
 	}
 
-	void discard() {
+	public void discard() {
 		cCount = 0;
 		wCount = 0;
 		sCount = 0;
@@ -82,7 +82,7 @@ final class ShapeContextImpl implements ShapeContext {
 	}
 
 	/** Takes the buffer over into the fields. */
-	void commit() {
+	public void commit() {
 		for (int i = 0; i < cCount; i++) {
 			apply(cx[i], cz[i], ckind[i], cvalue[i], cweight[i], chard[i]);
 		}

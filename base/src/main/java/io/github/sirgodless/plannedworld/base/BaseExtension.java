@@ -5,6 +5,14 @@ import io.github.sirgodless.plannedworld.api.FieldDef;
 import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.Registry;
 import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.base.continent.ContinentStage;
+import io.github.sirgodless.plannedworld.base.landform.LandformStage;
+import io.github.sirgodless.plannedworld.base.random.RandomGenerators;
+import io.github.sirgodless.plannedworld.base.settlement.PlotStage;
+import io.github.sirgodless.plannedworld.base.shape.ShapeStage;
+import io.github.sirgodless.plannedworld.base.terrain.BaseFieldsStage;
+import io.github.sirgodless.plannedworld.base.terrain.ClimateStage;
+import io.github.sirgodless.plannedworld.base.terrain.WaterBodiesStage;
 
 /**
  * Our own base landscape as an extension. It only uses the public API (design doc, principle 6).

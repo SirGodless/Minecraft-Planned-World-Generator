@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.continent;
 
 import io.github.sirgodless.plannedworld.api.Geometry;
 import io.github.sirgodless.plannedworld.api.Id;
@@ -6,6 +6,8 @@ import io.github.sirgodless.plannedworld.api.PlacedFeature;
 import io.github.sirgodless.plannedworld.api.Stage;
 import io.github.sirgodless.plannedworld.api.StageContext;
 import io.github.sirgodless.plannedworld.api.StandardFields;
+import io.github.sirgodless.plannedworld.base.BaseFeatures;
+import io.github.sirgodless.plannedworld.base.grid.PolygonRows;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -19,7 +21,7 @@ import java.util.Set;
  * <p>The distance is exact (to the polygon edges) up to {@link StandardFields#COAST_RANGE}; the sign comes from a scanline
  * parity test per row of cells. Overlapping continents are not merged: the distance to the edge of each polygon counts.
  */
-final class ContinentStage implements Stage {
+public final class ContinentStage implements Stage {
 
 	private static final Id ID = new Id("plannedworld", "continents");
 	/** Edge length of the buckets that hold the segments; at least the clamp range, so the 3x3 neighbourhood is enough. */
@@ -36,7 +38,7 @@ final class ContinentStage implements Stage {
 	}
 
 	/** Distance of the implicit continent from the world border in blocks. */
-	static double implicitInset(long worldSize) {
+	public static double implicitInset(long worldSize) {
 		return Math.max(128, Math.min(640, worldSize * 0.1));
 	}
 

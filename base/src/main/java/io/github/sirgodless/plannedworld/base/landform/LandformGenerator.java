@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.landform;
 
 import io.github.sirgodless.plannedworld.api.Feature;
 import io.github.sirgodless.plannedworld.api.FeatureGenerator;
@@ -11,6 +11,9 @@ import io.github.sirgodless.plannedworld.api.Rng;
 import io.github.sirgodless.plannedworld.api.StandardFields;
 import io.github.sirgodless.plannedworld.api.Tiers;
 import io.github.sirgodless.plannedworld.api.math.ValueNoise;
+import io.github.sirgodless.plannedworld.base.BaseFeatures;
+import io.github.sirgodless.plannedworld.base.grid.MaskOutline;
+import io.github.sirgodless.plannedworld.base.grid.PolygonRows;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -29,7 +32,7 @@ import java.util.TreeMap;
  * <p>Runs in phase 1, after the continents of phase 0. It makes nothing if the document has a landform polygon of its own
  * or blocks all landform types. Hand-placed continents work like generated ones.
  */
-final class LandformGenerator implements FeatureGenerator {
+public final class LandformGenerator implements FeatureGenerator {
 
 	static final Id ID = new Id("plannedworld", "landforms");
 	/** Cells per side of the grid over the bounding box of a continent. */

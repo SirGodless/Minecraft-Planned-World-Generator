@@ -1,4 +1,4 @@
-package io.github.sirgodless.plannedworld.base;
+package io.github.sirgodless.plannedworld.base.shape;
 
 import io.github.sirgodless.plannedworld.api.Contribution;
 import io.github.sirgodless.plannedworld.api.Feature;
@@ -9,7 +9,7 @@ import io.github.sirgodless.plannedworld.api.ShapeContext;
 import io.github.sirgodless.plannedworld.api.TerrainShaper;
 
 /** Hill (or depression with negative height): smooth bell shape, added to the base height. */
-final class HillShaper implements TerrainShaper {
+public final class HillShaper implements TerrainShaper {
 
 	@Override
 	public void shape(ShapeContext ctx, PlacedFeature pf) {
