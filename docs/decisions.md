@@ -91,3 +91,14 @@ Auf Wunsch des Repo-Besitzers werden Plots ein allgemeiner Mechanismus (Entwurf 
 
 Beim Umbau von Dorf, Markt und Schmiede (Meilenstein 9c) hat der Repo-Besitzer entschieden: Plots stehen im Plan, es gibt keine automatische Platzvergabe und keine automatische Anlage von Features mehr. Von Hand gesetzte Kinder brauchen von Hand gesetzte Plots; im Zufallsmodus erzeugen der Plot-Generator und der Füller Plots und Inhalt. `createIfMissing` der Abhängigkeiten ist entfernt, die Schmiede verlangt nur noch einen Markt im selben Ort. Folgen: `resolved.bin` hat Version 2 (ohne Plot und `created`), die Referenzwerte für Dorf und Zufallsdokument sind neu, das Plot-Polygon hat als Anker den Ursprung seiner Form. Einzelheiten in `docs/milestone-9c.md`.
 
+## Entscheidung: Wunschlisten, Schematics, Ports und Straßennetz (16.12.2026, Entwurf)
+
+Im Gespräch mit dem Repo-Besitzer festgelegt (Einzelheiten in `docs/entwurf-v2.md`, Abschnitt 40, noch nichts umgesetzt):
+1. **Wunschlisten** an jedem Feature (Ziel, min, max, Pflicht, Wahrscheinlichkeit), Standard am Typ, im Dokument überschreibbar, pro Ziel zusammengeführt. Pflicht heißt nur "zuerst Platz", ein Elternteil hängt nie von später erzeugten Kindern ab. Die Menge ist beim Generieren durch den Platz begrenzt, von Hand eingetragene Wünsche geben eine Warnung.
+2. **`need` mit Alternativen** (Markt, Mine oder fahrender Händler); ein Kandidat mit unerfüllbarem `need` fällt beim Füllen aus, der nächste rückt nach.
+3. **Kategorien sind Listen**, ein Schematic passt bei mindestens einer gemeinsamen Kategorie. **Styles** mit Bedingungen und Zeitaltern, einmal am obersten Feature gewählt und im Dokument gespeichert, von den Kindern geerbt. **Zeitalter** ist eine Welt-Einstellung, Standard `Middle Ages`, englische Namen.
+4. **Schematics** haben ein eigenes Datenmodell (Palette, Blockdaten, Ports); im Dokument steht nur der Verweis, die Daten werden beim Backen in den Plan kopiert.
+5. **Ports sind keine Plots.** Ein Port ist nur eine Schnittstelle (Besitzer, Richtung, Typ, Breite) und wird nur gespeichert, wenn er mit dem Besitzer zusammen mindestens 2 Verbindungen hat. Dörfer legen vorläufige Ports an, der Planer wählt aus.
+6. **Straßenplaner** je Stufe, Geltungsbereich ein Kontinent; Kontinente verbindet später eine eigene Phase und nur mit passendem Brücken-Schematic. In der Siedlung zuerst die Hauptstraße, dann Plots daran, dann Seitenwege nach Nutzen und Kosten.
+7. **Plots in 3D** zuerst als Prisma über das vorhandene Feld `vertical`, freie 3D-Formen mit dem Untergrund.
+

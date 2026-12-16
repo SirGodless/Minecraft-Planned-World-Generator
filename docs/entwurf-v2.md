@@ -1,6 +1,6 @@
 # Entwurf v2: Feature-Plan, Bedingungen, Erweiterungs-API
 
-Stand: 10.12.2026. Entwurf mit Umsetzungsstand: Meilensteine 0 bis 9b sind umgesetzt (Abschnitte 27 bis 38, Tabelle in Abschnitt 18). Abschnitt 39 ist ein Entwurf ohne Umsetzung. Eine Gegenprüfung von Doku und Code steht in `docs/code-review-2026-12.md`. Er ersetzt den Aufbau von v1 (Branch `v1`, Stand 17ff3eb) und weicht an mehreren Stellen von `docs/spec/` ab (siehe Abschnitt 17).
+Stand: 16.12.2026. Entwurf mit Umsetzungsstand: Meilensteine 0 bis 9c sind umgesetzt (Abschnitte 27 bis 39, Tabelle in Abschnitt 18). Abschnitt 40 ist ein Entwurf ohne Umsetzung. Eine Gegenprüfung von Doku und Code steht in `docs/code-review-2026-12.md`. Er ersetzt den Aufbau von v1 (Branch `v1`, Stand 17ff3eb) und weicht an mehreren Stellen von `docs/spec/` ab (siehe Abschnitt 17).
 Alles hier stammt aus dem Gespräch mit dem Repo-Besitzer. Abschnitte 20 bis 26 kamen später dazu (Kompatibilität, Boxen, Kollisionen, Befehle und UI, Versionen, weitere Festlegungen, Module). Was ich ergänzt oder angenommen habe, steht unter "Annahmen und offene Fragen" (Abschnitt 16).
 
 ## 1. Ziel und Grenze
@@ -497,3 +497,76 @@ feature alps/cliff1 plannedworld:cliff in=alps/p1
 Die Form-Zeile hält die Definition; das Polygon rechnet der Kern daraus und speichert es beim Backen. Blob: Ursprung, Wachstumsgeschwindigkeit, Seed und Zielfläche `size` (Blöcke²); er wächst nur dort, wo alle Abfragen des Typs zutreffen, nicht in andere Plots, und hört bei `size` oder am Rand des Bereichs auf. Die Zielfläche kommt aus der Spanne des Plot-Typs (gewürfelt aus dem Seed) und kann im Plan überschrieben werden. `generated=plots` ist der Plot-Generator des Kerns; ohne `generated=` ist der Plot von Hand gesetzt und bleibt immer. Ein Feature mit `in=<Plot>` liegt in diesem Plot.
 
 *Umsetzung (10.12.2026).* Der Plot-Generator und der Füller liegen im Kern (`core.plots`, IDs `plannedworld:plots_tier<N>` und `..._fill`), die Plot-Typen für das Dorf in `base`. Zusätzlich zu den oben genannten Werten hat ein Plot-Typ ein `bias` (`ANY`, `INNER`, `OUTER`: so nah am Anker des Elternteils wie möglich, zuerst der Anker selbst, oder so weit weg wie möglich). Im Text ist `size=` beim Blob Pflicht. Der Anker eines Plot-Polygons ist der Ursprung seiner Form, Kinder eines Plots (`at 0 0`) liegen also in der Mitte. Der alte Kreis-Plot samt Provider ist entfernt; von Hand gesetzte Kinder brauchen von Hand gesetzte Plots, und der Kern legt keine Features mehr an (`createIfMissing` entfällt, `needs` suchen im ganzen Ort: dem nächsten Elternteil, das kein Plot ist).
+
+## 40. Wunschlisten, Schematics, Ports und Straßennetz (Entwurf, noch nicht umgesetzt)
+
+Stand der Abstimmung vom 16.12.2026. Anlass: Siedlungen sollen aus Bausteinen bestehen (Haus, Tor, Brücke), die als Blockdaten vorliegen; ein Dorf soll ein stimmiges Gesamtbild haben (Schmied, Markt, Farmen); Dörfer sollen durch ein Straßennetz verbunden sein. Alles baut auf Abschnitt 39 (Plots als Features) auf. **Nichts davon ist umgesetzt.** Wo ein Punkt noch nicht abgenommen ist, steht "Vorschlag".
+
+### 40.1 Wunschlisten (wants)
+
+- **Jedes Feature kann Wünsche haben:** "ich will mindestens N bis M Features von diesem Typ (oder dieser Kategorie) unter mir". Ein Kontinent wünscht sich 3 Siedlungen, 5 Flüsse, 1 Schlucht; ein Dorf Schmied, Markt, Farmen. Die Kinder haben wieder eigene Wünsche. Es gibt keinen Zirkel, weil ein Feature nur Typen einer höheren Stufe als Kinder haben darf (Abschnitt 37); die Phasen laufen schon von oben nach unten.
+- **Ein Wunsch** nennt das Ziel (Typ-ID, `tag:<tag>` oder Kategorie), `min`, `max` (absolut oder je km²), optional `chance` (Wahrscheinlichkeit, damit ein Wunsch auch 0 sein kann) und `required` (Pflicht).
+- **Menge ist durch den Platz begrenzt**, wenn generiert wird. Wer weniger findet als `min`, bekommt eine Warnung (wie `plots.too_few`). **Pflicht** heißt nur: dieser Wunsch bekommt als erster Platz. Scheitert er trotzdem, bleibt das Elternteil bestehen, denn ein Elternteil hängt nie von einem danach erzeugten Kind ab. Von Hand eingetragene Wünsche, die nicht aufgehen, geben ebenfalls nur eine Warnung.
+- **Bestand zählt:** Von Hand gesetzte oder früher erzeugte Features des Ziels zählen zum Wunsch.
+- **Zwei Ebenen:** Der Typ nennt einen Standard (Code der Erweiterung, wie `radius` und die Bedingungen am Typ). Das einzelne Feature im Dokument kann ihn ändern. **Zusammenführen pro Ziel:** Ein Eintrag im Dokument ersetzt den Eintrag desselben Ziels, alle anderen Standard-Einträge bleiben. Beispiel: Standard Markt 0 bis 1, Farmen 2 bis 5, Schmied 0 bis 1; das Dokument sagt "Farmen 8"; Ergebnis Markt 0 bis 1, Farmen 8, Schmied 0 bis 1.
+- **Reihenfolge:** Pflicht zuerst, dann Priorität (höher zuerst), dann ID. Die Wünsche eines Features werden in der Phase seiner Kinder erfüllt.
+- **Verhältnis zu den Dichte-Generatoren:** Die Wunschliste ist das garantierte Minimum, die Dichte-Generatoren (Dörfer je km² und ähnliche) liefern optional mehr. Zwei Wege für dasselbe Ziel vermeiden wir: der feste Schmied im Dorf-Generator geht in die Wunschliste des Dorfs auf.
+- **Verhältnis zu `need`:** Ein `need` ist eine Abhängigkeit zwischen Geschwistern ("Schmied braucht eine Quelle für Handel"), ein Wunsch eine Forderung des Elternteils. Beides bleibt. `need` bekommt **Alternativen** (Typen oder Tags, zum Beispiel `trade`: Markt, Mine, später fahrender Händler).
+- **Ersetzen statt löschen:** Der Füller (Abschnitt 39) prüft das `need` schon bei der Kandidatenwahl. Ein Kandidat, dessen `need` nicht erfüllbar ist (keine Quelle vorhanden oder weiter vorn in der Reihenfolge geplant), fällt aus; der Plot geht an den nächsten Kandidaten. Quellen werden über die Priorität zuerst gefüllt. Eine von Hand gesetzte Schmiede ohne Quelle bleibt mit Warnung. Bleibt eine generierte Schmiede danach doch ohne Quelle, entfällt sie wie bisher.
+
+### 40.2 Kategorien, Styles und Zeitalter
+
+- **Kategorien sind Listen.** Ein Feature-Typ und ein Schematic haben mehrere Kategorien (das heutige Feld `category` des Typs wird eine Liste). Ein Schematic passt zu einem Feature, wenn sich die Listen schneiden (mindestens eine gemeinsame Kategorie; feinere Kontrolle später).
+- **Das Elternteil gibt vor,** welche Kategorien ein Kind haben darf (ein Dorf-Plot: `settlement`). Ein Feature hat immer eine wirksame Kategorienliste, eigene oder geerbte (`inherit-category`).
+- **Styles** sind registriert und haben Bedingungen (dieselben Bedingungen wie bei Features, in einem Umkreis ausgewertet), ein Gewicht und eine Liste von Zeitaltern. Beispiel: Der Style der Iglus verlangt Kälte im Umkreis. `inherit-style`: ein Feature nimmt den Style des Elternteils, falls dort gesetzt; sonst wird er aus der Umgebung gewählt.
+- **Wann und wo der Style entsteht:** am obersten Feature ohne geerbten Style (zum Beispiel das Dorf), einmal nach dem Platzieren, gewürfelt nach Bedingungen und Gewicht. Er steht als erzeugter Wert im Dokument (stabil, von Hand überschreibbar). Alle Kinder erben ihn, damit eine Siedlung einheitlich aussieht. Passt kein Style, gibt es eine Meldung.
+- **Zeitalter:** Einstellung der Welt im Dokument, **Standard `Middle Ages`**. Die Namen sind englisch und so, wie sie in der Wirklichkeit heißen; die Erweiterung registriert die geordnete Liste (damit Bereiche wie "von bis" gehen). Vorschlag für die Liste: Stone Age, Bronze Age, Iron Age, Antiquity, Middle Ages, Renaissance, Industrial Age, Modern Age. Ein Style nennt die Zeitalter, in denen er existieren darf.
+
+### 40.3 Schematics
+
+- **Eigenes Datenmodell:** Größe, Palette von Blockzuständen (Blocktyp mit Eigenschaften als Text, zum Beispiel `minecraft:oak_stairs[facing=north]`), Blockdaten als Palettenindex je Zelle, Markierung für "Gelände nicht ändern", optionale Block-Entities, Kategorien, Zeitalter und Style, erlaubte Drehungen und Spiegelung, Gründung (wie tief nach unten aufgefüllt wird), Gewicht und Bedingungen, **Ports**. Der Kern speichert Blockzustände als Text; der Mod-Teil übersetzt sie.
+- **Im Dokument steht nur der Verweis:** Schematic-ID, Drehung, Spiegelung. Die Blockdaten liegen in eigenen Dateien. **Beim Backen werden die verwendeten Schematics samt Prüfsumme in den Plan kopiert** (der Plan bleibt die Identität der Welt, Grundsatz 1; ein Update der Erweiterung ändert eine gebackene Welt nicht).
+- **Import:** vanilla Structure-NBT und Sponge-`.schem` (die genauen Formate prüfen wir vor dem Umsetzen im Netz). Ein eigenes Format entsteht aus dem Import.
+- **Ein Feature besitzt ein Schematic.** Der Füller wählt es zusammen mit dem Feature: Kategorie passt, Style (geerbt oder berechnet), Zeitalter, Bedingungen, Gewicht und Größe passt in den Plot (Grundriss nach Drehung im Polygon, Höhe im Höhenbereich).
+- **Platzieren beim Chunk-Bau** im Mod, aus den Plandaten, über Chunkgrenzen hinweg. Das Gelände unter dem Grundriss wird eingeebnet wie bei `Leveling` (Abschnitt 39).
+
+### 40.4 Ports
+
+- **Ein Port ist nur eine Schnittstelle:** Position, Richtung, Typ (Straße, Schiene, Wasser ...), Breite, Besitzer. **Ein Plot legt dagegen fest, was dort existieren darf.** Darum bleiben Ports und Plots getrennte Strukturen. Ein Port ist ein Kind-Feature seines Besitzers (so verschwindet er mit ihm). Ein Schematic bringt seine Ports selbst mit (zum Beispiel Haustür, Brückenenden).
+- **Verbindungen:** Ein Port hat beliebig viele. **Ein Port wird nur gespeichert, wenn er mindestens 2 Verbindungen hat, der Besitzer eingerechnet** (Haustür: Haus und Straße; Tor: Tor und Straße; Kreuzung ohne Besitzer: mindestens zwei Straßen, echt ab drei). Leere Ports werden nicht gespeichert. Aufgeräumt wird, wenn der Planer seines Bereichs fertig ist; davor darf ein Port weniger haben. Von Hand gesetzte Ports bleiben mit Warnung.
+- **Ports an Flächen (Dorf):** Das Dorf legt bei der Erzeugung nur **vorläufige** Kandidaten am Rand an. Der Straßenplaner wählt aus, legt bei Bedarf einen weiteren an, und unbenutzte werden gelöscht, bevor Tor-Schematics gesetzt werden. Ein Dorf hat keine leeren Ports nach außen.
+- **Fortsetzungs-Ports (Vorschlag):** Ein Port kann angeben, was an ihm weitergebaut werden darf (ein weiteres Mittelstück oder ein Ende), samt Bedingungen, die am Ende des Stücks ausgewertet werden (noch über Wasser: Mittelstück; über Land: Brückenende). Das trägt Brücken und später Dungeons. Vorbild ist das Jigsaw-System von Minecraft (ein Jigsaw-Block nennt einen Ziel-Pool und einen Ziel-Namen; Quelle: minecraft.wiki, Jigsaw Block). Die Tiefenbegrenzung dort ist noch nicht geprüft; wir brauchen eine, damit es endet.
+
+### 40.5 Straßennetz
+
+- **Der Straßenplaner läuft je Stufe** (Straßen sind Stufe 5), nach der Phase, in der Straßen-Ports entstanden sind, und verbindet im Bereich eines Elternteils alle Straßen-Ports, die noch offen sind. **Geltungsbereich: ein Kontinent.** Eine spätere Phase kann Kontinente verbinden, aber nur, wenn es ein passendes Brücken-Schematic im passenden Style und Zeitalter gibt (im Mittelalter praktisch nie).
+- **Verfahren (Vorschlag):** Graph aus den Ports, minimaler Spannbaum plus einzelne Zusatzkanten bei großen Umwegen, Wegsuche über das Gelände mit Kosten für Steigung (`max_grade` des Straßentyps) und Wasser. Eine Straße ist das vorhandene Polylinien-Feature; ihre Enden verweisen auf die Ports.
+- **Innerhalb einer Siedlung** (nach dem Netz zwischen den Siedlungen):
+  1. Hauptstraße von Tor zu Tor durch die Mitte.
+  2. Plots entlang der Straße (neuer Platzierungsmodus: Abstand zur Straße, Eingang zur Straße hin).
+  3. Seitenwege zu Plots ohne Anschluss. Ein Weg lohnt sich, wenn er genug benutzbare Plots erschließt, gemessen an Platz und Länge (Nutzen gegen Kosten, bester Weg zuerst, Schwelle). Danach unerreichbare generierte Plots werden entfernt, von Hand gesetzte bleiben mit Warnung.
+  4. Weitere Runde, solange Platz ist.
+
+### 40.6 Plots in 3D
+
+- Ein Plot ist heute ein Polygon auf der Fläche. Das Feature hat schon das Feld `vertical` (absolut, relativ zur Oberfläche, relativ zum Grundgestein; Abschnitt 14). **Erste Stufe: Polygon plus Höhenbereich** (ein Prisma, über oder unter dem Gelände). Die Überlappungsprüfung zweier Plots berücksichtigt den Höhenbereich, ein Plot im Untergrund darf unter einem an der Oberfläche liegen.
+- **Zweite Stufe (mit dem Untergrund):** beliebige 3D-Formen als Voxelmaske. Dafür fehlen heute die Daten: das Gelände ist 2D, die Carver sind aus (Abschnitt 14). Bis dahin gibt es die Form nur als Datenstruktur.
+
+### 40.7 Meilensteinplan
+
+| Meilenstein | Inhalt |
+|---|---|
+| 10a | Wunschlisten (Dokument, Textformat, Erfüllung je Stufe), `need` mit Alternativen, Füller prüft `need`; Dorf auf Wunschliste umgestellt. Danach Klippe und die weiteren Detail-Typen als erste Nutzer. |
+| 10b | Kategorien als Liste, Styles mit Bedingungen, Zeitalter, Style-Wahl und Speicherung (noch ohne Blockdaten). |
+| 10c | Schematic-Format, Registry, Import, Kopie beim Backen, Wahl im Füller, Platzieren beim Chunk-Bau. |
+| 10d | Ports, Straßenplaner zwischen Siedlungen, Straßen und Tore im Dorf. |
+| 10e | Plots in 3D (Prisma), Untergrund-Plots. |
+| 10f | Fortsetzungs-Ports (Brücken mit Mittelstücken, Dungeons), Verbindung von Kontinenten. |
+
+### 40.8 Offene Punkte
+
+- Textformat der Wünsche, Ports und Schematic-Verweise (Vorschlag folgt vor der Umsetzung, wie bei den Plots).
+- Liste der Zeitalter und wie ein Style einen Bereich angibt.
+- Wahl zwischen mehreren passenden Schematics, wenn der Plot knapp ist (Größe gegen Gewicht).
+- Jigsaw-Vorbild genauer ansehen (Tiefe, Verbindungsarten), bevor 10f entworfen wird.
+- Grenzfälle der Straßenplanung (Flüsse, Hänge, Wälder als Kosten).
