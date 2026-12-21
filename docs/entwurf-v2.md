@@ -505,7 +505,7 @@ Stand der Abstimmung vom 16.12.2026. Anlass: Siedlungen sollen aus Bausteinen be
 ### 40.1 Wunschlisten (wants)
 
 - **Jedes Feature kann Wünsche haben:** "ich will mindestens N bis M Features von diesem Typ (oder dieser Kategorie) unter mir". Ein Kontinent wünscht sich 3 Siedlungen, 5 Flüsse, 1 Schlucht; ein Dorf Schmied, Markt, Farmen. Die Kinder haben wieder eigene Wünsche. Es gibt keinen Zirkel, weil ein Feature nur Typen einer höheren Stufe als Kinder haben darf (Abschnitt 37); die Phasen laufen schon von oben nach unten.
-- **Ein Wunsch** nennt das Ziel (Typ-ID, `tag:<tag>` oder Kategorie), `min`, `max` (absolut oder je km²), optional `chance` (Wahrscheinlichkeit, damit ein Wunsch auch 0 sein kann) und `required` (Pflicht).
+- **Ein Wunsch** nennt das Ziel (Typ-ID oder `tag:<tag>`), `min`, `max` (absolut; "je km²" kommt bei den freien Zielen), optional `chance` (Wahrscheinlichkeit, damit ein Wunsch auch 0 sein kann) und `required` (Pflicht). Textformat: `want <Ziel> [count=N | min=N max=M] [chance=P] [required]` (umgesetzt). **Die Wünsche der Typen nennen Tags,** keine Typen, damit eine andere Erweiterung einen Markt oder eine Schmiede in einem anderen Style liefern kann.
 - **Menge ist durch den Platz begrenzt**, wenn generiert wird. Wer weniger findet als `min`, bekommt eine Warnung (wie `plots.too_few`). **Pflicht** heißt nur: dieser Wunsch bekommt als erster Platz. Scheitert er trotzdem, bleibt das Elternteil bestehen, denn ein Elternteil hängt nie von einem danach erzeugten Kind ab. Von Hand eingetragene Wünsche, die nicht aufgehen, geben ebenfalls nur eine Warnung.
 - **Bestand zählt:** Von Hand gesetzte oder früher erzeugte Features des Ziels zählen zum Wunsch.
 - **Zwei Ebenen:** Der Typ nennt einen Standard (Code der Erweiterung, wie `radius` und die Bedingungen am Typ). Das einzelne Feature im Dokument kann ihn ändern. **Zusammenführen pro Ziel:** Ein Eintrag im Dokument ersetzt den Eintrag desselben Ziels, alle anderen Standard-Einträge bleiben. Beispiel: Standard Markt 0 bis 1, Farmen 2 bis 5, Schmied 0 bis 1; das Dokument sagt "Farmen 8"; Ergebnis Markt 0 bis 1, Farmen 8, Schmied 0 bis 1.
@@ -514,20 +514,25 @@ Stand der Abstimmung vom 16.12.2026. Anlass: Siedlungen sollen aus Bausteinen be
 - **Verhältnis zu `need`:** Ein `need` ist eine Abhängigkeit zwischen Geschwistern ("Schmied braucht eine Quelle für Handel"), ein Wunsch eine Forderung des Elternteils. Beides bleibt. `need` bekommt **Alternativen** (Typen oder Tags, zum Beispiel `trade`: Markt, Mine, später fahrender Händler).
 - **Ersetzen statt löschen:** Der Füller (Abschnitt 39) prüft das `need` schon bei der Kandidatenwahl. Ein Kandidat, dessen `need` nicht erfüllbar ist (keine Quelle vorhanden oder weiter vorn in der Reihenfolge geplant), fällt aus; der Plot geht an den nächsten Kandidaten. Quellen werden über die Priorität zuerst gefüllt. Eine von Hand gesetzte Schmiede ohne Quelle bleibt mit Warnung. Bleibt eine generierte Schmiede danach doch ohne Quelle, entfällt sie wie bisher.
 
-### 40.2 Kategorien, Styles und Zeitalter
+- **Features ohne Ort (Anfragen).** Parameter sind schon optional (Standardwerte des Typs); für den **Ort** gilt das künftig auch: ein Feature ohne `at`, `area` oder `line` ist eine **Platzierungsanfrage** ("irgendwo ein Dorf mit Schmiede"). Der Generator sucht den Ort anhand der bedingungen des Typs und so, dass die Pflicht-Wünsche des Features Platz haben (mehrere Orte probieren). Die Anfrage bleibt im Dokument, wie sie geschrieben wurde; das Ergebnis ist ein erzeugtes Feature mit Verweis auf die Anfrage. Das gilt für alle Features.
+- **Wünsche der Welt.** Auch die Welt (das Dokument) kann Wünsche haben: "mindestens 1 Dorf mit Schmiede, 2 Flüsse". Sie ist der oberste Besitzer, wie sonst der Kontinent.
+- **Freie Ziele brauchen einen Platzierer.** Wünsche, deren Ziel in keinen Plot passt (Siedlung im Kontinent), und Anfragen werden von einem Platzierer je Typ erfüllt, den die Erweiterung liefert (Ort und Parameter finden). Die Dichte-Generatoren (Hügel, Seen, Dörfer) werden so umgebaut, dass sie auch "genau N, in diesem Bereich" können. Umgesetzt ist bisher nur der Weg über Plots.
+- **Drei Zustände von `random`:** `off` (nichts), `wishes` (nur Wünsche der Welt, Anfragen und Wünsche der Features; Dichte-Generatoren und Plot-Typen mit eigenen Zählregeln ruhen), `on` (alles). Damit kann man nur garantieren, was man ausdrücklich verlangt.
 
-- **Kategorien sind Listen.** Ein Feature-Typ und ein Schematic haben mehrere Kategorien (das heutige Feld `category` des Typs wird eine Liste). Ein Schematic passt zu einem Feature, wenn sich die Listen schneiden (mindestens eine gemeinsame Kategorie; feinere Kontrolle später).
-- **Das Elternteil gibt vor,** welche Kategorien ein Kind haben darf (ein Dorf-Plot: `settlement`). Ein Feature hat immer eine wirksame Kategorienliste, eigene oder geerbte (`inherit-category`).
+### 40.2 Tags, Styles und Zeitalter
+
+- **Es gibt nur Tags, keine Kategorien.** Eine Kategorie sagt auch nur, was etwas ist; dass sie "erlaubt, was dort stehen darf", ist eine Regel auf der Seite des Plots, nicht der Kategorie. Typen, Schematics und Features haben Tags. **Tags sind hierarchisch,** die Ebenen trennt ein Doppelpunkt (`farm`, `farm:grain`, `farm:grain:wheat`): `tag:farm` trifft alle drei, `tag:farm:grain` trifft `farm:grain` und alles darunter, aber weder `farm:cattle` noch das einfache `farm` (umgesetzt, auch für `need`, `attachesTo` und `near_feature`).
+- **Das Elternteil gibt vor,** welche Tags ein Kind haben darf (ein Dorf-Plot: `settlement`). Ein Schematic passt, wenn eines seiner Tags unter einem erlaubten Tag liegt. Ein Feature erbt die erlaubten Tags (`inherit`) oder nennt eigene. Ein Schematic trägt Tags (`farm:grain`); beim Zuweisen kopiert der Füller sie an das Feature. Gezählt wird über die Tags des Typs und des Features zusammen, und ein Wunsch nach einem Tag wählt unter Paaren aus Typ und Schematic.
 - **Styles** sind registriert und haben Bedingungen (dieselben Bedingungen wie bei Features, in einem Umkreis ausgewertet), ein Gewicht und eine Liste von Zeitaltern. Beispiel: Der Style der Iglus verlangt Kälte im Umkreis. `inherit-style`: ein Feature nimmt den Style des Elternteils, falls dort gesetzt; sonst wird er aus der Umgebung gewählt.
 - **Wann und wo der Style entsteht:** am obersten Feature ohne geerbten Style (zum Beispiel das Dorf), einmal nach dem Platzieren, gewürfelt nach Bedingungen und Gewicht. Er steht als erzeugter Wert im Dokument (stabil, von Hand überschreibbar). Alle Kinder erben ihn, damit eine Siedlung einheitlich aussieht. Passt kein Style, gibt es eine Meldung.
 - **Zeitalter:** Einstellung der Welt im Dokument, **Standard `Middle Ages`**. Die Namen sind englisch und so, wie sie in der Wirklichkeit heißen; die Erweiterung registriert die geordnete Liste (damit Bereiche wie "von bis" gehen). Vorschlag für die Liste: Stone Age, Bronze Age, Iron Age, Antiquity, Middle Ages, Renaissance, Industrial Age, Modern Age. Ein Style nennt die Zeitalter, in denen er existieren darf.
 
 ### 40.3 Schematics
 
-- **Eigenes Datenmodell:** Größe, Palette von Blockzuständen (Blocktyp mit Eigenschaften als Text, zum Beispiel `minecraft:oak_stairs[facing=north]`), Blockdaten als Palettenindex je Zelle, Markierung für "Gelände nicht ändern", optionale Block-Entities, Kategorien, Zeitalter und Style, erlaubte Drehungen und Spiegelung, Gründung (wie tief nach unten aufgefüllt wird), Gewicht und Bedingungen, **Ports**. Der Kern speichert Blockzustände als Text; der Mod-Teil übersetzt sie.
+- **Eigenes Datenmodell:** Größe, Palette von Blockzuständen (Blocktyp mit Eigenschaften als Text, zum Beispiel `minecraft:oak_stairs[facing=north]`), Blockdaten als Palettenindex je Zelle, Markierung für "Gelände nicht ändern", optionale Block-Entities, Tags, Zeitalter und Style, erlaubte Drehungen und Spiegelung, Gründung (wie tief nach unten aufgefüllt wird), Gewicht und Bedingungen, **Ports**. Der Kern speichert Blockzustände als Text; der Mod-Teil übersetzt sie.
 - **Im Dokument steht nur der Verweis:** Schematic-ID, Drehung, Spiegelung. Die Blockdaten liegen in eigenen Dateien. **Beim Backen werden die verwendeten Schematics samt Prüfsumme in den Plan kopiert** (der Plan bleibt die Identität der Welt, Grundsatz 1; ein Update der Erweiterung ändert eine gebackene Welt nicht).
 - **Import:** vanilla Structure-NBT und Sponge-`.schem` (die genauen Formate prüfen wir vor dem Umsetzen im Netz). Ein eigenes Format entsteht aus dem Import.
-- **Ein Feature besitzt ein Schematic.** Der Füller wählt es zusammen mit dem Feature: Kategorie passt, Style (geerbt oder berechnet), Zeitalter, Bedingungen, Gewicht und Größe passt in den Plot (Grundriss nach Drehung im Polygon, Höhe im Höhenbereich).
+- **Ein Feature besitzt ein Schematic.** Der Füller wählt es zusammen mit dem Feature: Tags passen, Style (geerbt oder berechnet), Zeitalter, Bedingungen, Gewicht und Größe passt in den Plot (Grundriss nach Drehung im Polygon, Höhe im Höhenbereich).
 - **Platzieren beim Chunk-Bau** im Mod, aus den Plandaten, über Chunkgrenzen hinweg. Das Gelände unter dem Grundriss wird eingeebnet wie bei `Leveling` (Abschnitt 39).
 
 ### 40.4 Ports
@@ -556,8 +561,9 @@ Stand der Abstimmung vom 16.12.2026. Anlass: Siedlungen sollen aus Bausteinen be
 
 | Meilenstein | Inhalt |
 |---|---|
-| 10a | Wunschlisten (Dokument, Textformat, Erfüllung je Stufe), `need` mit Alternativen, Füller prüft `need`; Dorf auf Wunschliste umgestellt. Danach Klippe und die weiteren Detail-Typen als erste Nutzer. |
-| 10b | Kategorien als Liste, Styles mit Bedingungen, Zeitalter, Style-Wahl und Speicherung (noch ohne Blockdaten). |
+| 10a | Wunschlisten (Dokument, Textformat, Erfüllung über Plots), `need` mit Alternativen, Füller prüft `need`, hierarchische Tags; Dorf auf Wunschliste umgestellt. **Umgesetzt** (`docs/milestone-10a.md`). |
+| 10a-2 | Features ohne Ort, Wünsche der Welt, Platzierer je Typ, `random wishes`. Danach Klippe und die weiteren Detail-Typen als erste Nutzer. |
+| 10b | Styles mit Bedingungen, Zeitalter, Style-Wahl und Speicherung (noch ohne Blockdaten). |
 | 10c | Schematic-Format, Registry, Import, Kopie beim Backen, Wahl im Füller, Platzieren beim Chunk-Bau. |
 | 10d | Ports, Straßenplaner zwischen Siedlungen, Straßen und Tore im Dorf. |
 | 10e | Plots in 3D (Prisma), Untergrund-Plots. |
@@ -565,8 +571,12 @@ Stand der Abstimmung vom 16.12.2026. Anlass: Siedlungen sollen aus Bausteinen be
 
 ### 40.8 Offene Punkte
 
-- Textformat der Wünsche, Ports und Schematic-Verweise (Vorschlag folgt vor der Umsetzung, wie bei den Plots).
+- Textformat der Ports und Schematic-Verweise (Vorschlag folgt vor der Umsetzung, wie bei den Plots). Das der Wünsche steht in 40.1.
 - Liste der Zeitalter und wie ein Style einen Bereich angibt.
 - Wahl zwischen mehreren passenden Schematics, wenn der Plot knapp ist (Größe gegen Gewicht).
 - Jigsaw-Vorbild genauer ansehen (Tiefe, Verbindungsarten), bevor 10f entworfen wird.
 - Grenzfälle der Straßenplanung (Flüsse, Hänge, Wälder als Kosten).
+
+### 40.9 Beispiel Klippe (Festlegung vom 21.12.2026)
+
+Die Klippe ist nicht fest im Kontinent verdrahtet. Der Kontinent (und das Gebirge) **bietet Küsten-Plots an**: der Plot-Typ hat Abfragen, die dort gelten, wo Land ans Meer grenzt (bei Bedarf zusätzlich: wo das Land hoch liegt). Der Plot-Generator schneidet entlang dieser Küstenstücke Plots. **Bewerber** nennen über `fitsPlot` den Küsten-Plot: die Klippe mit eigenen Bedingungen (Höhe über dem Meer, Hang) und einem Gewicht, sie verbraucht den Plot; die weiche Küste ist der Normalfall, wenn keine Klippe gewählt wird. Der Füller zieht unter den Bewerbern, deren Bedingungen am Plot gelten, nach Gewicht. Allgemein: **Die Regel, wo ein Plot entstehen darf, steht beim anbietenden Feature, die Regel, was hineinkommt, bei den Bewerbern.** Vorbehalt: die grobe Basishöhe entsteht vor den Plots, die Klippe wirkt erst in den feinen Feldern; am Gebirgsrand muss die grobe Höhe schon steil genug sein (`coast_fade`, Abschnitt 39).

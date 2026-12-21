@@ -102,3 +102,12 @@ Im Gespräch mit dem Repo-Besitzer festgelegt (Einzelheiten in `docs/entwurf-v2.
 6. **Straßenplaner** je Stufe, Geltungsbereich ein Kontinent; Kontinente verbindet später eine eigene Phase und nur mit passendem Brücken-Schematic. In der Siedlung zuerst die Hauptstraße, dann Plots daran, dann Seitenwege nach Nutzen und Kosten.
 7. **Plots in 3D** zuerst als Prisma über das vorhandene Feld `vertical`, freie 3D-Formen mit dem Untergrund.
 
+## Entscheidung: Tags statt Kategorien, Wünsche ohne Ort, `random wishes` (21.12.2026)
+
+Korrektur und Ergänzung zum Eintrag vom 16.12.2026 (Einzelheiten in `docs/entwurf-v2.md`, Abschnitt 40):
+1. **Keine Kategorien mehr, nur hierarchische Tags** (`farm:grain`; `tag:farm` trifft auch `farm:grain`). Was an einem Platz stehen darf, steht beim Plot oder Elternteil als erlaubte Tags. Schematics tragen Tags, die der Füller an das Feature kopiert.
+2. **Wünsche der Typen nennen Tags,** nicht Typen, damit andere Erweiterungen und Styles sie erfüllen können. Das Textformat der Wünsche (`want <Ziel> [count=N | min=N max=M] [chance=P] [required]`) ist abgenommen und umgesetzt.
+3. **Ort und Parameter sind optional.** Ein Feature ohne Ort ist eine Platzierungsanfrage, auch die Welt kann Wünsche haben. Dafür braucht es einen Platzierer je Typ.
+4. **`random` hat drei Zustände:** `off`, `wishes` (nur ausdrücklich Verlangtes), `on`.
+5. **Klippe ist kein fester Code,** sondern Bewerber für einen Küsten-Plot, den der Kontinent anbietet (Abschnitt 40.9).
+
