@@ -1,6 +1,6 @@
 # Entwurf v2: Feature-Plan, Bedingungen, Erweiterungs-API
 
-Stand: 16.12.2026. Entwurf mit Umsetzungsstand: Meilensteine 0 bis 9c sind umgesetzt (Abschnitte 27 bis 39, Tabelle in Abschnitt 18). Abschnitt 40 ist ein Entwurf ohne Umsetzung. Eine Gegenprüfung von Doku und Code steht in `docs/code-review-2026-12.md`. Er ersetzt den Aufbau von v1 (Branch `v1`, Stand 17ff3eb) und weicht an mehreren Stellen von `docs/spec/` ab (siehe Abschnitt 17).
+Stand: 16.12.2026. Entwurf mit Umsetzungsstand: Meilensteine 0 bis 9c sind umgesetzt (Abschnitte 27 bis 39, Tabelle in Abschnitt 18). Die Abschnitte 40 und 41 sind Entwürfe ohne Umsetzung (40.1 bis 40.2 teilweise: Meilenstein 10a). Eine Gegenprüfung von Doku und Code steht in `docs/code-review-2026-12.md`. Er ersetzt den Aufbau von v1 (Branch `v1`, Stand 17ff3eb) und weicht an mehreren Stellen von `docs/spec/` ab (siehe Abschnitt 17).
 Alles hier stammt aus dem Gespräch mit dem Repo-Besitzer. Abschnitte 20 bis 26 kamen später dazu (Kompatibilität, Boxen, Kollisionen, Befehle und UI, Versionen, weitere Festlegungen, Module). Was ich ergänzt oder angenommen habe, steht unter "Annahmen und offene Fragen" (Abschnitt 16).
 
 ## 1. Ziel und Grenze
@@ -468,7 +468,7 @@ Stand der Abstimmung vom 10.12.2026. Anlass: Ein Gebirge am Rand eines Kontinent
 - Die Plot-Generatoren laufen vor dem Backen und speichern die Plots im Dokument. Das Dokument wird größer. Reihenfolge der Phasen: Plot-Erzeugung nach dem Elternfeature und vor den Füllern.
 - Bestehende Verbraucher des Kreises müssen umgestellt werden: Einebnen des Geländes (`PlotStage`), Dorf, Markt und Schmied (`VillagePlots`), Hologramm, Overlay, Speicherung in `resolved.bin`.
 - Neu nötig: Überlappungsprüfung Polygon gegen Polygon (`GeometryMath`), Bedingungen mit Bereichsergebnis, Plot-Registry.
-- **Zirkel bei der Küste:** Die weiche Küste liegt heute in der groben Basishöhe, die früh berechnet wird, die Plots entstehen später. Entscheidung: Die harte Kante (Klippe) wirkt erst in den feinen Feldern nach den Plots (Formstufe). Die grobe Basishöhe muss am Gebirgsrand schon steil genug sein. Parameter `coast_fade` am Gebirge (0 bis 400 Blöcke, heute fest 400) steuert, wie weit die grobe Höhe zur Küste ausblendet.
+- **Zirkel bei der Küste (überholt durch Abschnitt 41, Terraforming-Runde):** Die weiche Küste liegt heute in der groben Basishöhe, die früh berechnet wird, die Plots entstehen später. Entscheidung: Die harte Kante (Klippe) wirkt erst in den feinen Feldern nach den Plots (Formstufe). Die grobe Basishöhe muss am Gebirgsrand schon steil genug sein. Parameter `coast_fade` am Gebirge (0 bis 400 Blöcke, heute fest 400) steuert, wie weit die grobe Höhe zur Küste ausblendet.
 - **Reihenfolge:** Zuerst der Plot-Mechanismus (Meilenstein 9c), das Dorf wird darauf umgestellt. Danach die Klippe und die weiteren Detail-Typen (Grat, Vulkan, Schlucht), danach der Siedlungsplaner.
 
 **Festgelegt am 10.12.2026 (ersetzt die offenen Punkte)**
@@ -580,3 +580,85 @@ Stand der Abstimmung vom 16.12.2026. Anlass: Siedlungen sollen aus Bausteinen be
 ### 40.9 Beispiel Klippe (Festlegung vom 21.12.2026)
 
 Die Klippe ist nicht fest im Kontinent verdrahtet. Der Kontinent (und das Gebirge) **bietet Küsten-Plots an**: der Plot-Typ hat Abfragen, die dort gelten, wo Land ans Meer grenzt (bei Bedarf zusätzlich: wo das Land hoch liegt). Der Plot-Generator schneidet entlang dieser Küstenstücke Plots. **Bewerber** nennen über `fitsPlot` den Küsten-Plot: die Klippe mit eigenen Bedingungen (Höhe über dem Meer, Hang) und einem Gewicht, sie verbraucht den Plot; die weiche Küste ist der Normalfall, wenn keine Klippe gewählt wird. Der Füller zieht unter den Bewerbern, deren Bedingungen am Plot gelten, nach Gewicht. Allgemein: **Die Regel, wo ein Plot entstehen darf, steht beim anbietenden Feature, die Regel, was hineinkommt, bei den Bewerbern.** Vorbehalt: die grobe Basishöhe entsteht vor den Plots, die Klippe wirkt erst in den feinen Feldern; am Gebirgsrand muss die grobe Höhe schon steil genug sein (`coast_fade`, Abschnitt 39).
+
+## 41. Terraforming-Runde: flaches Land, Plots, Features formen das Gelände (Entwurf, noch nicht umgesetzt)
+
+Stand der Abstimmung vom 21.12.2026. Anlass: Die Reihenfolge "erst glattes Küstenprofil und Landform-Aufschüttung, dann Plots" geht nicht auf: Eine Klippe entsteht in einem Gelände, das vorher glatt gerechnet wurde, ein Strand braucht von Anfang an einen langen Abfall, und Hügel wirken nachträglich aufgeschüttet. **Nichts davon ist umgesetzt.** Es ersetzt die Zirkel-Entscheidung aus Abschnitt 39 und Teile von Meilenstein 8a (Küstenprofil in `BaseFieldsStage`) und 9b (Offsets in `LandformStage`).
+
+### 41.1 Idee
+
+1. **Kontinente sind zuerst nur flache Landmasken.** Sie haben ein Polygon und den Küstenabstand (`coast_distance`), aber kein Küstenprofil und kein Relief.
+2. **Der ganze Kontinent wird mit Plots gefüllt, lückenlos.** Jeder Plot bekommt ein Feature mit dem Tag **`terraform`**: Gebirge, Plateau, Vulkan, Hügel, Ebene und die Küstenformen (Strand, Klippe, Bucht). Alles, was die Landschaft groß verändert, entsteht in dieser Runde, auch Hügel.
+3. **Das Gelände entsteht aus diesen Features.** Jedes Feature wächst von seinem Startpunkt (Wachstumsrate, Wachstumsradius und Höhenprofil des Typs), bis es den Rand seines Plots erreicht. Die Höhen der Features addieren sich mit Gewicht und klingen zum Plot-Rand auf null aus, damit an Plot-Grenzen keine Stufen entstehen.
+4. **Danach** (neue Berechnung des Plans) kommen Seen und Flüsse, aus dem Gelände abgeleitet (41.7), dann Dörfer, Straßen und der Rest.
+
+### 41.2 Ablauf der Phasen
+
+| Phase | Inhalt |
+|---|---|
+| 0 | Kontinente (Maske, Küstenabstand), flach |
+| 1 | Terraforming-Runde: Samen, gemeinsames Wachstum der Plots, Standard-Füller; die Features schreiben in das grobe Höhenfeld |
+| (Neuberechnung) | Höhe = flache Grundhöhe plus die Summe der Beiträge der `terraform`-Features |
+| 2 | Hydrologie: Senken füllen, Seen, Flüsse |
+| 3 und höher | Siedlungen, Straßennetz, Häuser (Abschnitt 40) |
+
+### 41.3 Samen und gemeinsames Wachstum
+
+- **Erst alle Samen, dann gemeinsam wachsen.** Wachsen die Features nacheinander, bekommt das erste das meiste Land und das Ergebnis hängt von der Reihenfolge ab. Darum werden zuerst alle Startpunkte gesetzt und dann alle Plots gleichzeitig vergrößert.
+- **Samen:** Wie viele von welchem Typ, kommt aus den Wünschen des Kontinents (Abschnitt 40.1: "4 Gebirge, 10 Hügel"). Für jeden Punkt wird der Bewerber nach Bedingungen und Gewicht gewählt. **Die Bedingungen dürfen nur Größen kennen, die es vor dem Gelände gibt:** Küstenabstand, Lage, seedbasierte Felder wie Klima. "Gebirge weit von der Küste" geht, "Gebirge auf hohem Land" nicht.
+- **Wachstum:** Jedes Feature bringt Wachstumsrate und Größengrenzen mit. Ein Plot hört auf, wenn er seine Maximalgröße erreicht oder an einen Nachbarn stößt. Die Rate bestimmt, wie viel Land ein Feature im Verhältnis bekommt. Damit bekommt die Wachstumsgeschwindigkeit der Blobs (Abschnitt 39, `speed`) erst eine Wirkung.
+- **Rest:** Was danach noch frei ist, bekommt ein Standard-Feature ohne Bedingungen (die Ebene). Es gibt keine Lücken.
+- **Reihenfolge-unabhängig und deterministisch:** gleichzeitige Schritte auf einem Raster, Zufall aus Seed und Feature-ID.
+- **Vorbild im Code:** Kontinente (8b) und die Aufteilung in Landformen (9b) entstehen schon durch Wachstum im Wettbewerb auf einem groben Raster (laut `docs/milestone-8b.md` und `docs/milestone-9b.md`). Das Verfahren wird verallgemeinert: Samen von beliebigen Bewerbern, eigene Rate und Größe je Feature.
+
+### 41.4 Zwei Muster für Plots
+
+- **Gemeinsamer Plot-Typ** (Abschnitt 39, umgesetzt): Der Plot-Typ legt Ort, Form und Größe fest, mehrere Bewerber passen hinein (Dorf: Marktplatz, Schmiede). Das bleibt.
+- **Feature-eigener Plot** (neu): Der Feature-Typ deklariert seine Plot-Regeln selbst: Größe, Form, Wachstum, Bedingungen für den Samen. Der Plot entsteht mit dem Feature. Grund: Ein Hügel braucht einen kleinen, ein Gebirge einen riesigen Plot. Steht die Größe des Plots vor der Wahl des Bewerbers fest, passt sie für beide nicht.
+- **Wer bestimmt, wo Plots entstehen?** Im ersten Muster der Plot-Typ (`attachesTo`, Abfragen, Regeln), das Eltern-Feature liefert nur den Bereich und seine Wünsche. Im zweiten das Feature selbst. In beiden Fällen sagen die Bewerber nicht, wo ein Plot liegt, sondern nur, ob sie hineinpassen.
+
+### 41.5 Küste
+
+- **Die ganze Küste braucht einen Plot.** Flaches Land endet sonst in einer senkrechten Stufe zum Meeresboden. Der Küsten-Plot-Typ deckt 100 % der Küste ab, mit einem Standard-Bewerber (weicher Strand) ohne Bedingungen und niedrigem Gewicht. Klippe, Bucht und Hafen sind Bewerber mit eigenen Bedingungen und Gewichten (Abschnitt 40.9).
+- **Der Plot reicht ins Meer.** Der Abfall zum Meeresboden gehört zur Küstenform; der Bereich eines Plots ist darum nicht auf das Polygon des Kontinents beschränkt, sondern darf einen Streifen ins Wasser umfassen (heute bis etwa 700 Blöcke).
+- **Der freie Meeresboden** (außerhalb der Küsten-Plots) ist eine flache Grundtiefe.
+
+### 41.6 Terraform-Features
+
+- **Tag `terraform`** (Unterstufen möglich, zum Beispiel `terraform:mountain`). Eigenschaften: Wachstumsrate, Wachstumsradius, Höhenprofil (Höhe, Form, Rauschen für Grate), Verhalten am Plot-Rand (klingt auf null aus).
+- **Beiträge addieren sich** mit Gewicht (wie heute der Betrag der Landformen mal seine Maske). Das vermeidet Stufen zwischen angrenzenden Plots. Wer sich nicht addieren darf, setzt es ausdrücklich.
+- **Auflösung:** Große Features schreiben in das **grobe** Feld (32 Blöcke je Zelle bei den Landformen, 8 beim Höhenfeld). Eine Zelle je Block wäre bei tausenden Blöcken Ausdehnung zu groß (die Warnung steht schon in `LandformStage`; ungemessen für Küstenstreifen). Nur die Klippenkante braucht feine Felder in einem schmalen Streifen.
+- **Von Hand gesetzte Terraform-Features** haben einen von Hand gezeichneten Plot oder einen Startpunkt, aus dem der Plot wächst. Dafür muss das Neuwachsen von Hand gesetzter Blobs aus der Definition gebaut werden (offen seit 9c).
+
+### 41.7 Seen und Flüsse aus dem Gelände
+
+- **Seen:** Wo ein Tal keinen Abfluss hat, wird es gefüllt (Senken füllen, zum Beispiel nach dem Priority-Flood-Verfahren auf dem groben Raster). Der Füllstand bestimmt Wasserfläche und Tiefe. Das ersetzt die heute zufällig gestreuten Seen.
+- **Flüsse:** entlang der Abflussrichtung und der Menge des zufließenden Wassers, von Quellen bis ins Meer.
+- Das ist ein eigener Schritt nach der Terraforming-Runde (Phase 2).
+
+### 41.8 Was sich ändert
+
+- `BaseFieldsStage`: das feste Küstenprofil entfällt, die Basis ist flach. Die Rausch-Welligkeit entfällt oder wird ein Terraform-Feature.
+- `LandformStage` und `LandformGenerator`: gehen in der Terraforming-Runde auf (Gebirge, Plateau, Ebene, Wasserfläche als Features mit eigenem Plot).
+- Hügel- und Seen-Generator (Dichte, zufällig gestreut): Hügel werden Terraform-Features, Seen werden abgeleitet.
+- `coast_fade` (Abschnitt 39) entfällt.
+- Alle Referenzwerte ändern sich. Die Dokumente zu 8a und 9b beschreiben dann einen überholten Stand.
+
+### 41.9 Offene Punkte und Risiken
+
+- **Addition und Plot-Grenzen:** Reicht "klingt auf null aus" für Features, die mit Absicht aneinander anschließen (Plateau neben Gebirge mit gemeinsamem Hang)?
+- **Wie viel Rauschen** im Feature und wie viel in der Grundhöhe.
+- **Feine Küstenkante:** Auflösung und Speicher der Klippe, noch zu messen.
+- **Meeresboden:** Form des Schelfs und der Tiefsee (flach oder mit eigenen Features).
+- **Hydrologie** auf dem groben Raster: Genauigkeit gegenüber feinen Tälern.
+- **Wünsche des Kontinents** (Abschnitt 40.1) liefern die Anzahl der Samen; das Platzieren freier Ziele (10a, zweiter Teil) ist deshalb Voraussetzung.
+
+### 41.10 Meilensteinplan
+
+| Meilenstein | Inhalt |
+|---|---|
+| 10a-2 | Features ohne Ort, Wünsche der Welt, Platzierer je Typ, `random wishes` (Abschnitt 40.1) |
+| 11a | Verallgemeinertes Wachstum (Samen von Bewerbern, Rate und Größe je Feature), Tag `terraform`, flache Basis, Standard-Füller; Neuwachsen von Hand gesetzter Blobs |
+| 11b | Küsten-Plots mit Streifen ins Meer, Strand, Klippe, Bucht |
+| 11c | Gebirge, Plateau, Vulkan, Hügel als Terraform-Features, Abbau von `LandformStage` |
+| 11d | Hydrologie: Senken, Seen, Flüsse aus dem Gelände |

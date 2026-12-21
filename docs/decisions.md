@@ -111,3 +111,7 @@ Korrektur und Ergänzung zum Eintrag vom 16.12.2026 (Einzelheiten in `docs/entwu
 4. **`random` hat drei Zustände:** `off`, `wishes` (nur ausdrücklich Verlangtes), `on`.
 5. **Klippe ist kein fester Code,** sondern Bewerber für einen Küsten-Plot, den der Kontinent anbietet (Abschnitt 40.9).
 
+## Entscheidung: Terraforming-Runde statt festem Küstenprofil (21.12.2026, Entwurf)
+
+Auf Wunsch des Repo-Besitzers (Einzelheiten in `docs/entwurf-v2.md`, Abschnitt 41, nichts umgesetzt): Kontinente sind zuerst flach. Danach wird der ganze Kontinent lückenlos mit Plots gefüllt (erst alle Samen setzen, dann gemeinsam wachsen lassen, ein Standard-Feature füllt den Rest). Jeder Plot bekommt ein Feature mit dem Tag `terraform` (Gebirge, Plateau, Vulkan, Hügel, Küstenformen), und das Gelände entsteht aus diesen Features, die sich mit Gewicht addieren und zum Plot-Rand auf null ausklingen. Seen und Flüsse werden danach aus dem Gelände abgeleitet. Die Küste braucht überall einen Plot (Standard: weicher Strand). Plots können feature-eigen sein (der Feature-Typ bringt seine Plot-Regeln mit), neben den gemeinsamen Plot-Typen für Dorf und Ähnliches. Verworfen: Höhenkarte aus Rauschen mit Absenken bis der niedrigste Randblock auf Meereshöhe liegt (nur ein Strand, sonst Wände, nicht lokal).
+
