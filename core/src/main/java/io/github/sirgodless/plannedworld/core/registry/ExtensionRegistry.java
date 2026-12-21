@@ -323,9 +323,11 @@ public final class ExtensionRegistry {
 			}
 		}
 		for (NeedSpec n : t.needs()) {
-			FeatureType needed = types.get(n.type());
-			if (needed == null) {
-				throw new RegistryException(source, "Type " + t.id() + ": needs unknown type " + n.type());
+			for (String a : n.anyOf()) {
+				// A tag may have no type (yet); a type ID has to exist
+				if (!a.startsWith("tag:") && !types.containsKey(Id.parse(a))) {
+					throw new RegistryException(source, "Type " + t.id() + ": needs unknown type " + a);
+				}
 			}
 		}
 	}
@@ -341,10 +343,11 @@ public final class ExtensionRegistry {
 				continue;
 			}
 			for (NeedSpec n : t.needs()) {
-				FeatureType needed = types.get(n.type());
-				if (needed.tier() != 0 && needed.tier() > t.tier()) {
-					throw new RegistryException(typeSource.get(t.id()), "Type " + t.id() + " (tier " + t.tier() + ") needs " + needed.id()
-							+ " of tier " + needed.tier() + ": a type may only need the same or a coarser level");
+				for (FeatureType needed : types.values()) {
+					if (n.matches(needed) && needed.tier() != 0 && needed.tier() > t.tier()) {
+						throw new RegistryException(typeSource.get(t.id()), "Type " + t.id() + " (tier " + t.tier() + ") needs " + needed.id()
+								+ " of tier " + needed.tier() + ": a type may only need the same or a coarser level");
+					}
 				}
 			}
 			for (FeatureType parent : types.values()) {
@@ -402,7 +405,11 @@ public final class ExtensionRegistry {
 		}
 		path.add(id);
 		for (NeedSpec n : types.get(id).needs()) {
-			walkNeeds(n.type(), path, done);
+			for (FeatureType needed : types.values()) {
+				if (n.matches(needed) && !needed.id().equals(id)) {
+					walkNeeds(needed.id(), path, done);
+				}
+			}
 		}
 		path.remove(path.size() - 1);
 		done.add(id);

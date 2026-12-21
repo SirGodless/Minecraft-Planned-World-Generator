@@ -189,6 +189,30 @@ class ResolveTest {
 	}
 
 	@Test
+	void aNeedAcceptsAnyOfItsAlternativesAndTagsCountForTypesThatComeLater() {
+		FeatureType mine = FeatureType.builder(Id.parse("test:mine"), GeometryKind.POINT).tags("trade").fitsPlot(SLOT).build();
+		FeatureType armorer = FeatureType.builder(Id.parse("test:armorer"), GeometryKind.POINT).fitsPlot(SLOT)
+				.need(NeedSpec.anyOf("test:market", "tag:trade")).build();
+		ExtensionRegistry reg = registry(mine, armorer);
+		String plan = HAMLET_PLAN + """
+				feature v/mine test:mine in=v/s1
+				  at 0 0
+				feature v/armorer test:armorer in=v/s2 generated=gen
+				  at 0 0
+				""";
+		// A mine carries the tag: it serves as the source of trade although it is no market
+		assertTrue(feature(run(reg, plan, 1), "v/armorer").active());
+		// Without any source the armorer does not exist
+		PlanResult none = run(reg, HAMLET_PLAN + """
+				feature v/armorer test:armorer in=v/s2 generated=gen
+				  at 0 0
+				""", 1);
+		assertEquals(ResolvedFeature.Status.NOT_GENERATED, feature(none, "v/armorer").status());
+		Message m = none.messages().stream().filter(x -> "v/armorer".equals(x.featureId())).findFirst().orElseThrow();
+		assertTrue(m.text().args().contains("test:market|tag:trade"), m.text().toString());
+	}
+
+	@Test
 	void aMarketInAnotherSettlementDoesNotCount() {
 		PlanResult r = run(registry(), HAMLET_PLAN + """
 				feature w test:hamlet

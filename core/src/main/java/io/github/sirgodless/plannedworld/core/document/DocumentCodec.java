@@ -281,7 +281,7 @@ public final class DocumentCodec {
 			throw new DocumentFormatException("Feature without ID, type or geometry");
 		}
 		return new Feature(id, type, geometry, vertical, new TreeMap<>(params), new TreeMap<>(attributes),
-				new java.util.TreeSet<>(tags), origin, mustHave, conditions, children, relations, unknown);
+				new java.util.TreeSet<>(tags), origin, mustHave, conditions, List.of(), children, relations, unknown);
 	}
 
 	// ---- conditions ----

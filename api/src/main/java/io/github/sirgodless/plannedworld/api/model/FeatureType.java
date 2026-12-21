@@ -32,7 +32,8 @@ public record FeatureType(
 		Leveling leveling,
 		PlotRules plotRules,
 		SortedSet<String> fitsPlot,
-		boolean consumesPlot) {
+		boolean consumesPlot,
+		List<WantSpec> wants) {
 
 	public enum GeometryKind { POINT, POLYLINE, POLYGON }
 
@@ -81,6 +82,7 @@ public record FeatureType(
 		conditions = List.copyOf(conditions);
 		needs = List.copyOf(needs);
 		fitsPlot = Collections.unmodifiableSortedSet(new TreeSet<>(fitsPlot));
+		wants = List.copyOf(wants);
 		if (plotRules != null && geometry != GeometryKind.POLYGON) {
 			throw new IllegalArgumentException("A plot type has polygon geometry");
 		}
@@ -95,6 +97,11 @@ public record FeatureType(
 	/** Conditions that apply to a feature: its own, otherwise the defaults of the type. */
 	public List<ConditionSpec> conditionsOf(Feature f) {
 		return f.conditions().isEmpty() ? conditions : f.conditions();
+	}
+
+	/** The wishes that count for a feature of this type: the defaults of the type, changed by the wishes of the feature. */
+	public List<WantSpec> wantsOf(Feature f) {
+		return WantSpec.effective(wants, f.wants());
 	}
 
 	public boolean isPlotType() {
@@ -131,6 +138,7 @@ public record FeatureType(
 		private final List<NeedSpec> needs = new ArrayList<>();
 		private Leveling leveling;
 		private PlotRules plotRules;
+		private final List<WantSpec> wants = new ArrayList<>();
 		private final TreeSet<String> fitsPlot = new TreeSet<>();
 		private boolean consumesPlot;
 
@@ -226,6 +234,12 @@ public record FeatureType(
 			return this;
 		}
 
+		/** A default wish of every feature of this type for its contents (design doc, section 40.1). */
+		public Builder want(WantSpec w) {
+			wants.add(w);
+			return this;
+		}
+
 		/** How this type levels the plot it stands in (design doc, section 8). */
 		public Builder leveling(Leveling l) {
 			this.leveling = l;
@@ -262,7 +276,7 @@ public record FeatureType(
 
 		public FeatureType build() {
 			return new FeatureType(id, geometry, influenceRadius, tags, params, attachesTo, binding, maxPerParent, category, priority, tier,
-					shaper, claims, responses, influenceParam, influenceFactor, conditions, needs, leveling, plotRules, fitsPlot, consumesPlot);
+					shaper, claims, responses, influenceParam, influenceFactor, conditions, needs, leveling, plotRules, fitsPlot, consumesPlot, List.copyOf(wants));
 		}
 	}
 

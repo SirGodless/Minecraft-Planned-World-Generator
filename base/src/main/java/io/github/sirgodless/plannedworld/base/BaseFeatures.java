@@ -12,6 +12,7 @@ import io.github.sirgodless.plannedworld.api.model.Leveling;
 import io.github.sirgodless.plannedworld.api.model.NeedSpec;
 import io.github.sirgodless.plannedworld.api.model.PlotRules;
 import io.github.sirgodless.plannedworld.api.model.Tiers;
+import io.github.sirgodless.plannedworld.api.model.WantSpec;
 import io.github.sirgodless.plannedworld.base.settlement.PlotConditions;
 import io.github.sirgodless.plannedworld.base.shape.HillShaper;
 import io.github.sirgodless.plannedworld.base.shape.PoolShaper;
@@ -159,6 +160,9 @@ public final class BaseFeatures {
 				.tags("settlement").category("settlement").priority(50)
 				.tier(Tiers.SETTLEMENT)
 				.param(ParamSpec.number("radius", 20, 400, 80))
+				// What a village wants (design doc, section 40.1): usually a market, and a smith, who needs a place of trade
+				.want(WantSpec.of(MARKET.toString(), 1, 1).withChance(0.9))
+				.want(WantSpec.of(SMITH.toString(), 1, 1).withChance(0.8))
 				.build();
 	}
 
@@ -182,27 +186,27 @@ public final class BaseFeatures {
 				.binding(FeatureType.Binding.BOUND).attachesTo("tag:settlement")
 				.condition(ConditionSpec.of(PlotConditions.DRY_LAND).num("radius", radius))
 				.condition(ConditionSpec.of(PlotConditions.FLAT_GROUND).num("radius", radius).num("max_change", maxChange))
-				.plotRules(PlotRules.builder(PlotRules.Kind.CIRCLE, area, area).count(1, 1).gap(4).bias(PlotRules.Bias.INNER).build())
+				.plotRules(PlotRules.builder(PlotRules.Kind.CIRCLE, area, area).gap(4).bias(PlotRules.Bias.INNER).build())
 				.build();
 	}
 
 	/** Market square in the middle of a village. */
 	static FeatureType market() {
 		return FeatureType.builder(MARKET, GeometryKind.POINT)
-				.influenceRadius(0).tags("market").category("settlement").priority(40)
+				.influenceRadius(0).tags("market", "trade").category("settlement").priority(40)
 				.tier(Tiers.SETTLEMENT)
 				.fitsPlot(MARKET_PLOT).consumesPlot(true)
 				.leveling(new Leveling(4, Blocks.COBBLESTONE))
 				.build();
 	}
 
-	/** Smith: needs a market in the same village (design doc, section 7). */
+	/** Smith: needs a place of trade (tag {@code trade}: the market, later a mine or a travelling trader) in the same village (design doc, section 7). */
 	static FeatureType smith() {
 		return FeatureType.builder(SMITH, GeometryKind.POINT)
 				.influenceRadius(0).tags("craft").category("settlement").priority(30)
 				.tier(Tiers.SETTLEMENT)
 				.fitsPlot(SMITH_PLOT).consumesPlot(true)
-				.need(NeedSpec.require(MARKET))
+				.need(NeedSpec.anyOf("tag:trade"))
 				.leveling(new Leveling(4, Blocks.GRAVEL))
 				.build();
 	}

@@ -271,10 +271,10 @@ final class Resolver {
 		Node scope = settlement(n);
 		for (NeedSpec need : n.type.needs()) {
 			List<Node> candidates = new ArrayList<>();
-			collectOfType(scope, need.type(), n, candidates);
+			collectMatching(scope, need, n, candidates);
 			candidates.sort(Comparator.comparing(Node::id));
 			if (candidates.isEmpty()) {
-				return new LocalizedText("resolve.need_failed", List.of(n.id(), need.type().toString(), "resolve.need_missing"));
+				return new LocalizedText("resolve.need_failed", List.of(n.id(), need.describe(), "resolve.need_missing"));
 			}
 			boolean ok = false;
 			for (Node c : candidates) {
@@ -285,7 +285,7 @@ final class Resolver {
 				ok |= c.status == Status.ACTIVE;
 			}
 			if (!ok) {
-				return new LocalizedText("resolve.need_failed", List.of(n.id(), need.type().toString(), "resolve.need_not_generated"));
+				return new LocalizedText("resolve.need_failed", List.of(n.id(), need.describe(), "resolve.need_not_generated"));
 			}
 		}
 		return null;
@@ -300,13 +300,13 @@ final class Resolver {
 		return p;
 	}
 
-	/** All features of the type below {@code scope}, at any depth, except {@code self}. */
-	private static void collectOfType(Node scope, Id type, Node self, List<Node> out) {
+	/** All features below {@code scope}, at any depth, that match the need, except {@code self}. */
+	private static void collectMatching(Node scope, NeedSpec need, Node self, List<Node> out) {
 		for (Node c : scope.children) {
-			if (c != self && c.type != null && c.type.id().equals(type)) {
+			if (c != self && c.type != null && need.matches(c.type)) {
 				out.add(c);
 			}
-			collectOfType(c, type, self, out);
+			collectMatching(c, need, self, out);
 		}
 	}
 

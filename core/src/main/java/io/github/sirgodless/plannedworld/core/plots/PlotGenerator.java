@@ -89,14 +89,17 @@ public final class PlotGenerator implements FeatureGenerator {
 		List<Feature> created = new ArrayList<>();
 		// Plots of other types made earlier in this run (not in the index yet) occupy space too
 		java.util.Map<String, List<Geometry.Polygon>> madeHere = new java.util.HashMap<>();
+		java.util.Map<String, List<PlacedFeature>> byParent = Wishes.byParent(ctx);
 		for (PlacedFeature parent : ctx.features().all()) {
 			FeatureType parentType = ctx.featureType(parent.feature().type()).orElse(null);
 			if (parentType == null || parentType.tier() != tier || ctx.blocked(parentType.id())) {
 				continue;
 			}
+			PlotNeed need = plotNeed(ctx, parent, parentType, plotTypes, byParent);
 			for (FeatureType plotType : plotTypes) {
 				if (parentType.accepts(plotType)) {
-					List<Feature> made = generateFor(ctx, parent, parentType, plotType, madeHere.computeIfAbsent(parent.feature().id(), k -> new ArrayList<>()));
+					List<Feature> made = generateFor(ctx, parent, parentType, plotType, madeHere.computeIfAbsent(parent.feature().id(), k -> new ArrayList<>()),
+							need, byParent);
 					created.addAll(made);
 					for (Feature f : made) {
 						madeHere.get(parent.feature().id()).add((Geometry.Polygon) f.geometry());
@@ -107,8 +110,40 @@ public final class PlotGenerator implements FeatureGenerator {
 		return created;
 	}
 
+	/**
+	 * What the wishes of a parent ask of the plot types: the plot types that serve a wish (they are made only as often as the
+	 * wishes need, whatever their own count says) and how many plots each needs.
+	 */
+	private record PlotNeed(java.util.Map<Id, Integer> plots, java.util.Set<Id> driven) {
+	}
+
+	private PlotNeed plotNeed(GeneratorContext ctx, PlacedFeature parent, FeatureType parentType, List<FeatureType> plotTypes,
+			java.util.Map<String, List<PlacedFeature>> byParent) {
+		java.util.Map<Id, Integer> plots = new java.util.HashMap<>();
+		java.util.Set<Id> driven = new java.util.HashSet<>();
+		for (Wishes.Demand d : Wishes.demands(ctx, parent, parentType, byParent)) {
+			boolean assigned = false;
+			for (FeatureType target : d.targets()) {
+				FeatureType best = null; // plotTypes are sorted: the best plot type that the parent accepts and the target fits into
+				for (FeatureType p : plotTypes) {
+					if (parentType.accepts(p) && target.fitsPlot().contains(p.id().toString())) {
+						driven.add(p.id());
+						if (best == null) {
+							best = p;
+						}
+					}
+				}
+				if (best != null && !assigned && d.shortfall() > 0) {
+					plots.merge(best.id(), d.shortfall(), Integer::sum);
+					assigned = true;
+				}
+			}
+		}
+		return new PlotNeed(plots, driven);
+	}
+
 	private List<Feature> generateFor(GeneratorContext ctx, PlacedFeature parent, FeatureType parentType, FeatureType plotType,
-			List<Geometry.Polygon> madeHere) {
+			List<Geometry.Polygon> madeHere, PlotNeed need, java.util.Map<String, List<PlacedFeature>> byParent) {
 		PlotRules rules = plotType.plotRules();
 		Box bounds = searchBox(ctx, parent, parentType);
 		if (bounds == null) {
@@ -116,13 +151,27 @@ public final class PlotGenerator implements FeatureGenerator {
 		}
 		List<Geometry.Polygon> existing = new ArrayList<>();
 		List<Geometry.Polygon> others = new ArrayList<>();
+		int empty = 0;
 		for (PlacedFeature p : ctx.features().all()) {
 			if (parent.feature().id().equals(p.parentId()) && p.geometry() instanceof Geometry.Polygon poly) {
 				FeatureType t = ctx.featureType(p.feature().type()).orElse(null);
 				if (t != null && t.isPlotType()) {
 					(t.id().equals(plotType.id()) ? existing : others).add(poly);
+					if (t.id().equals(plotType.id()) && byParent.getOrDefault(p.feature().id(), List.of()).isEmpty()) {
+						empty++;
+					}
 				}
 			}
+		}
+		if (need.driven().contains(plotType.id())) {
+			// The wishes decide how many plots: those that wait empty come first, the rest is made. The wishes warn about a shortfall.
+			int wanted = Math.max(0, need.plots().getOrDefault(plotType.id(), 0) - empty);
+			if (wanted == 0) {
+				return List.of();
+			}
+			rules = new PlotRules(rules.shape(), rules.areaMin(), rules.areaMax(), rules.aspect(), rules.speed(), 0,
+					(int) Math.min(rules.countMax(), (long) existing.size() + wanted), rules.coverMin(), rules.coverMax(), rules.gap(),
+					rules.fill(), rules.bias());
 		}
 		others.addAll(madeHere);
 		double cell = PlotRegion.cellSize(bounds, rules.areaMin());

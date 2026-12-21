@@ -93,8 +93,12 @@ class RandomModeTest {
 		assertTrue(doc.random(), "The flag stays, so that the document can be baked again");
 		long smiths = ofType(doc, "plannedworld:village").stream().filter(v -> !below(v, "plannedworld:smith").isEmpty()).count();
 		assertTrue(smiths > 0, "Villages come with a smith in a plot");
+		// A village wants a market and a smith by chance; a smith never stands without a market
+		assertTrue(ofType(doc, "plannedworld:village").stream().anyMatch(v -> !below(v, "plannedworld:market").isEmpty()), "some village has a market");
 		for (Feature v : ofType(doc, "plannedworld:village")) {
-			assertFalse(below(v, "plannedworld:market_plot").isEmpty(), v.id() + " has a plot for its market");
+			if (!below(v, "plannedworld:smith").isEmpty()) {
+				assertFalse(below(v, "plannedworld:market").isEmpty(), v.id() + " has a smith without a market");
+			}
 		}
 		assertEquals(generated.document().features().stream().filter(f -> f.type().toString().equals("plannedworld:village")).count(),
 				doc.features().stream().filter(f -> f.type().toString().equals("plannedworld:village")).count());
@@ -116,7 +120,7 @@ class RandomModeTest {
 	void theGeneratedDocumentChecksumStaysFixed() {
 		PlanDocument small = DocumentText.parse("world size=4096 seed=5\nrandom on\n", 1, REG);
 		Generation.Result r = Generation.run(small, REG, BakeOptions.defaults(2));
-		assertEquals("58c6aff9ebddd4c719273d8999813a453a282a414b1a013f1b5d302e5499a665", DocumentCodec.checksum(r.document()));
+		assertEquals("b79d8a438b4c6c84c0f6070793fa7545bc7a8992a909205b3bca8d4d9ed79bd9", DocumentCodec.checksum(r.document()));
 		assertTrue(r.document().features().size() > 5);
 	}
 
