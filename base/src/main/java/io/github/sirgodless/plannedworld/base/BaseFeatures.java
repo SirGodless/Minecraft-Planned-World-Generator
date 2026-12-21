@@ -160,9 +160,10 @@ public final class BaseFeatures {
 				.tags("settlement").category("settlement").priority(50)
 				.tier(Tiers.SETTLEMENT)
 				.param(ParamSpec.number("radius", 20, 400, 80))
-				// What a village wants (design doc, section 40.1): usually a market, and a smith, who needs a place of trade
-				.want(WantSpec.of(MARKET.toString(), 1, 1).withChance(0.9))
-				.want(WantSpec.of(SMITH.toString(), 1, 1).withChance(0.8))
+				// What a village wants (design doc, section 40.1): usually a market, and a smith, who needs a place of trade.
+				// The wishes name tags, so another extension can offer a market or a smith in another style.
+				.want(WantSpec.of("tag:market", 1, 1).withChance(0.9))
+				.want(WantSpec.of("tag:craft:smith", 1, 1).withChance(0.8))
 				.build();
 	}
 
@@ -203,7 +204,7 @@ public final class BaseFeatures {
 	/** Smith: needs a place of trade (tag {@code trade}: the market, later a mine or a travelling trader) in the same village (design doc, section 7). */
 	static FeatureType smith() {
 		return FeatureType.builder(SMITH, GeometryKind.POINT)
-				.influenceRadius(0).tags("craft").category("settlement").priority(30)
+				.influenceRadius(0).tags("craft:smith").category("settlement").priority(30)
 				.tier(Tiers.SETTLEMENT)
 				.fitsPlot(SMITH_PLOT).consumesPlot(true)
 				.need(NeedSpec.anyOf("tag:trade"))

@@ -30,7 +30,7 @@ public record NeedSpec(List<String> anyOf) {
 	/** Whether a type is one of the alternatives. */
 	public boolean matches(FeatureType type) {
 		for (String a : anyOf) {
-			if (a.startsWith("tag:") ? type.tags().contains(a.substring(4)) : type.id().toString().equals(a)) {
+			if (a.startsWith("tag:") ? type.hasTag(a.substring(4)) : type.id().toString().equals(a)) {
 				return true;
 			}
 		}

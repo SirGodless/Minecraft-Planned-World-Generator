@@ -206,7 +206,7 @@ public final class BaseConditions {
 					continue;
 				}
 				FeatureType t = ctx.featureType(other.feature().type()).orElse(null);
-				boolean match = target.startsWith("tag:") ? t != null && t.tags().contains(target.substring(4))
+				boolean match = target.startsWith("tag:") ? t != null && t.hasTag(target.substring(4))
 						: other.feature().type().toString().equals(target);
 				if (match && GeometryMath.distance(me.geometry(), other.geometry()) <= maxDistance) {
 					return ConditionResult.pass();

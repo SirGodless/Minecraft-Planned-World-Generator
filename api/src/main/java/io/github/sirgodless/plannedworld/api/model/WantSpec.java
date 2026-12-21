@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * A wish of a feature for its contents (design doc, section 40.1): "I want at least {@code min} and at most {@code max}
- * features of this kind below me". {@code target} is a type ID, {@code tag:<tag>} or {@code category:<category>}. With
+ * features of this kind below me". {@code target} is a type ID or {@code tag:<tag>} (tags are hierarchical, see {@link FeatureType#hasTag}). With
  * {@code chance} below 1 the wish only exists with that probability (so the number can be 0 although the wish names more);
  * {@code required} wishes get their space first and ignore the chance.
  *
@@ -42,13 +42,10 @@ public record WantSpec(String target, int min, int max, double chance, boolean r
 		return new WantSpec(target, min, max, 1, true);
 	}
 
-	/** Whether a type is a target of this wish: the type itself, one of its tags, or its category. */
+	/** Whether a type is a target of this wish: the type itself or one with the tag (or a tag below it). */
 	public boolean matches(FeatureType type) {
 		if (target.startsWith("tag:")) {
-			return type.tags().contains(target.substring(4));
-		}
-		if (target.startsWith("category:")) {
-			return type.category().equals(target.substring(9));
+			return type.hasTag(target.substring(4));
 		}
 		return type.id().toString().equals(target);
 	}

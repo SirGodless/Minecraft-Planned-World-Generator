@@ -8,6 +8,7 @@ import io.github.sirgodless.plannedworld.api.model.ParamValue;
 import io.github.sirgodless.plannedworld.api.model.PlanDocument;
 import io.github.sirgodless.plannedworld.api.model.PlotShape;
 import io.github.sirgodless.plannedworld.api.model.RawField;
+import io.github.sirgodless.plannedworld.api.model.WantSpec;
 import io.github.sirgodless.plannedworld.core.util.Bin;
 import io.github.sirgodless.plannedworld.core.util.Crc;
 import java.security.MessageDigest;
@@ -55,6 +56,7 @@ public final class DocumentCodec {
 	private static final int F_CHILD = 10;
 	private static final int F_RELATION = 11;
 	private static final int F_CONDITION = 12;
+	private static final int F_WANT = 13;
 
 	private DocumentCodec() {
 	}
@@ -211,6 +213,15 @@ public final class DocumentCodec {
 		for (ConditionSpec c : f.conditions()) {
 			w.field(F_CONDITION, encodeCondition(c, 0));
 		}
+		for (WantSpec want : f.wants()) {
+			field(w, F_WANT, s -> {
+				s.string(want.target());
+				s.varint(want.min());
+				s.varint(want.max() == WantSpec.UNLIMITED ? 0 : (long) want.max() + 1);
+				s.f64(want.chance());
+				s.u8(want.required() ? 1 : 0);
+			});
+		}
 		for (Feature c : f.children()) {
 			w.field(F_CHILD, encodeFeature(c));
 		}
@@ -240,6 +251,7 @@ public final class DocumentCodec {
 		boolean mustHave = false;
 		List<Feature> children = new ArrayList<>();
 		List<ConditionSpec> conditions = new ArrayList<>();
+		List<WantSpec> wants = new ArrayList<>();
 		List<Feature.Relation> relations = new ArrayList<>();
 		List<RawField> unknown = new ArrayList<>();
 		while (r.hasMore()) {
@@ -272,6 +284,18 @@ public final class DocumentCodec {
 				}
 				case F_MUST_HAVE -> mustHave = f.u8() != 0;
 				case F_CONDITION -> conditions.add(decodeCondition(f, 0));
+				case F_WANT -> {
+					String target = f.string();
+					long min = f.varint();
+					long maxCode = f.varint();
+					double chance = f.f64();
+					boolean required = f.u8() != 0;
+					try {
+						wants.add(new WantSpec(target, (int) min, maxCode == 0 ? WantSpec.UNLIMITED : (int) (maxCode - 1), chance, required));
+					} catch (IllegalArgumentException e) {
+						throw new DocumentFormatException("Invalid want: " + e.getMessage());
+					}
+				}
 				case F_CHILD -> children.add(decodeFeature(payload, depth + 1));
 				case F_RELATION -> relations.add(new Feature.Relation(f.string(), f.string()));
 				default -> unknown.add(new RawField(tag, payload));
@@ -281,7 +305,7 @@ public final class DocumentCodec {
 			throw new DocumentFormatException("Feature without ID, type or geometry");
 		}
 		return new Feature(id, type, geometry, vertical, new TreeMap<>(params), new TreeMap<>(attributes),
-				new java.util.TreeSet<>(tags), origin, mustHave, conditions, List.of(), children, relations, unknown);
+				new java.util.TreeSet<>(tags), origin, mustHave, conditions, wants, children, relations, unknown);
 	}
 
 	// ---- conditions ----

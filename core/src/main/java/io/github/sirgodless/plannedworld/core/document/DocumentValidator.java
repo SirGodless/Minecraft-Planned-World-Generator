@@ -1,5 +1,6 @@
 package io.github.sirgodless.plannedworld.core.document;
 
+import io.github.sirgodless.plannedworld.api.Id;
 import io.github.sirgodless.plannedworld.api.LocalizedText;
 import io.github.sirgodless.plannedworld.api.Message;
 import io.github.sirgodless.plannedworld.api.math.GeometryMath;
@@ -9,6 +10,7 @@ import io.github.sirgodless.plannedworld.api.model.FeatureType;
 import io.github.sirgodless.plannedworld.api.model.Geometry;
 import io.github.sirgodless.plannedworld.api.model.ParamValue;
 import io.github.sirgodless.plannedworld.api.model.PlanDocument;
+import io.github.sirgodless.plannedworld.api.model.WantSpec;
 import io.github.sirgodless.plannedworld.core.condition.ConditionChecks;
 import io.github.sirgodless.plannedworld.core.registry.ExtensionRegistry;
 import java.util.ArrayList;
@@ -87,6 +89,11 @@ public final class DocumentValidator {
 		for (ConditionSpec c : f.conditions()) {
 			for (LocalizedText problem : ConditionChecks.check(c, reg, f.id())) {
 				out.add(Message.error(f.id(), src, problem));
+			}
+		}
+		for (WantSpec w : f.wants()) {
+			if (!w.target().startsWith("tag:") && reg.type(Id.parse(w.target())).isEmpty()) {
+				out.add(Message.error(f.id(), src, LocalizedText.of("validation.unknown_want_target", f.id(), w.target())));
 			}
 		}
 		if (parent == null) {

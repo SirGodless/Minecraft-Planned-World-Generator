@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test;
 
 class WantSpecTest {
 
-	private static FeatureType type(String id, String tag, String category) {
-		return FeatureType.builder(Id.parse(id), FeatureType.GeometryKind.POINT).tags(tag).category(category).build();
+	private static FeatureType type(String id, String... tags) {
+		return FeatureType.builder(Id.parse(id), FeatureType.GeometryKind.POINT).tags(tags).build();
 	}
 
 	@Test
@@ -20,10 +20,28 @@ class WantSpecTest {
 		FeatureType market = type("test:market", "trade", "settlement");
 		assertTrue(WantSpec.of("test:market", 0, 1).matches(market));
 		assertTrue(WantSpec.of("tag:trade", 0, 1).matches(market));
-		assertTrue(WantSpec.of("category:settlement", 0, 1).matches(market));
 		assertFalse(WantSpec.of("test:smith", 0, 1).matches(market));
 		assertFalse(WantSpec.of("tag:craft", 0, 1).matches(market));
-		assertFalse(WantSpec.of("category:transport", 0, 1).matches(market));
+	}
+
+	@Test
+	void tagsAreHierarchicalAndTheLevelsAreSeparatedByAColon() {
+		FeatureType wheat = type("test:wheat_farm", "farm:grain:wheat");
+		FeatureType cattle = type("test:cattle_farm", "farm:cattle");
+		FeatureType plain = type("test:farm", "farm");
+		FeatureType lookalike = type("test:farmhouse", "farmhouse");
+		assertTrue(WantSpec.of("tag:farm", 0, 1).matches(wheat) && WantSpec.of("tag:farm", 0, 1).matches(cattle)
+				&& WantSpec.of("tag:farm", 0, 1).matches(plain));
+		assertTrue(WantSpec.of("tag:farm:grain", 0, 1).matches(wheat));
+		assertFalse(WantSpec.of("tag:farm:grain", 0, 1).matches(cattle), "another branch");
+		assertFalse(WantSpec.of("tag:farm:grain", 0, 1).matches(plain), "a higher level does not have the lower tag");
+		assertFalse(WantSpec.of("tag:farm", 0, 1).matches(lookalike), "a name that only starts the same is no sub tag");
+		assertTrue(NeedSpec.anyOf("tag:farm").matches(wheat));
+		assertFalse(NeedSpec.anyOf("tag:farm:grain").matches(cattle));
+		FeatureType village = type("test:village", "settlement:village");
+		FeatureType part = FeatureType.builder(Id.parse("test:part"), FeatureType.GeometryKind.POINT).binding(FeatureType.Binding.BOUND)
+				.attachesTo("tag:settlement").build();
+		assertTrue(village.accepts(part), "a plot of settlements also goes into villages");
 	}
 
 	@Test

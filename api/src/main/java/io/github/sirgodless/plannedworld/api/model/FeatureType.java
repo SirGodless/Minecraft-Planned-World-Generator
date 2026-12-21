@@ -285,8 +285,22 @@ public record FeatureType(
 		if (child.attachesTo.contains(id.toString())) {
 			return true;
 		}
+		for (String a : child.attachesTo) {
+			if (a.startsWith("tag:") && hasTag(a.substring(4))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether this type has the tag, or a tag below it: tags are hierarchical, the levels are separated by a colon. The tag
+	 * {@code farm} is carried by {@code farm}, {@code farm:grain} and {@code farm:grain:wheat}, the tag {@code farm:grain} only by
+	 * {@code farm:grain} and what is below it.
+	 */
+	public boolean hasTag(String wanted) {
 		for (String t : tags) {
-			if (child.attachesTo.contains("tag:" + t)) {
+			if (t.equals(wanted) || t.startsWith(wanted + ":")) {
 				return true;
 			}
 		}

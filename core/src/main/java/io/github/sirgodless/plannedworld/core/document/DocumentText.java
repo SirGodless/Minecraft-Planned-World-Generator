@@ -8,6 +8,7 @@ import io.github.sirgodless.plannedworld.api.model.Geometry;
 import io.github.sirgodless.plannedworld.api.model.ParamValue;
 import io.github.sirgodless.plannedworld.api.model.PlanDocument;
 import io.github.sirgodless.plannedworld.api.model.PlotShape;
+import io.github.sirgodless.plannedworld.api.model.WantSpec;
 import io.github.sirgodless.plannedworld.core.condition.CoreConditions;
 import io.github.sirgodless.plannedworld.core.registry.ExtensionRegistry;
 import java.util.ArrayList;
@@ -23,7 +24,7 @@ import java.util.TreeSet;
  * item 16). The storage format remains the binary format. The text has no unknown fields and no references.
  * A child names its parent with {@code in=<id>} (the parent comes first) and lies relative to the anchor of the parent;
  * features with an area or a plot shape (see below) always use world coordinates.
- * {@code condition} lines belong to the feature above them. The combinations {@code plannedworld:all},
+ * {@code condition} and {@code want} lines belong to the feature above them. The combinations {@code plannedworld:all},
  * {@code plannedworld:any} and {@code plannedworld:not} open a block that {@code end} closes.
  *
  * <pre>
@@ -48,6 +49,7 @@ import java.util.TreeSet;
  *     condition plannedworld:height_range min=60
  *     condition plannedworld:temperature_range max=0.3
  *   end
+ *   want plannedworld:market min=1 required   (or: want tag:farm:grain count=3 | min=1 max=2 chance=0.5 | max=unlimited)
  * feature l1 plannedworld:lake
  *   area
  *   v 0 0
@@ -195,6 +197,13 @@ public final class DocumentText {
 							(open.isEmpty() ? cur.conditions : open.peek().children).add(c.build());
 						}
 					}
+					case "want" -> {
+						need(cur != null && open.isEmpty() && t.length >= 2, n,
+								"want <type|tag:name> [count=N | min=N max=M] [chance=P] [required] after a feature");
+						WantSpec w = parseWant(t, n);
+						need(cur.wants.stream().noneMatch(x -> x.target().equals(w.target())), n, "A second want for " + w.target());
+						cur.wants.add(w);
+					}
 					case "end" -> {
 						need(t.length == 1 && !open.isEmpty(), n, "end after an open condition block");
 						CondBuilder c = open.pop();
@@ -281,6 +290,39 @@ public final class DocumentText {
 		return kv;
 	}
 
+	/** A {@code want} line: the target, then {@code count=} or {@code min=}/{@code max=}, {@code chance=} and the word {@code required}. */
+	private static WantSpec parseWant(String[] t, int line) {
+		String target = t[1];
+		boolean tag = target.startsWith("tag:");
+		need(!target.contains("=") && (tag ? target.length() > 4 : target.contains(":")), line, "A want names a type (namespace:name) or tag:<tag>: " + target);
+		boolean required = false;
+		Map<String, String> kv = new LinkedHashMap<>();
+		for (int i = 2; i < t.length; i++) {
+			if (t[i].equals("required")) {
+				required = true;
+				continue;
+			}
+			int eq = t[i].indexOf('=');
+			need(eq > 0, line, "Expected name=value or required, found: " + t[i]);
+			String key = t[i].substring(0, eq);
+			need(List.of("count", "min", "max", "chance").contains(key), line, "Unknown argument: " + key);
+			need(kv.put(key, t[i].substring(eq + 1)) == null, line, "Twice: " + key);
+		}
+		need(!kv.containsKey("count") || (!kv.containsKey("min") && !kv.containsKey("max")), line, "count= excludes min= and max=");
+		int min;
+		int max;
+		if (kv.containsKey("count")) {
+			min = (int) longOf(kv.get("count"), line);
+			max = min;
+		} else {
+			min = kv.containsKey("min") ? (int) longOf(kv.get("min"), line) : 0;
+			max = !kv.containsKey("max") ? min : kv.get("max").equals("unlimited") ? WantSpec.UNLIMITED : (int) longOf(kv.get("max"), line);
+		}
+		double chance = kv.containsKey("chance") ? doubleOf(kv.get("chance"), line) : 1;
+		WantSpec w = new WantSpec(target, min, max, chance, false);
+		return required ? w.asRequired() : w;
+	}
+
 	/** Name=value pairs of a shape line; only the listed names are allowed. */
 	private static Map<String, String> shapeValues(String[] t, int from, int line, String... allowed) {
 		Map<String, String> kv = keyValues(t, from, line);
@@ -322,6 +364,7 @@ public final class DocumentText {
 		String generator;
 		Kind kind;
 		final List<ConditionSpec> conditions = new ArrayList<>();
+		final List<WantSpec> wants = new ArrayList<>();
 		final TreeMap<String, ParamValue> params = new TreeMap<>();
 		final List<double[]> vertices = new ArrayList<>();
 		final List<Map<String, Double>> vertexAttrs = new ArrayList<>();
@@ -394,7 +437,7 @@ public final class DocumentText {
 					g = new Geometry.Polygon(r);
 				}
 			}
-			Feature f = Feature.create(id, type, g).withParams(params).withMustHave(mustHave).withConditions(conditions);
+			Feature f = Feature.create(id, type, g).withParams(params).withMustHave(mustHave).withConditions(conditions).withWants(wants);
 			if (generator != null) {
 				f = f.withOrigin(Feature.Origin.generated(generator));
 			}
@@ -501,6 +544,20 @@ public final class DocumentText {
 		}
 		for (ConditionSpec c : f.conditions()) {
 			exportCondition(sb, c, "  ");
+		}
+		for (WantSpec w : f.wants()) {
+			sb.append("  want ").append(w.target());
+			if (w.min() == w.max()) {
+				sb.append(" count=").append(w.min());
+			} else {
+				sb.append(" min=").append(w.min()).append(" max=").append(w.max() == WantSpec.UNLIMITED ? "unlimited" : Integer.toString(w.max()));
+			}
+			if (w.required()) {
+				sb.append(" required");
+			} else if (w.chance() != 1) {
+				sb.append(" chance=").append(num(w.chance()));
+			}
+			sb.append('\n');
 		}
 		for (Feature c : f.children()) {
 			exportFeature(sb, c, f.id());
