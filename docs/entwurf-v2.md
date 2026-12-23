@@ -606,6 +606,7 @@ Stand der Abstimmung vom 21.12.2026. Anlass: Die Reihenfolge "erst glattes Küst
 
 - **Erst alle Samen, dann gemeinsam wachsen.** Wachsen die Features nacheinander, bekommt das erste das meiste Land und das Ergebnis hängt von der Reihenfolge ab. Darum werden zuerst alle Startpunkte gesetzt und dann alle Plots gleichzeitig vergrößert.
 - **Samen:** Wie viele von welchem Typ, kommt aus den Wünschen des Kontinents (Abschnitt 40.1: "4 Gebirge, 10 Hügel"). Für jeden Punkt wird der Bewerber nach Bedingungen und Gewicht gewählt. **Die Bedingungen dürfen nur Größen kennen, die es vor dem Gelände gibt:** Küstenabstand, Lage, seedbasierte Felder wie Klima. "Gebirge weit von der Küste" geht, "Gebirge auf hohem Land" nicht.
+- **Samenform:** Ein Samen ist ein Punkt oder ein Pfad (Gebirgsachse, 41.11).
 - **Wachstum:** Jedes Feature bringt Wachstumsrate und Größengrenzen mit. Ein Plot hört auf, wenn er seine Maximalgröße erreicht oder an einen Nachbarn stößt. Die Rate bestimmt, wie viel Land ein Feature im Verhältnis bekommt. Damit bekommt die Wachstumsgeschwindigkeit der Blobs (Abschnitt 39, `speed`) erst eine Wirkung.
 - **Rest:** Was danach noch frei ist, bekommt ein Standard-Feature ohne Bedingungen (die Ebene). Es gibt keine Lücken.
 - **Reihenfolge-unabhängig und deterministisch:** gleichzeitige Schritte auf einem Raster, Zufall aus Seed und Feature-ID.
@@ -658,7 +659,27 @@ Stand der Abstimmung vom 21.12.2026. Anlass: Die Reihenfolge "erst glattes Küst
 | Meilenstein | Inhalt |
 |---|---|
 | 10a-2 | Features ohne Ort, Wünsche der Welt, Platzierer je Typ, `random wishes` (Abschnitt 40.1) |
-| 11a | Verallgemeinertes Wachstum (Samen von Bewerbern, Rate und Größe je Feature), Tag `terraform`, flache Basis, Standard-Füller; Neuwachsen von Hand gesetzter Blobs |
+| 11a | Verallgemeinertes Wachstum (Samen von Bewerbern, Rate und Größe je Feature), Tag `terraform`, flache Basis, Standard-Füller; Neuwachsen von Hand gesetzter Blobs; Pfad als Samen mit Spitzen und Wachstum nach Richtung (41.11, Stufe 1) |
 | 11b | Küsten-Plots mit Streifen ins Meer, Strand, Klippe, Bucht |
 | 11c | Gebirge, Plateau, Vulkan, Hügel als Terraform-Features, Abbau von `LandformStage` |
 | 11d | Hydrologie: Senken, Seen, Flüsse aus dem Gelände |
+| 11e | Ketten über Ports (41.11, Stufe 2), nach den Ports aus 10d |
+
+### 41.11 Ketten, Spitzen und Wachstum nach Richtung (Festlegung vom 23.12.2026)
+
+Ein Gebirge ist meistens eine Kette. Das wird in zwei Stufen gebaut.
+
+**Stufe 1: ein Feature mit Pfad als Samen (mit 11a)**
+- **Pfad statt Punkt:** Der Samen ist die Achse des Gebirges. Der Generator würfelt sie aus den Parametern des Typs (Länge, Richtung, Windung). Der Plot wächst um die Achse herum, im Wettbewerb mit den anderen Plots (41.3).
+- **Höhe:** aus dem Abstand zur Achse (Querschnitt) und einer Hüllkurve entlang der Achse (Gipfel in der Mitte, Abfall an den Enden), dazu Rauschen für einzelne Gipfel.
+- **Spitzen:** Dem Pfad können Punkte gegeben werden, an denen das Wachstum schneller ist, damit einzelne Spitzen entstehen. Zwischen den Punkten wird weich interpoliert (eine Kurve entlang des Pfades).
+- **Wachstum nach Richtung:** Das Feature deklariert mehrere Richtungen mit je einer Geschwindigkeit; dazwischen wird weich interpoliert. Eine Richtung besteht aus Himmelsrichtung (Azimut) und Anstiegswinkel. Der Anstiegswinkel ist die **Steilheit der Flanke** in diese Richtung, die Geschwindigkeit ist die Reichweite. So kann ein Berg nach einer Seite steil und nach der anderen flach abfallen, oder eine Stelle mehr nach oben als zur Seite wachsen. Gewählt wird keine Wachstumssimulation in 3D (zu teuer, schwer vorhersagbar): der **Fußabdruck** wächst im Wettbewerb auf dem Raster mit richtungsabhängiger Geschwindigkeit, die **Höhe** folgt aus einer Formel mit denselben Richtungswerten.
+- **Umfang am Anfang:** Pfad, Punkte am Pfad und bis zu 8 Richtungen. Die volle Kugel mit beliebigen Vektoren kann später folgen. Dieselbe Funktion ist später für Vulkane, Höhlen und Dungeons brauchbar.
+- **Raster-Artefakte:** Richtungsabhängiges Wachstum auf einem Raster erzeugt leicht Kanten entlang der Achsen. Das braucht Genauigkeit am Plot-Rand und Tests.
+- **Daten:** Die Listen "Richtung, Steilheit, Geschwindigkeit" und "Punkte am Pfad" sind strukturierte Parameter. Das Textformat dafür wird vor der Umsetzung vorgeschlagen.
+
+**Stufe 2: Verkettung über Ports (mit 11e, nach 10d)**
+- Ein Port (Abschnitt 40.4) hat Position, Richtung, Typ (zum Beispiel `ridge`) und Schnittstellenwerte (Höhe, Breite, Steigung). Das Feature deklariert, welche Ports es anbietet und mit welchen es sich verbinden darf. Zwei Features werden verbunden, indem ihre Ports zusammengelegt werden.
+- **Übergang:** Passen die Schnittstellenwerte, werden die Beiträge über eine Übergangslänge geblendet. Passen sie nicht, kommt ein **Übergangs-Feature** dazwischen (bei Bergen ein Sattel oder Pass, bei Straßen eine Brücke), das eines der beiden Features oder der Port-Typ nennt.
+- Das ist derselbe Mechanismus wie bei Straße und Brücke. Auch Flussabschnitte, Gebirgsketten aus verschiedenen Abschnitten und Dungeons nutzen ihn.
+- **Offen:** welche Werte ein Port tragen muss, wie die Übergangsregeln deklariert werden.
